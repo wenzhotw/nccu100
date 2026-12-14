@@ -27,6 +27,11 @@ export const choose = (zh,en) => english() ? en : zh;
 
 // 地圖和目前位置共用專名。實體建物上的原文不在此處理。
 const sites = {
+  '指南溪畔':'Zhinan Creek Bank','渡賢橋':'Duxian Bridge','濟賢橋':'Jixian Bridge',
+  '正校門口':'Main Gate','中正圖書館前':'Library Plaza','行政大樓前':'Administration Plaza',
+  '噴水池旁':'Fountain','學思樓旁':'Xuesi Hall','集英樓前':'Jiying Hall','大仁樓前':'Daren Hall',
+  '公車站在南邊':'Bus stop to the south','桌邊用餐':'Dining area','大廳・挑空展示・閱覽':'Lobby and reading area',
+  '草坡・湖濱步道':'Lakeside path','小尚品・店內用餐':'Indoor dining',
   '室內':'Indoors','奶蛙':'Naiwa','莊敬內舍（1～3）':'Zhuangjing 1–3','實小附設幼兒園':'Preschool',
   '莊敬九舍':'Zhuangjing 9','井塘樓':'Jingtang','教育學院':'Education','社資中心':'SSIC','李園':'Li Garden','鳳凰林':'Phoenix Grove',
   '國立政治大學':'National Chengchi University','政治大學':'NCCU',
@@ -49,6 +54,10 @@ const sites = {
   '藝文中心':'Arts Center','四維堂廣場':'Siwei Plaza','忠孝樓':'Zhongxiao Hall','百年樓':'Centennial Hall'
 };
 const actions = {
+  '搬起奶蛙':'Pick up Naiwa','放下奶蛙':'Put down Naiwa','打卡拍照':'Take a photo',
+  '你把奶蛙立牌抱了起來，它輕得不可思議。':'You pick up the Naiwa cutout. It feels almost weightless.',
+  '奶蛙太大進不去，先把它放在門口。':"Naiwa won't fit. You leave it at the door.",
+  '奶蛙坐不下，先把它放在路邊。':"There's no seat for Naiwa. You leave it by the road.",
   '交談':'Talk','對話':'Talk','拾取':'Collect','抓起來':'Pick up','放下':'Put down','放下小穿':'Put down Pangolin',
   '搶警車':'Take police car','下車':'Get out','開門':'Open door','查看':'Inspect','互動':'Interact','看看噴水池':'Look at the fountain',
   '跳進噴水池游泳':'Swim in the fountain','看告示牌':'Read sign','查看包種茶節地圖':'Festival map','查看科系':'Departments',
@@ -115,6 +124,13 @@ export function tr(text){
   if (!english() || typeof text !== 'string') return text;
   if (phrases.has(text)) return phrases.get(text);
   let m;
+  if ((m=/^📱 Threads：今天奶蛙出沒在(.+)！地圖上找得到牠$/.exec(text)))
+    return `Naiwa spotted at ${tr(m[1])}! Check your map.`;
+  if ((m=/^欸……那是什麼？一隻白白的奶蛙立牌站在(.+)。$/.exec(text)))
+    return `What's that white cutout at ${tr(m[1])}? It's Naiwa!`;
+  if ((m=/^你把奶蛙放在(.+)。它看起來很滿意。$/.exec(text)))
+    return `You set Naiwa down at ${tr(m[1])}. It looks happy.`;
+  if ((m=/^(.+)．預定地$/.exec(text)) && sites[m[1]])return sites[m[1]]+' site';
   if ((m=/^目前收集到 (\d+) 個校園故事，還差 (\d+) 個。$/.exec(text)))
     return `You've collected ${m[1]} of 3 campus stories. ${m[2]} to go!`;
   if ((m=/^還差 (\d+) 個喔。校名碑、醉夢溪，還有四維堂裡面都找找看。$/.exec(text)))

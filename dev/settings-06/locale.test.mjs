@@ -42,3 +42,12 @@ test('Original principal, pangolin and crystal content maps in both languages',(
   preference.select('zh-Hant');
   for(const line of lines)assert.equal(tr(line),line);
 });
+
+test('Main-route location banners and the opening map alert have English text',()=>{
+  const n=read('naiwa');
+  preference.select('en');
+  for(const raw of ['指南溪畔','中正圖書館前','行政大樓前','濟賢橋','渡賢橋',
+    ...n.spots.flatMap(({name})=>[n.toasts.today,n.toasts.first].map(t=>t.replace('{place}',name)))])
+    assert.doesNotMatch(tr(raw),/[\u4e00-\u9fff]/,raw);
+  preference.select('zh-Hant');
+});
