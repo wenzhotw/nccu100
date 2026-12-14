@@ -30,8 +30,9 @@ test('Original principal, pangolin and crystal content maps in both languages',(
   const principal=read('npcs').npcs.find(n=>n.id==='principal');
   const {pangolin,toasts}=read('dialogs');
   const {stories}=read('stories');
-  const lines=[principal.tag,principal.title,pangolin.title,...Object.values(toasts),
-    ...principal.dialog.filter(d=>!d.when?.isEagle).flatMap(d=>d.lines),
+  const {ask,choices,grant,decline,afterToast,roof}=read('eagle');
+  const lines=[...ask,...choices,...grant,...decline,afterToast,...roof.shout,...roof.caught,principal.tag,principal.title,pangolin.title,...Object.values(toasts),
+    ...principal.dialog.flatMap(d=>d.lines),
     ...pangolin.dialog.flatMap(d=>d.lines),...stories.flatMap(s=>[s.title,...s.lines]),
     '進入四維堂','離開四維堂','拾取','交談','茶香邀請人','好，我要參加','下次再說'
   ].map(s=>s.replaceAll('{found}','2').replaceAll('{total}','3').replaceAll('{left}','1'));

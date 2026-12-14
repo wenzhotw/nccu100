@@ -27,6 +27,8 @@ export const choose = (zh,en) => english() ? en : zh;
 
 // 地圖和目前位置共用專名。實體建物上的原文不在此處理。
 const sites = {
+  '室內':'Indoors','奶蛙':'Naiwa','莊敬內舍（1～3）':'Zhuangjing 1–3','實小附設幼兒園':'Preschool',
+  '莊敬九舍':'Zhuangjing 9','井塘樓':'Jingtang','教育學院':'Education','社資中心':'SSIC','李園':'Li Garden','鳳凰林':'Phoenix Grove',
   '國立政治大學':'National Chengchi University','政治大學':'NCCU',
   '指南路二段':'Zhinan Rd., Sec. 2','校園大道':'Campus Walk','四維堂廊道':'Siwei Arcade','正門前':'Main Gate','正門':'Main Gate','政大正門':'NCCU Main Gate','校門':'Main Gate',
   '指南路商店街':'Zhinan Shops','側門':'Side Gate','四維道':'Siwei Rd.','八德道':'Bade Rd.','噴水池':'Fountain',
@@ -57,13 +59,29 @@ const actions = {
   '（池水閃閃發亮，好像在對你說話……）':'The water shimmers. Is it trying to tell you something?',
   '穿著泳衣就可以跳進來喔！':'Wear a swimsuit and you can jump in!',
   '好，我要參加':'Yes, count me in','下次再說':'Maybe later','繼續逛':'Keep exploring','離開會場':'Leave the festival',
-  '茶香邀請人':'Festival Guide','你想要來包種茶節嗎？我帶你去吧。':'Baozhong Festival? Follow me!',
+  '茶香邀請人':'Festival Guide','你想要來包種茶節嗎？我帶你去吧。':'Join the festival?',
   '要不要參加包種茶節？和各系聊聊，集章挑戰學院問答吧！':'Join the Baozhong Festival? Meet the departments, collect stamps and take the college quizzes!',
   '歡迎加入！先去服務台領茶香探索護照。':'Welcome! Pick up your festival passport at the service desk.',
   '沒關係，想參加時再來找我。':'No worries. Come back whenever you like.',
   '想再挑戰一次大會考嗎？已取得的章和勳章會保留。':'Ready for another try? You keep your stamps and medals.'
 };
 const story = {
+  // The eagle system intercepts the president's reply after the third story.
+  '三個校園故事，都平安交到我手上了，真是辛苦你了。':"You've brought me all three stories. Thank you for all your hard work.",
+  '政大的故事傳承下去了，接下來我想問你一件事。':"NCCU's stories will live on. Now I'd like to ask you something.",
+  '你想要自由嗎？':'Do you want to be free?',
+  '我想要自由！':'I want to be free!',
+  '我還是當人類好了':"I’d rather stay human.",
+  '沒關係，隨時歡迎你再回來找我聊聊。':"That's fine. Come back and talk to me anytime.",
+  '好，那麼……我讓你成為雄鷹！':"Then I'll turn you into an eagle!",
+  '你永遠變成政大雄鷹了！按住空白鍵（手機按跳躍鍵）持續往上飛，放開就會慢慢下降。':"You're the NCCU Eagle for good! Hold Space or Jump to fly up. Release to glide down.",
+  '你現在是政大的雄鷹吉祥物了，飛得還順利嗎？':"You're the NCCU Eagle now. How's flying going?",
+  '政大的一百年，就託付給你繼續守護了。':"I leave NCCU's century of stories in your care.",
+  '遊戲製作人　Wenz':'Wenz · Developer','遊戲製作人．Wenz':'Wenz · Developer',
+  '抓住他！':'Catch him!', '飛上來找我啦？':'You flew up here for me?', '哈，沒那麼容易抓到我！':"Ha! Catch me if you can!",
+  '再靠近一點試試看！':'Try getting closer!', '哇，真的被你追到屋頂了！':'Wow! You chased me all the way to the roof!',
+  '謝謝你陪蓋亞造界玩到最後，希望你喜歡這份政大一百週年的禮物。':"Thanks for playing GaiaCraft to the end. I hope you enjoyed this gift for NCCU's centennial.",
+  '祝政大一百歲生日快樂！':'Happy 100th birthday, NCCU!',
   '校長　李蔡彥':'President Li','校長．李蔡彥':'President Tsai-Yen Li','駐校警察':'Campus Police',
   '你好，我是政大校長李蔡彥。':"Hello! I'm Tsai-Yen Li, president of NCCU.",
   '明年就是政大創校一百週年了。':'Next year is our centennial.',
@@ -109,6 +127,8 @@ export function tr(text){
 // 只包裝地圖底圖這次繪製的文字入口。各棟自訂的 draw 與一般標籤共用地名，
 // 其他畫布及世界內的匾額不會改變。每次切換會使縮圖快取失效。
 const compact = {
+  '鳳凰林':'Grove','莊敬內舍（1～3）':'Dorms 1–3','莊敬九舍':'Dorm 9','資訊大樓':'IT','電算中心與資訊大樓':'IT Center',
+  '樂活小舖':'Shop','樂活館':'Lohas','四維道':'Siwei Rd.','李園':'Li Garden','教育學院':'Education',
   '中正圖書館':'Main Library','行政大樓':'Admin','四維堂':'Siwei','綜合院館':'General Bldg.',
   '商學院':'Commerce','研究大樓':'Research','電算中心':'Computing','志希樓':'Zhixi',
   '果夫樓':'Guofu','學思樓':'Xuesi','大智樓':'Dazhi','大勇樓':'Dayong','大仁樓':'Daren',

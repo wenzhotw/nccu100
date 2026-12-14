@@ -12,12 +12,21 @@ const changes={
   ]],
   'ui/dialog.js':[
     ['dlgLines=lines;', 'dlgLines=lines.map(tr);'],
+    ['typedFull=dlgLines[dlgI];', "typedFull=dlgLines[dlgI]; $('dialog-reading').textContent=dname.textContent+' — '+typedFull;"],
     ['dname.textContent=name;', 'dname.textContent=tr(name);'],
     ['t.textContent=s;', 't.textContent=tr(s);t.dataset.source=s;'],
     ["$('bannerText').textContent=s;", "$('bannerText').textContent=tr(s); $('bannerText').dataset.source=s;"]
   ],
   'ui/choice.js':[['b.textContent = t;', 'b.textContent = tr(t);']],
+  'systems/naiwa/index.js':[["g.fillText('奶蛙', x, y + 28);","g.fillText(tr('奶蛙'), x, y + 28);"]],
+  'systems/feel.js':['name','miniSub'].map((key,i)=>{
+    const label="(ROOMS.current&&ROOMS.current.def&&ROOMS.current.def."+key+")||'室內'";
+    const y=i?'W/2+30':'W/2-4';
+    return ['mg.fillText('+label+',W/2,'+y+');','mg.fillText(tr('+label+'),W/2,'+y+',W-36);'];
+  }),
   'actors/npc.js':[
+    // At interaction range the real Talk prompt takes over from the wide invitation.
+    ['n.sp.say(sameSide&&dP<40&&dlg.hidden?n.bubble:',"n.sp.say(sameSide&&dP<40&&dlg.hidden&&!(n.id==='bz26-host'&&dP<=2.9)?n.bubble:"],
     ['function nameTag(label,col){ return textSprite(512,112,(g,w,h)=>{','function nameTag(source,col){ return textSprite(512,112,(g,w,h)=>{ const label=tr(source);'],
     ['g.fillText(label,w/2,h/2+2);','g.fillText(label,w/2,h/2+2,w-45);'],
     ["function speech(){ let text='';","function speech(){ let original='';"],

@@ -85,3 +85,54 @@ html:lang(en) #mapw h2{font-size:clamp(19px,4.8vw,28px)}
   #intro .card{max-width:58vw}
   #intro #settings-open{font-size:14px;gap:4px;padding:7px 11px}
 }
+
+#dialog-reading{position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+#stage:focus{outline:none}
+html:lang(en) #banner .b-main{font-size:clamp(24px,5vw,40px);letter-spacing:.01em;-webkit-text-stroke:5px var(--ink)}
+html:lang(en) #toast{white-space:normal;width:max-content;max-width:calc(100vw - 50px);line-height:1.45}
+html:lang(en) #toast::before{flex:none}
+html:lang(en) #dname{max-width:calc(100% - 58px);line-height:1.2;box-sizing:border-box;white-space:normal}
+html:lang(en) .card .howto{text-wrap:balance}
+html:lang(en) #intro .note{text-wrap:balance}
+#mapw .close{width:44px;height:44px}
+#mapw{overflow:auto;touch-action:pan-y;align-items:safe center}
+@media(pointer:coarse){
+  #prompt button{min-height:44px;justify-content:center;padding:7px 17px;font-size:16px}
+  #prompt kbd{display:none}
+  #hud #settings-open{min-height:46px;font-size:16px}
+  #hud #mapItem{min-height:44px}
+}
+@media(max-width:480px){
+  #settings-panel .setting-content{padding-inline:18px}
+  html:lang(en) #dname{font-size:14px;left:14px;max-width:calc(100% - 26px)}
+  html:lang(en) #dtext{font-size:16px;line-height:1.55}
+  html:lang(en) #hud{padding-inline:10px;gap:5px}
+  html:lang(en) #hud .chip{gap:5px;font-size:13px}
+  html:lang(en) #quest{max-width:44vw}
+  html:lang(en) #quest .q{font-size:13px}
+  html:lang(en) #hud #locname{max-width:30vw}
+  html:lang(en) #mapw .sheet{padding-inline:9px}
+  html:lang(en) #mapw .sub{padding-inline:7px}
+}
+@media(orientation:landscape) and (max-height:535px) and (min-width:585px){
+  #settings-panel{width:min(740px,calc(100vw - 40px - env(safe-area-inset-left) - env(safe-area-inset-right)));border-radius:19px}
+  #settings-panel header{padding:12px 20px}
+  #settings-panel h2{font-size:23px}
+  #settings-panel .campus-mark{width:136px;right:58px}
+  #settings-panel #settings-close{top:5px;right:9px}
+  #settings-panel .setting-content{display:grid;grid-template-columns:1fr 1fr;padding:13px 18px 14px;gap:4px 22px}
+  #settings-panel fieldset,#language-note,#language-warning{grid-column:1}
+  #settings-panel #language-note{margin:0}
+  #appearance{grid-column:2;grid-row:1/4;margin:0}
+  #settings-panel #appearance>button{min-height:44px;padding-block:8px}
+  #settings-panel #settings-help{grid-column:1/-1;margin:6px 0 0;padding-top:7px}
+  #settings-panel #appearance[hidden]+#settings-help{grid-column:2;grid-row:1/4;padding:0;margin:0;border:0}
+  #settings-panel #settings-help p{font-size:13px}
+  #settings-panel #language-note{font-size:13px;line-height:1.38}
+  #hud #settings-open,#hud #mapItem{min-height:56px}
+  #mapw .sheet{width:min(94vw,640px);display:grid;grid-template-columns:min(43vw,calc(120vh - 76px)) 1fr;align-items:center;column-gap:14px;padding:10px}
+  #mapw canvas{grid-area:1/1/4/2}
+  #mapw .legend{display:grid;justify-content:start;margin:0}
+  #mapw .sub{margin:0}
+  html:lang(en) #mapw h2,#mapw h2{font-size:18px;letter-spacing:.01em}
+}

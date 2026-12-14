@@ -65,12 +65,12 @@ for(const [id,target,zh,en,path] of roleButtons){
     }
     dismiss();
   },true);
-  original.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))opener.focus({preventScroll:true});});
+  original.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))restoreFocus();});
 }
 
 const touch=matchMedia('(pointer: coarse)');
 function renderHints(){
-  setText('.hint-key','WASD 移動．Shift 奔跑．Space 跳躍．E 互動．拖曳滑鼠轉視角','WASD to move · Shift to run · Space to jump · E to interact · Drag to look around');
+  setText('.hint-key','WASD 移動．Shift 奔跑．Space 跳躍．E 互動．拖曳滑鼠轉視角','WASD to move · Shift to run · Space to jump · E to interact · Drag to look');
   setText('.hint-touch','左下搖桿移動．右側拖曳轉視角．按鈕跳躍與互動','Move with the left stick. Drag on the right to look around. Tap to jump or interact.');
   const fields=document.querySelectorAll('#keys span');
   [['移動','Move'],['奔跑','Run'],['跳躍','Jump'],['互動','Interact'],['其他','Other'],['地圖','Map'],['拖曳轉視角','Drag to look']].forEach(([zh,en],i)=>fields[i].lastChild.textContent=choose(zh,en));
@@ -95,6 +95,7 @@ function render(){
   setText('#settings-title','設定','Settings');
   aria('settings-close','關閉設定','Close settings');
   setText('#language-title','語言','Language');
+  opener.setAttribute('aria-label',choose(state.started?'設定':'設定 · Settings','Settings'));
   setText('#language-note','切換語言會保留目前進度。英文版涵蓋主線，部分支線與換裝細節仍為中文。','Switching languages keeps your progress. Some side quests and character options are still in Chinese.');
   setText('#language-warning','瀏覽器未允許儲存語言，這次遊玩仍可切換。','Your browser could not save this preference. It still works for this session.');
   for(const b of sheet.querySelectorAll('[data-lang]'))b.setAttribute('aria-pressed',String(b.dataset.lang===preference.value));
@@ -104,6 +105,9 @@ function render(){
   setText('#game-wardrobe-panel .wardrobe-close','關閉','Close');
   setText('#actor-parts-title','全角色・原生零件設定','All characters');
   setText('#actor-parts-close','關閉','Close');
+  for(const sel of ['#game-wardrobe-title','#game-wardrobe-panel .wardrobe-close','#actor-parts-title','#actor-parts-close']){
+    const el=select(sel);if(el)el.lang=preference.value;
+  }
   for(const id of ['actor-parts-panel','game-wardrobe-panel']){
     const el=$(id);if(el)el.lang='zh-Hant';
   }
@@ -133,6 +137,8 @@ function render(){
     const el=$(id);if(el.dataset.source)el.textContent=tr(el.dataset.source);
   }
   setText('#jump','跳','Jump');
+  $('actText').textContent=tr(state.near?.label||'交談');
+  $('act2Text').textContent=tr(state.near?.alt?.label||'抓起來');
   setText('#mapw h2','百年秘寶地圖','Centennial Treasure Map');
   setText('#mapw .sub','政大創校一百週年．收集校園故事，寶藏就會現身','Collect the campus stories to reveal the treasure.');
   const legends=document.querySelectorAll('#mapw .legend span');
@@ -150,17 +156,22 @@ function render(){
 }
 touch.addEventListener('change',renderHints);
 preference.listen(render);
-let ownsLock=false;
+let ownsLock=false,keyboardEntry=false;
+function restoreFocus(){
+  if(!state.started||keyboardEntry)opener.focus({preventScroll:true});
+  else $('stage').focus({preventScroll:true});
+}
 function release(){
   if(!ownsLock)return;
   ownsLock=false;state.bzBoothBrowsing=false;resetHeldInput();
 }
 function dismiss(){
   release();
-  if(sheet.open)sheet.close();
+  if(sheet.open){sheet.close();restoreFocus();}
 }
-function open(){
+function open(event){
   if(sheet.open||state.busy||state.bzBoothBrowsing||!$('dlg').hidden||!$('mapw').hidden)return;
+  keyboardEntry=event.detail===0;
   $('appearance').hidden=!state.started||!mounted.some(({control})=>control.isConnected&&!control.hidden);
   resetHeldInput();vel.set(0,0,0);state.bzBoothBrowsing=true;ownsLock=true;
   try{sheet.showModal();sheet.scrollTop=0;}catch(e){release();throw e;}
@@ -184,12 +195,17 @@ $('go').addEventListener('click',()=>{
   right.insertBefore(opener,$('quest'));
   intro.inert=true;hud.inert=false;
   opener.lastElementChild.textContent=choose('設定','Settings');
+  opener.setAttribute('aria-label',opener.lastElementChild.textContent);
 });
 hud.inert=true;
 $('fragn').setAttribute('aria-live','polite');
 $('mapw').setAttribute('role','dialog');
 select('#mapw h2').id='map-title';$('mapw').setAttribute('aria-labelledby','map-title');
-$('dlg').setAttribute('aria-describedby','dtext');
+const reading=document.createElement('div');
+reading.id='dialog-reading';reading.setAttribute('aria-live','polite');reading.setAttribute('aria-atomic','true');
+document.body.append(reading);
+$('dlg').setAttribute('aria-describedby','dialog-reading');
+$('stage').tabIndex=-1;
 $('dlg').setAttribute('role','button');$('dlg').tabIndex=0;
 $('stick').setAttribute('role','group');
 $('stage').setAttribute('role','region');
