@@ -1,43 +1,121 @@
 /**
- * 遠山。
+ * 遠山：依真實地形重建的二格山系，從校園看出去的方位與實景相同。
+ *
+ * 看得到什麼（從四維堂前廣場）：
+ *   正南方是樟山與山上校區，後面是待老坑山；東南方是指南山（指南宮）、鵝角格山；
+ *   東方最高的是猴山岳，後面淡藍色的是二格山；北邊是萬壽路一帶的矮丘；西邊是木柵市街。
+ * 貓空纜車與其他地標在 maokong-gondola.js。資料來源寫在 mountains-data.js 開頭。
+ *
+ * 只是背景：沒有碰撞、不投影、不做描邊（跟天空、雲一樣）。
  */
 import * as THREE from 'three';
-import { scene } from '../../core/engine.js';
-import { GRAD } from '../../render/kit.js';
+import { MOBILE, scene } from '../../core/engine.js';
+import { GRAD, canvasTex } from '../../render/kit.js';
+import { DATA, HEIGHTS } from './mountains-data.js';
 
-/* 遠山：四維堂後方（南側）的層層群山，北側與兩側小山 */
-const MT_TREE=new THREE.IcosahedronGeometry(1,0);
-function mountain(x,z,rx,h,rz,seed,cols,fogOn,trees){
-  const geo=new THREE.SphereGeometry(1,56,22,0,Math.PI*2,0,Math.PI/2);
-  const p=geo.attributes.position, c=new Float32Array(p.count*3), col=new THREE.Color();
-  const cA=new THREE.Color(cols[0]), cB=new THREE.Color(cols[1]), cC=new THREE.Color(cols[2]);
-  for(let i=0;i<p.count;i++){ let vx=p.getX(i), vy=p.getY(i), vz=p.getZ(i);
-    const n=Math.sin(vx*4.1+seed)*0.5+Math.sin(vz*3.3+seed*1.7)*0.45+Math.sin((vx+vz)*7.3+seed*0.3)*0.22+Math.sin(vx*13+vz*11+seed)*0.09;
-    const k=1+0.14*n*Math.min(1,vy*4); vx*=k; vz*=k; const ny=Math.max(0,vy*(1+0.28*n));
-    p.setXYZ(i,vx,ny,vz);
-    const t=Math.min(1,ny/1.15); col.copy(cA).lerp(cB,Math.min(1,t*1.7)); if(t>0.55) col.lerp(cC,(t-0.55)/0.45*0.7);
-    const sp=Math.sin(vx*41+seed)*Math.sin(vz*37+seed*2)*Math.sin(ny*29); if(sp>0.25) col.multiplyScalar(0.86);
-    c[i*3]=col.r; c[i*3+1]=col.g; c[i*3+2]=col.b; }
-  geo.setAttribute('color',new THREE.BufferAttribute(c,3)); geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD,fog:fogOn}));
-  m.position.set(x,-0.5,z); m.scale.set(rx,h,rz); m.userData.noOcc=true; scene.add(m);
-  trees=0;
-  if(trees){ const inst=new THREE.InstancedMesh(MT_TREE,new THREE.MeshToonMaterial({color:cols[3]||cols[0],gradientMap:GRAD,fog:fogOn}),trees), o=new THREE.Object3D(); let k=0, tries=0;
-    while(k<trees&&tries<trees*12){ tries++; const i=Math.floor(Math.random()*p.count), vy=p.getY(i); if(vy<0.06||vy>0.9) continue;
-      const s=(1.6+Math.random()*2.2)*Math.max(1,rx/90); o.position.set(x+p.getX(i)*rx,-0.5+vy*h+s*0.4,z+p.getZ(i)*rz); o.scale.set(s,s*1.15,s); o.updateMatrix(); inst.setMatrixAt(k++,o.matrix); }
-    inst.count=k; inst.userData.noOcc=true; scene.add(inst); }
+/**
+ * 遠山吃霧的程度：山腳（300 公尺內）跟校園地面一樣，往後逐漸只算 0.58 倍，
+ * 遠山會變淡但不會整片消失；下雨變暗時照樣跟著變。
+ */
+const FOG_FAR = 0.58;
+function farToon(extra) {
+  const m = new THREE.MeshToonMaterial(Object.assign({ gradientMap: GRAD }, extra));
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <fog_vertex>', `vFogDepth = -mvPosition.z * mix(1.0, ${FOG_FAR.toFixed(2)}, smoothstep(300.0, 560.0, -mvPosition.z));`); };
+  m.customProgramCacheKey = () => 'far-toon';
   return m;
 }
-// 沿用同一組山形與距離，遠處的青藍逐層接近地平線。
-const MT_NEAR=['#345343','#496f56','#6b9072','#356b3b'];
-const MT_MID=['#4b6a64','#668b86','#88a3a0','#3f7a55'];
-const MT_FAR=['#7192aa','#8eacbd','#b8ced7'];
-/* 四維堂正後方的主山脈（近） */
-[[-230,-262,70,62,46,1],[-140,-275,85,88,52,2],[-40,-268,80,76,48,3],[55,-282,90,104,56,4],[150,-266,78,70,48,5],[240,-275,72,60,46,6]].forEach(m=>mountain(m[0],m[1],m[2],m[3],m[4],m[5],MT_NEAR,true,150));
-/* 第二層（中） */
-[[-190,-330,110,120,60,7],[-60,-345,120,138,66,8],[80,-338,115,128,62,9],[220,-325,100,110,58,10]].forEach(m=>mountain(m[0],m[1],m[2],m[3],m[4],m[5],MT_MID,true,100));
-/* 最遠的藍色山稜 */
-[[-260,-430,150,150,70,11],[-60,-450,170,175,75,12],[150,-440,160,160,72,13],[330,-410,130,130,64,14]].forEach(m=>mountain(m[0],m[1],m[2],m[3],m[4],m[5],MT_FAR,false,0));
-/* 北側、東西兩側小山 */
-[[-160,160,90,50,50,15],[40,175,110,58,55,16],[220,150,90,46,50,17]].forEach(m=>mountain(m[0],m[1],m[2],m[3],m[4],m[5],MT_MID,true,70));
-[[-360,-120,70,70,90,18],[480,-110,70,62,90,19],[-360,40,60,48,70,20],[480,60,60,44,70,21]].forEach(m=>mountain(m[0],m[1],m[2],m[3],m[4],m[5],MT_NEAR,true,80));
+/** 固定種子的亂數：每次進遊戲山上的樹都長在同一個地方 */
+function seeded(s) { return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/* ---------- 解開高度資料 ---------- */
+const { az, r0, rows, rm, zc, hm } = DATA, cols = az.length;
+const raw = atob(HEIGHTS), H = new Float32Array(cols * rows);
+for (let i = 0; i < H.length; i++) H[i] = (raw.charCodeAt(i * 2) + raw.charCodeAt(i * 2 + 1) * 256) / 65535 * (hm + 1) - 1;
+const T = Array.from({ length: rows }, (_, j) => Math.pow(j / (rows - 1), DATA.pow));
+const radius = (i, j) => r0[i] + (rm - r0[i]) * T[j];
+
+/* ---------- 山體 ---------- */
+// 近山是校園樹木的綠，越遠越偏青藍；山谷深、稜線亮
+const NEAR_LOW = new THREE.Color('#3f7a45'), NEAR_TOP = new THREE.Color('#6fa653');
+const FAR_LOW = new THREE.Color('#5a8fa3'), FAR_TOP = new THREE.Color('#78a9b0');
+const PLAIN = new THREE.Color('#728944');
+const pos = new Float32Array(cols * rows * 3), col = new Float32Array(cols * rows * 3), c = new THREE.Color(), c2 = new THREE.Color();
+for (let i = 0; i < cols; i++) {
+  const a = az[i] * Math.PI / 180, sx = -Math.sin(a), sz = Math.cos(a);
+  for (let j = 0; j < rows; j++) {
+    const k = (i * rows + j) * 3, r = radius(i, j), y = H[i * rows + j];
+    // 平地藏到校園地面底下，只露出山，兩層地面才不會打架
+    pos[k] = sx * r; pos[k + 1] = y < 0.5 ? -0.6 : y + 0.1; pos[k + 2] = sz * r + zc;
+    // 跟左右鄰居比：凸出來的是稜線，凹進去的是山溝
+    const L = H[((i + cols - 1) % cols) * rows + j], R = H[((i + 1) % cols) * rows + j], U = H[i * rows + Math.max(0, j - 1)], D = H[i * rows + Math.min(rows - 1, j + 1)];
+    const ridge = Math.max(-1, Math.min(1, (y - (L + R + U + D) / 4) * 0.55));
+    const up = Math.min(1, 0.40 + ridge * 0.26 + y / 330);
+    c.copy(NEAR_LOW).lerp(NEAR_TOP, Math.max(0, up));
+    c2.copy(FAR_LOW).lerp(FAR_TOP, Math.max(0, up));
+    c.lerp(c2, smooth(440, 680, r));
+    c.lerp(PLAIN, 1 - smooth(1.5, 13, y));
+    col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
+  }
+}
+const index = [];
+for (let i = 0; i < cols - 1; i++) for (let j = 0; j < rows - 1; j++) { const a = i * rows + j, b = a + rows; index.push(a, b, a + 1, b, b + 1, a + 1); }
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(index); geo.computeVertexNormals();
+{ // 頭尾兩欄是同一條線，法線取平均才看不出接縫
+  const n = geo.attributes.normal, last = (cols - 1) * rows, v = new THREE.Vector3(), w = new THREE.Vector3();
+  for (let j = 0; j < rows; j++) { v.fromBufferAttribute(n, j).add(w.fromBufferAttribute(n, last + j)).normalize(); n.setXYZ(j, v.x, v.y, v.z); n.setXYZ(last + j, v.x, v.y, v.z); }
+}
+const land = new THREE.Mesh(geo, farToon({ vertexColors: true }));
+land.name = '遠山'; land.userData.noOcc = true; land.matrixAutoUpdate = false; scene.add(land);
+
+/** 遠景地面高度：給纜車、樹、房子貼地用（i 是方位索引，可以是小數） */
+function sample(i, j) {
+  const i0 = Math.min(cols - 2, Math.floor(i)), j0 = Math.min(rows - 2, Math.floor(j)), u = i - i0, v = j - j0, h = (a, b) => H[a * rows + b];
+  const a = (az[i0] + (az[i0 + 1] - az[i0]) * u) * Math.PI / 180, r = radius(i0, j0) * (1 - u) * (1 - v) + radius(i0 + 1, j0) * u * (1 - v) + radius(i0, j0 + 1) * (1 - u) * v + radius(i0 + 1, j0 + 1) * u * v;
+  return { x: -Math.sin(a) * r, y: (h(i0, j0) * (1 - u) + h(i0 + 1, j0) * u) * (1 - v) + (h(i0, j0 + 1) * (1 - u) + h(i0 + 1, j0 + 1) * u) * v, z: Math.cos(a) * r + zc, r };
+}
+
+/** 任一點的山坡高度（讓指南宮這類地標貼地） */
+function slopeAt(x, z) {
+  const r = Math.hypot(x, z - zc), start = az[0]; let a = Math.atan2(-x, z - zc) * 180 / Math.PI; while (a < start) a += 360; while (a >= start + 360) a -= 360;
+  let i = 0; while (i < cols - 2 && az[i + 1] < a) i++;
+  const u = (a - az[i]) / (az[i + 1] - az[i]), base = r0[i] * (1 - u) + r0[i + 1] * u, t = Math.min(1, Math.max(0, (r - base) / (rm - base)));
+  return sample(i + u, Math.pow(t, 1 / DATA.pow) * (rows - 1)).y;
+}
+
+/* ---------- 山上的樹冠：近的山坡看得出一叢一叢 ---------- */
+const rnd = seeded(1927), o = new THREE.Object3D(), tint = new THREE.Color();
+const TREES = MOBILE ? 1000 : 2200;
+const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), farToon({ flatShading: true }), TREES);
+const GREENS = ['#4a8a44', '#569a48', '#62a84e', '#418550', '#6bb053'].map(s => new THREE.Color(s)), HAZE = new THREE.Color('#6fa892');
+let n = 0;
+for (let k = 0; k < TREES * 14 && n < TREES; k++) {
+  const p = sample(rnd() * (cols - 1), 1 + Math.pow(rnd(), 1.25) * (rows - 14));
+  if (p.y < 5 || p.y > 45 || p.r > 440 || rnd() > 1.5 - p.r / 400) continue;
+  const s = (2.3 + rnd() * 2.7) * (0.75 + p.r / 760);
+  o.position.set(p.x, p.y - s * 0.1, p.z); o.rotation.set(rnd() * 0.5, rnd() * 6.28, rnd() * 0.5); o.scale.set(s * 1.25, s * (0.72 + rnd() * 0.3), s * 1.25); o.updateMatrix();
+  crowns.setMatrixAt(n, o.matrix); crowns.setColorAt(n, tint.copy(GREENS[Math.floor(rnd() * GREENS.length)]).lerp(HAZE, smooth(300, 460, p.r) * 0.7)); n++;
+}
+crowns.count = n; crowns.name = '遠山樹冠'; crowns.userData.noOcc = true; crowns.frustumCulled = false; scene.add(crowns);
+
+/* ---------- 木柵市街：西邊與北邊平地上的房子 ---------- */
+const HOUSES = MOBILE ? 130 : 260;
+const houseGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+{ const uv = houseGeo.attributes.uv; for (let i = 8; i < 16; i++) uv.setXY(i, 0.01, 0.01); }   // 屋頂不畫窗
+const facade = canvasTex(64, 64, (g, w, h) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#7f97a6';
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) g.fillRect(5 + x * 15, 5 + y * 12, 9, 6);
+});
+const town = new THREE.InstancedMesh(houseGeo, farToon({ map: facade }), HOUSES);
+const WALLS = ['#e9e2d2', '#dcd6c8', '#e8cfb8', '#d9dfe2', '#e3d3c4', '#cfd8d3'].map(s => new THREE.Color(s));
+n = 0;
+for (let k = 0; k < HOUSES * 30 && n < HOUSES; k++) {
+  const i = rnd() * (cols - 1), p = sample(i, 4 + rnd() * (rows - 16)), deg = az[Math.floor(i)] % 360;
+  if (p.y > 3.2 || p.r < 270 || !(deg > 205 || deg < 62)) continue;   // 南邊與東邊是山，不放房子
+  o.position.set(p.x, p.y - 0.6, p.z); o.rotation.set(0, -0.2 + Math.floor(rnd() * 2) * Math.PI / 2, 0); o.scale.set(9 + rnd() * 13, 6 + Math.pow(rnd(), 2) * 14, 9 + rnd() * 10); o.updateMatrix();
+  town.setMatrixAt(n, o.matrix); town.setColorAt(n, WALLS[Math.floor(rnd() * WALLS.length)]); n++;
+}
+town.count = n; town.name = '木柵市街'; town.userData.noOcc = true; town.frustumCulled = false; scene.add(town);
+
+export { farToon, land, slopeAt };
