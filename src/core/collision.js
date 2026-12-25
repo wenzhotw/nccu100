@@ -18,7 +18,7 @@ const boxC=(x0,x1,z0,z1,top)=>colliders.push({x0,x1,z0,z1,top});
 const circC=(x,z,r)=>colliders.push({c:true,x,z,r});
 const obbC=(cx,cz,hx,hz,th)=>colliders.push({obb:true,cx,cz,hx,hz,cs:Math.cos(th),sn:Math.sin(th)});
 // 戶外範圍南界原本是 z=29.5（指南路中間）；addWalkArea 可以在某段 x 範圍內放寬，
-// 例如 shop-street.js 讓玩家過馬路走進對面商店街。兩端要自己用 boxC 擋住。
+// 例如 buildings/zhinan-street 讓玩家過馬路走進對面商店街。兩端要自己用 boxC 擋住。
 const walkAreas=[];
 const addWalkArea=(x0,x1,zMax)=>walkAreas.push({x0,x1,zMax});
 function resolve(p,rad){ const R0=R; if(rad) R=rad; resolveCore(p); R=R0; }
