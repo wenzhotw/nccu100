@@ -13,8 +13,13 @@
 - **有名字的網格**：之後可能被用名字找到的（石獅子、`check-model` 系列檢查腳本會用到的建築關鍵部位、教學建築自己批次命名的色塊）。
 - **`userData.noOcc` 底下的整棵子樹**：這是現有慣例，會動、會變色的東西都這樣標（玩家、NPC、警車、雨傘、水面……），烘焙跟鏡頭防穿模用同一條規則，遇到就不再往下找。
 - **貼圖、透明、會發光（emissive）、有自訂 shader（例如樹冠淡出）的材質**：合併後會變成純色，外觀會跑掉。
-- **大型方塊／擠出造型／粗圓柱**：跟 `camera-occlusion.js` 判斷「箱型、夠大，可能擋鏡頭」用同一條規則（`max(寬,深)>1.4` 且 `高>0.25`）。這些要維持原本的個別網格，不然鏡頭會穿牆。
 - **室內場景**：每個房間是第一次走進去才建立（`core/rooms.js`），烘焙只在開場的室外場景跑一次，不會動到還沒蓋的房間。
+
+## 大型牆面（v2.17 起也會合併）
+
+跟 `camera-occlusion.js` 判斷「箱型、夠大，可能擋鏡頭」同一條規則（`max(寬,深)>1.4` 且 `高>0.25`）的純色方塊，外觀跟黑邊一樣併進大網格，原本的網格留在場景裡但設成不顯示（`userData.bakedProxy`），只給鏡頭的射線用，所以鏡頭不會穿牆。底下還掛著招牌等貼圖的，照舊個別畫。
+
+蓋好之後才要用程式移動、變色或隱藏的牆，一定要設 `name` 或 `userData.noOcc = true`，這條規則跟以前一樣。
 
 ## 分批規則
 
@@ -22,7 +27,7 @@
 
 ## 量測
 
-`window.__game.bakeStats()`（`?debug` 或 `?perf`）：`{ buckets, mergedTris, flushed }`。draw call 看 `?perf` 的 `renderCalls`（`docs/performance.md`）。
+`window.__game.bakeStats()`（`?debug` 或 `?perf`）：`{ buckets, mergedTris, proxies, flushed }`。draw call 看 `?perf` 的 `renderCalls`（`docs/performance.md`）。
 
 ## 跟工具箱一起用的順序
 

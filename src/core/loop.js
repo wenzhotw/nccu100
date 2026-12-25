@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { state } from './state.js';
 import { $ } from './dom.js';
-import { camera, contextRecovery, renderer, scene } from './engine.js';
+import { MOBILE, camera, contextRecovery, renderer, scene } from './engine.js';
 import { AU } from '../systems/audio.js';
 import { POST, qualityTick, resetQualityMeasurement } from '../render/post.js';
 import { createFrameTiming } from './frame-timing.js';
@@ -141,6 +141,18 @@ function update(dt){
   placePrompt();
 }
 // 畫目前所在的場景：戶外是校園，室內是那個房間自己的場景（core/rooms.js）
+/* 手機掉到 20 幀以下時，一幀分成兩三小步補足時間，角色才不會變成慢動作（每小步仍不超過 50 ms，碰撞不受影響）。
+   最多補到 150 ms，再久就是真的停頓，不追。電腦版維持原樣。 */
+function simulate(frame){
+  const raw=frame.measurementDt;
+  if(!MOBILE||raw===null||raw<=0.05){ update(frame.simulationDt); return; }
+  const total=Math.min(raw,0.15), n=Math.ceil(total/0.05);
+  for(let i=0;i<n;i++) update(total/n);
+}
+/* 手機的影子隔一幀重畫一次：陰影那一輪要把投影的東西整個再畫一遍，隔幀畫看不出差別，省一半 */
+let shadowTick=0, shadowScene=null;
+if(MOBILE) renderer.shadowMap.autoUpdate=false;
+function shadowTurn(s){ if(!MOBILE) return; if(s!==shadowScene){ shadowScene=s; shadowTick=0; } renderer.shadowMap.needsUpdate=shadowTick++%2===0; }
 function loop(){
   // 3D 畫面不可用時不讓角色在看不見的狀態繼續移動；回復首幀不污染畫質量測。
   if(contextRecovery.lost){
@@ -149,9 +161,10 @@ function loop(){
   }
   const frame=frameTiming.sample(clock.getDelta(),document.hidden);
   performanceMonitor.beginFrame(frame.measurementDt);
-  update(frame.simulationDt);
+  simulate(frame);
   qualityTick(frame.measurementDt);
   const s=ROOMS.activeScene();
+  shadowTurn(s);
   performanceMonitor.beginRender(renderer);
   late.actorPartsRefresh?.(); // 動作完成後同步已裝配原生部件，沒有設定時是空集合
   try { if(POST) POST.render(s,camera,state.time,indoor()); else renderer.render(s,camera); }

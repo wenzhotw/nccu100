@@ -215,6 +215,8 @@ try {
       await capture('guide-all40',{renderedText:await page.locator('#bz-activity-map').innerText()});
       await page.getByRole('searchbox',{name:'搜尋學系或攤號'}).fill('D26');
       await page.locator('button[data-booth-id="D26"]').click();assert.equal(await page.evaluate(()=>window.__bz26.activityMap.target?.id),'D26');
+      // 手機的活動地圖按鈕收在右上角選單裡，要先點開
+      if(await page.locator('#hudMenu').isVisible()) await page.locator('#hudMenu').click();
       await page.getByRole('button',{name:'活動地圖 G',exact:true}).click();await capture('guide-D26-selected');
       await page.getByRole('button',{name:'關閉',exact:true}).click();
       const lifecycle=await page.evaluate(()=>{const b=window.__bz26;const active=b.venueFocus.counts();b.leave();const off=b.venueFocus.counts();const signOff={visible:b.activitySign.group.visible,spot:window.__game.spots.includes(b.activitySign.spot),button:document.querySelector('#bz-activity-button').hidden};b.accept();return {active,off,signOff,again:b.venueFocus.counts()};});

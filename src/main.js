@@ -24,7 +24,6 @@ import './actors/campus-bus.js';
 import './world/lots.js';
 import './world/terrain/outer-roads.js';
 import './world/terrain/back-road.js';
-import './world/terrain/shop-street.js'; // 側門對面：麥當勞與左手邊的商店街
 import './world/terrain/bade-road.js';
 import './world/terrain/river.js';
 import './world/terrain/creek-road.js';
@@ -43,6 +42,7 @@ import './systems/stories.js';
 import './ui/dialog.js';
 import './core/input.js';
 import './core/gameplay.js';
+import './ui/hud-menu.js'; // 手機：右上角的收合選單
 import './actors/npc.js';
 import './systems/items.js';
 import './ui/achievement.js';   // 獲得成就的畫面（台詞 then 寫 achieve:成就代號）

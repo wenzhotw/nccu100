@@ -7,7 +7,7 @@
  *   往北接上八德道（bade-road.js），兩條路的人行道和方柱框架在路口轉角相接
  * - 北端：八德道從東邊接進來，往西有一條彎進集英樓前面的路；再往北是灰色棋盤格的行人廣場，
  *   入口一排黃色反光柱，東邊是有綠色鋼構雨遮的店面，西邊是白色圍牆和公告欄，出去就是指南路
- * - 指南路對面很高的漢堡店（麥當勞）招牌；店面本身在 shop-street.js
+ * - 指南路對面很高的漢堡店（麥當勞）招牌；店面本身在 buildings/zhinan-street
  */
 import * as THREE from 'three';
 import { scene } from '../../core/engine.js';
@@ -237,15 +237,7 @@ function lamp(x, z, face) {   // face：燈頭朝哪個方向（+1 朝 +x、-1 �
 
 /* ---------- 指南路對面：從校內道路一路看得到的店家和高招牌 ---------- */
 {
-  const z = 46;
-  // 麥當勞和它左手邊那排店面改在 shop-street.js，這裡只留商店街右邊再過去的一棟
-  [[110, 8, 7, '#9c968c']].forEach(([x, w, h, c]) => {
-    block(x, h / 2, z, w, h, 8, c, 0.04);
-    block(x, 2.4, z - 4.05, w - 1, 1.2, 0.1, '#5b8ed6', 0.01);
-    for (let y = 4; y < h - 1; y += 2.6) block(x, y, z - 4.03, w * 0.7, 1, 0.06, '#5b6b78', 0);
-    boxC(x - w / 2, x + w / 2, z - 4, z + 4);
-  });
-  // 很高的漢堡店招牌
+  // 店面本身在 buildings/zhinan-street，這裡只留很高的漢堡店招牌
   const x = 95, zz = 40.5;
   mk(new THREE.CylinderGeometry(0.22, 0.28, 13, 8), toon('#8a8f96'), x, 6.5, zz, { out: 0.03 });
   circC(x, zz, 0.3);

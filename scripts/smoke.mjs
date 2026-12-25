@@ -314,6 +314,12 @@ try {
   await mobile.tap('#go');
   await mobile.waitForTimeout(1000);
   if (!await mobile.locator('#stick').isVisible()) errors.push('手機搖桿未顯示');
+  // 手機右上角收合選單：平常看不到項目，點開才出現，點別處收起來
+  if (await mobile.locator('#game-wardrobe-open').isVisible()) errors.push('手機選單沒有收合');
+  await mobile.tap('#hudMenu');
+  await mobile.locator('#game-wardrobe-open').waitFor({state:'visible',timeout:20000}).catch(()=>errors.push('手機選單點不開'));
+  await mobile.locator('#stage').dispatchEvent('pointerdown',{pointerId:3,pointerType:'touch',bubbles:true});
+  await mobile.locator('#game-wardrobe-open').waitFor({state:'hidden',timeout:20000}).catch(()=>errors.push('手機選單點別處沒有收起來'));
   await mobile.evaluate(()=>{window.__game.teleport(-144,-80);window.__game.state.yaw=-Math.PI/2;});
   const beforeMove = await mobile.evaluate(()=>({x:__game.pos.x,z:__game.pos.z}));
   const stick = await mobile.locator('#stick').boundingBox();
