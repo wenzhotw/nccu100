@@ -42,6 +42,7 @@ import './systems/stories.js';
 import './ui/dialog.js';
 import './core/input.js';
 import './core/gameplay.js';
+import './ui/hud-menu.js'; // 手機：右上角的收合選單
 import './actors/npc.js';
 import './systems/items.js';
 import './ui/achievement.js';   // 獲得成就的畫面（台詞 then 寫 achieve:成就代號）

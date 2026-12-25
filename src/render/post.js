@@ -7,8 +7,10 @@ import { createQualityController } from './quality-controller.js';
 
 /* ---------- 畫面後製：MSAA、柔光 Bloom、色彩分級、暗角 ---------- */
 const POST=(()=>{
+  // stencilBuffer 不是要用模板，是為了拿到 24 位元深度：three r149 的多重取樣畫布預設只有 16 位元，
+  // 100 公尺外誤差約半公尺，遠處的窗戶、黑邊、地面標線會互相搶著顯示而閃爍。
   if(!renderer.capabilities.isWebGL2) return null;
-  const mkRT=(ms)=>{ const rt=new THREE.WebGLRenderTarget(4,4,{samples:ms||0,depthBuffer:!!ms}); rt.texture.encoding=THREE.sRGBEncoding; rt.texture.minFilter=rt.texture.magFilter=THREE.LinearFilter; rt.texture.generateMipmaps=false; return rt; };
+  const mkRT=(ms)=>{ const rt=new THREE.WebGLRenderTarget(4,4,{samples:ms||0,depthBuffer:!!ms,stencilBuffer:!!ms}); rt.texture.encoding=THREE.sRGBEncoding; rt.texture.minFilter=rt.texture.magFilter=THREE.LinearFilter; rt.texture.generateMipmaps=false; return rt; };
   const main=mkRT(4), a=mkRT(0), b=mkRT(0), c=mkRT(0), d=mkRT(0);
   const oc=new THREE.OrthographicCamera(-1,1,1,-1,0,1), quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2)), qs=new THREE.Scene(); qs.add(quad); quad.frustumCulled=false;
   const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';

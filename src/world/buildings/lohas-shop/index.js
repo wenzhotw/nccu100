@@ -19,7 +19,7 @@ function build() {
   windowBlock(X0, X1, GF, TOP, ZF, ZB, { style: 'grid', wall: C.wall, glass: C.glass, frame: '#fbf8f0', sill: C.band }, 3.4, 1);
   // 屋頂綠化：女兒牆內一層草皮與幾叢灌木
   block(X, TOP + 0.3, Z, X1 - X0 + 0.3, 0.6, ZB - ZF + 0.3, C.band, 0.04);
-  block(X, TOP + 0.45, Z, X1 - X0 - 0.8, 0.2, ZB - ZF - 0.8, C.green, 0);
+  block(X, TOP + 0.52, Z, X1 - X0 - 0.8, 0.2, ZB - ZF - 0.8, C.green, 0);
   [X0 + 4, X0 + 9, X1 - 9, X1 - 4].forEach((x, i) => block(x, TOP + 0.8, Z + (i % 2 ? 2 : -2), 1.6, 0.6, 1.4, '#5cb150', 0.02));
   /* 一樓正面：玻璃門與兩段深色雨遮 */
   [X0 + 5, X1 - 6].forEach(x => block(x, 1.25, ZF - 0.04, 2.8, 2.5, 0.08, '#4f6370', 0.01));

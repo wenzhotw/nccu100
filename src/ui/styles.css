@@ -190,3 +190,41 @@ body.title #stick,body.title #jump{opacity:0;pointer-events:none}
   #bzGo{margin-top:8px!important;padding:7px 24px!important;font-size:14px!important}
   #installBtn{margin-top:8px;padding:5px 14px;font-size:12px}
 }
+
+/* ---------- 手機：右上角收合選單（src/ui/hud-menu.js） ---------- */
+#hudMenu{display:none}
+@media (pointer:coarse){
+  #hud{position:fixed}
+  #hudMenu{display:grid;place-items:center;position:relative;flex:none;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:var(--paper);box-shadow:var(--lift);pointer-events:auto;touch-action:manipulation}
+  #hudMenu:active{transform:translateY(2px)}
+  #hudMenu .bars,#hudMenu .bars::before,#hudMenu .bars::after{content:"";display:block;width:20px;height:3px;border-radius:2px;background:var(--ink);transition:transform .2s,background .2s}
+  #hudMenu .bars{position:relative}
+  #hudMenu .bars::before,#hudMenu .bars::after{position:absolute;left:0}
+  #hudMenu .bars::before{top:-7px}
+  #hudMenu .bars::after{top:7px}
+  .hud-open #hudMenu .bars{background:transparent}
+  .hud-open #hudMenu .bars::before{transform:translateY(7px) rotate(45deg)}
+  .hud-open #hudMenu .bars::after{transform:translateY(-7px) rotate(-45deg)}
+  #hudMenu.new::after{content:"";position:absolute;right:1px;top:1px;width:11px;height:11px;border-radius:50%;background:var(--coral);border:2px solid var(--paper)}
+  /* 右欄變成選單面板 */
+  #hud .col.r{position:absolute;right:calc(env(safe-area-inset-right,0px) + 16px);top:calc(env(safe-area-inset-top,0px) + 68px);width:212px;max-height:min(62vh,440px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;align-items:stretch;gap:6px;padding:10px;background:rgba(242,231,208,.96);border-radius:20px;box-shadow:var(--lift);visibility:hidden;opacity:0;transform:translateY(-6px) scale(.96);transform-origin:top right;transition:opacity .16s,transform .16s,visibility .16s;pointer-events:none}
+  .hud-open #hud .col.r{visibility:visible;opacity:1;transform:none;pointer-events:auto}
+  #hud .col.r>*{width:100%;max-width:none;min-height:42px;box-sizing:border-box;box-shadow:none;flex:none;margin:0}
+  #hud .col.r>[hidden]{display:none!important}
+  #hud .col.r>button.chip:not(:has(.ico)){padding-left:16px}
+  #hud .col.r #snd{height:auto;padding:6px 14px 6px 6px;justify-content:flex-start}
+  body.talk #hudMenu{opacity:0;pointer-events:none}
+  #mini{width:88px;height:88px}
+  #toast{box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);white-space:normal}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+  #hud .col.r{top:calc(env(safe-area-inset-top,0px) + 62px);width:400px;max-height:96vh;display:grid;grid-template-columns:1fr 1fr;align-items:start}
+  #hudMenu{width:54px;height:54px}
+  #mini{width:100px;height:100px}
+  #toast{max-width:62vw}
+}
+@media (prefers-reduced-motion:reduce){#hud .col.r,#hudMenu .bars,#hudMenu .bars::before,#hudMenu .bars::after{transition:none}}
+@media (pointer:coarse){
+  /* 活動按鈕原本各有樣式，放進選單後統一成同一種長條 */
+  #hud .col.r #bz-activity-button,#hud .col.r #bz-exploration-button{border:0;border-radius:999px;background:var(--paper);color:var(--ink);font:700 14px var(--sans);text-align:left;padding:6px 16px}
+}
