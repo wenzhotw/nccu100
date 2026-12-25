@@ -11,7 +11,7 @@ import { createFrameTiming } from './frame-timing.js';
 import { performanceMonitor } from '../ui/performance.js';
 import { updateInteraction } from '../ui/interaction.js';
 import { resolve } from './collision.js';
-import { SUN, clouds, sky, sun } from '../world/environment/sky.js';
+import { SUN, sky, skyU, sun } from '../world/environment/sky.js';
 import { waterU } from '../render/water.js';
 import { palms } from '../world/vegetation.js';
 import { updatePrefabs } from '../world/prefabs/index.js';
@@ -118,7 +118,7 @@ function update(dt){
   const da=dGeo.attributes.position;
   for(let i=0;i<120;i++){ let y=da.getY(i)-dt*0.12; if(y<0.8) y=10; da.setY(i,y); }
   da.needsUpdate=true;
-  clouds.forEach((c,i)=>{ c.position.x+=dt*(1.0+i%3*0.4); if(c.position.x>340) c.position.x=-340; });
+  skyU.t.value=state.time;   // 雲慢慢飄
 
   if(!state.started){ titleCamera(state.time); sky.position.copy(camera.position); sun.position.set(SUN.x*70,SUN.y*70,-40+SUN.z*70); sun.target.position.set(0,0,-40); return; }
   if(state.driving&&Math.abs(state.carSpeed)>1&&state.camPtr===null) state.yaw=lerpA(state.yaw,state.carYaw+(state.carSpeed>0?Math.PI:0),1-Math.exp(-dt*2.5));
@@ -186,3 +186,4 @@ const OUTDOOR_OCC=buildOccluders();
 state.OCC=OUTDOOR_OCC;
 late.onSceneChange=()=>{ const r=ROOMS.current; if(!r){ state.OCC=OUTDOOR_OCC; return; } if(!r.occ) r.occ=buildOccluders(r.scene); state.OCC=r.occ; };
 loop();
+requestAnimationFrame(()=>document.body.classList.remove('loading'));   // 第一個畫面出來了，開始鈕才能按

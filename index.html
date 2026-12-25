@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap">
 <style>[hidden]{display:none!important}</style>
 </head>
-<body>
+<body class="title loading">
 <div id="stage"></div>
 <div id="hud">
   <div class="col">
@@ -56,9 +56,9 @@
       <div class="hint-key">WASD 移動．Shift 奔跑．Space 跳躍．E 互動．拖曳滑鼠轉視角</div>
       <div class="hint-touch">左下搖桿移動．右側拖曳轉視角．按鈕跳躍與互動</div>
     </div>
-    <button id="go" type="button">開始冒險<small>PRESS START</small></button>
+    <button id="go" type="button"><span class="ready">開始冒險</span><span class="wait">載入中</span><small>PRESS START</small></button>
     <div class="note">© 2026 GaiaCraft．依照片手工建模，建築比例與距離為示意</div>
-    <div class="ver">v2.17</div>
+    <div class="ver">v2.18</div>
   </div>
 </div>
 <script type="module" src="/src/main.js"></script>
