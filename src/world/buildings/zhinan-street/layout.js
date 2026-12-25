@@ -19,7 +19,8 @@ export const DEPTH = 7;          // 樓身深度
 export const FLOOR = 3;          // 每層樓高
 const ANCHOR = { no: '67', x: 91.5 };
 
-const S = (t, bg, fg, more) => ({ t, bg, fg, ...more });
+export const sign = (t, bg, fg, more) => ({ t, bg, fg, ...more });
+const S = sign;
 
 export const UNITS = [
   { kind: 'lane', name: '指南路二段 45 巷', w: 5 },
@@ -104,10 +105,12 @@ export const UNITS = [
 ];
 
 /** 排好位置：每個單位加上 x（中心）、x0（東緣）、x1（西緣）、dh（女兒牆高低差，讓天際線不要一樣齊） */
+export function place(units, x) {
+  return units.map((u, i) => { const x1 = x, x0 = x - u.w; x = x0; return Object.freeze({ ...u, x: (x0 + x1) / 2, x0, x1, dh: u.kind ? 0 : [0, 0.7, 0.25, 1, 0.45][i % 5] }); });
+}
 export const PLACED = (() => {
   const a = UNITS.findIndex(u => u.no === ANCHOR.no);
-  let x = ANCHOR.x + UNITS[a].w / 2 + UNITS.slice(0, a).reduce((s, u) => s + u.w, 0);
-  return UNITS.map((u, i) => { const x1 = x, x0 = x - u.w; x = x0; return Object.freeze({ ...u, x: (x0 + x1) / 2, x0, x1, dh: u.kind ? 0 : [0, 0.7, 0.25, 1, 0.45][i % 5] }); });
+  return place(UNITS, ANCHOR.x + UNITS[a].w / 2 + UNITS.slice(0, a).reduce((s, u) => s + u.w, 0));
 })();
 export const X1 = PLACED[0].x1, X0 = PLACED[PLACED.length - 1].x0;
 export const isWay = u => u.kind === 'lane' || u.kind === 'road';
@@ -115,26 +118,29 @@ export const isWay = u => u.kind === 'lane' || u.kind === 'road';
 export const isShop = u => !u.kind || u.kind === 'purple';
 
 /** 固定障礙物 [x0, x1, z0, z1]，跟模型用同一組尺寸 */
-export function collisionBoxes() {
+export function collisionBoxes(placed = PLACED, arcade = ARCADE, depth = DEPTH, ends = true) {
   const out = [], F = FRONT;
-  for (const u of PLACED) {
-    if (isWay(u)) out.push([u.x0, u.x1, F + ARCADE + 0.4, F + ARCADE + 1]);   // 巷子走到底是看不見的牆
+  for (const u of placed) {
+    if (isWay(u)) out.push([u.x0, u.x1, F + arcade + 0.4, F + arcade + 1]);   // 巷子走到底是看不見的牆
     else if (isShop(u)) {
-      out.push([u.x0, u.x1, F + ARCADE - 0.2, F + DEPTH]);
+      out.push([u.x0, u.x1, F + arcade - 0.2, F + depth]);
       for (const x of [u.x0 + 0.22, u.x1 - 0.22]) out.push([x - 0.2, x + 0.2, F, F + 0.42]);
       if (u.front === 'open') {      // 收銀台與兩張桌子
-        const fw = u.w - 0.9, back = F + ARCADE;
+        const fw = u.w - 0.9, back = F + arcade;
         out.push([u.x + fw * 0.05, u.x + fw * 0.47, back - 0.9, back - 0.2]);
-        for (const [dx, d] of [[-0.12, 1.4], [-0.32, 0.7]]) out.push([u.x + fw * dx - 0.5, u.x + fw * dx + 0.5, back - d - 0.3, back - d + 0.3]);
+        if (arcade < 3) out.push([u.x - fw * 0.4, u.x + fw * 0.04, back - 0.75, back - 0.2]);
+        else for (const [dx, d] of [[-0.12, 1.4], [-0.32, 0.7]]) out.push([u.x + fw * dx - 0.5, u.x + fw * dx + 0.5, back - d - 0.3, back - d + 0.3]);
       }
-      if (u.front === 'counter') out.push([u.x - u.w * 0.32, u.x + u.w * 0.32, F + ARCADE - 1.3, F + ARCADE - 0.2]);
+      if (u.front === 'counter') out.push([u.x - u.w * 0.32, u.x + u.w * 0.32, F + arcade - 1.3, F + arcade - 0.2]);
     }
-    else if (u.kind === 'stall') out.push([u.x0, u.x1, F + 0.6, F + DEPTH]);
-    else if (u.kind === 'low') out.push([u.x0, u.x1, F + 0.4, F + DEPTH]);
-    else if (u.kind === 'post') out.push([u.x0, u.x1, F + 1.6, F + DEPTH]);
-    else if (u.kind === 'campus') out.push([u.x0, u.x1, F + 1.2, F + DEPTH]);
+    else if (u.kind === 'stall') out.push([u.x0, u.x1, F + 0.6, F + depth]);
+    else if (u.kind === 'low') out.push([u.x0, u.x1, F + 0.4, F + depth]);
+    else if (u.kind === 'post') out.push([u.x0, u.x1, F + 1.6, F + depth]);
+    else if (u.kind === 'alumni') out.push([u.x0, u.x1, F, F + 7]);
+    else if (u.kind === 'gap') out.push([u.x0, u.x1, F + depth - 1, F + depth]);
+    else if (u.kind === 'campus') out.push([u.x0, u.x1, F + 1.2, F + depth]);
   }
-  out.push([X0 - 0.4, X0, 30, F + DEPTH], [X1, X1 + 0.4, 30, F + DEPTH]);   // 兩端，車道不受影響
+  if (ends) out.push([X0 - 0.4, X0, 30, F + depth], [X1, X1 + 0.4, 30, F + depth]);   // 兩端，車道不受影響
   return out;
 }
 export const unitAt = x => PLACED.find(u => x > u.x0 && x <= u.x1) || null;

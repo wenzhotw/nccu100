@@ -5,13 +5,14 @@
  */
 import * as THREE from 'three';
 import { createBatch } from './batch.js';
-import { ARCADE, DEPTH, FLOOR, FRONT, PLACED, X0, X1, isShop } from './layout.js';
+import { ARCADE, DEPTH, FLOOR, FRONT, PLACED, isShop } from './layout.js';
 
-const GLASS = '#8fb3bb', GLASS2 = '#b5d0d2', FRAME = '#f0ede2', STEEL = '#9aa39e', SHUT = '#a4a9a6', SHUT2 = '#8b918f';
+const GLASS = '#7fa6b2', GLASS2 = '#a3c3c9', FRAME = '#f0ede2', STEEL = '#9aa39e', SHUT = '#a4a9a6', SHUT2 = '#8b918f';
 const GOODS = ['#e4574c', '#f0c94a', '#5b8ed6', '#6fb36a', '#f3efe4', '#e58aa8'];
 const Z = d => FRONT + d;      // d：從店面外緣往裡面的深度，負的是往馬路突出
 
-export function createStreet() {
+/** placed：排好位置的店；arcade：騎樓深；depth：樓身深；backdrop：是否放後面的公寓 */
+export function createStreet({ placed = PLACED, arcade = ARCADE, depth = DEPTH, backdrop = true } = {}) {
   const B = createBatch(), hSigns = [], vSigns = [], occluders = [];
   const sign = (s, x, y, d, w, h) => hSigns.push({ s, x, y, z: Z(d), w, h });
 
@@ -31,12 +32,18 @@ export function createStreet() {
   }
   /** 開放店面：看得到裡面的桌椅或貨架 */
   function openFront(x, w, d, u) {
-    B.box(x, 1.4, Z(d + 0.1), w, 2.8, 0.1, '#f3dfb6');
+    const deep = arcade > 3;
+    B.box(x, 1.4, Z(d + 0.1), w, 2.8, 0.1, deep ? '#f3dfb6' : '#a88462');
+    if (!deep) {      // 門面淺的小吃店：牆上菜單、層架與一張小桌
+      for (let i = 0; i < 3; i++) B.box(x - w * 0.34 + i * w * 0.17, 1.75, Z(d + 0.02), w * 0.14, 0.7, 0.05, ['#fbf3dc', '#e8c04a', '#fbf3dc'][i]);
+      B.box(x - w * 0.18, 0.72, Z(d - 0.3), w * 0.42, 0.07, 0.5, '#e8d3a8', { out: 0.012 }); B.box(x - w * 0.18, 0.36, Z(d - 0.3), 0.1, 0.7, 0.1, STEEL);
+      for (const k of [-0.32, -0.04]) B.cyl(x + w * k, 0.22, Z(d - 0.62), 0.15, 0.44, '#d85a4a');
+    }
     B.box(x, 2.45, Z(d - 0.02), w, 0.5, 0.1, u.trim);
     B.box(x + w * 0.26, 0.55, Z(d - 0.5), w * 0.4, 1.1, 0.7, '#dfe3e0', { out: 0.02 });
     B.box(x + w * 0.26, 1.13, Z(d - 0.5), w * 0.44, 0.08, 0.8, '#f5f4ee');
     for (let i = 0; i < 4; i++) B.box(x + w * (0.13 + i * 0.087), 1.22, Z(d - 0.5), 0.3, 0.1, 0.4, GOODS[i]);
-    for (const [dx, dz] of [[-0.12, -1.4], [-0.32, -0.7]]) {
+    if (arcade > 3) for (const [dx, dz] of [[-0.12, -1.4], [-0.32, -0.7]]) {
       const tx = x + w * dx;
       B.box(tx, 0.72, Z(d + dz), 0.95, 0.06, 0.62, '#e8d3a8', { out: 0.012 }); B.box(tx, 0.36, Z(d + dz), 0.1, 0.7, 0.1, STEEL);
       for (const k of [-0.7, 0.7]) B.cyl(tx + k, 0.22, Z(d + dz), 0.17, 0.44, '#d85a4a');
@@ -103,15 +110,15 @@ export function createStreet() {
   }
   function roof(u, h) {
     const x = u.x, w = u.w;
-    B.box(x, h + 0.14, Z(DEPTH / 2), w - 0.02, 0.28, DEPTH + 0.16, u.dark ? '#33383d' : '#c4c1b4', { out: 0.03 });
+    B.box(x, h + 0.14, Z(depth / 2), w - 0.02, 0.28, depth + 0.16, u.dark ? '#33383d' : '#c4c1b4', { out: 0.03 });
     if (u.roof === 'tin') {
-      B.box(x, h + 1.45, Z(3.2), w - 0.1, 0.1, 5, u.closed ? '#6fae9a' : '#b46a56', { out: 0.025, rx: -0.06 });
-      B.box(x, h + 0.75, Z(4.2), w - 0.5, 1.2, 2.4, '#cbd0c8');
+      B.box(x, h + 1.45, Z(depth * 0.46), w - 0.1, 0.1, depth * 0.72, u.closed ? '#6fae9a' : '#b46a56', { out: 0.025, rx: -0.06 });
+      B.box(x, h + 0.75, Z(depth * 0.6), w - 0.5, 1.2, depth * 0.34, '#cbd0c8');
       for (const s of [-1, 1]) B.box(x + s * (w / 2 - 0.2), h + 0.8, Z(0.9), 0.09, 1.2, 0.09, STEEL);
-      for (let i = 0; i < 9; i++) B.box(x - w / 2 + 0.4 + i * (w - 0.8) / 8, h + 1.52, Z(3.2), 0.06, 0.05, 5, u.closed ? '#5b9582' : '#99523f', { rx: -0.06 });
+      for (let i = 0; i < 9; i++) B.box(x - w / 2 + 0.4 + i * (w - 0.8) / 8, h + 1.52, Z(depth * 0.46), 0.06, 0.05, depth * 0.72, u.closed ? '#5b9582' : '#99523f', { rx: -0.06 });
     } else if (u.roof === 'tank') {
-      for (const s of [-0.5, 0.5]) B.box(x + 0.8 + s, h + 0.6, Z(3.6), 0.1, 0.9, 0.9, STEEL);
-      B.cyl(x + 0.8, h + 1.75, Z(3.6), 0.75, 1.4, '#d3dbd8', { out: 0.03 }); B.cyl(x + 0.8, h + 2.5, Z(3.6), 0.4, 0.14, '#b3bdb9');
+      for (const s of [-0.5, 0.5]) B.box(x + 0.8 + s, h + 0.6, Z(depth / 2), 0.1, 0.9, 0.9, STEEL);
+      B.cyl(x + 0.8, h + 1.75, Z(depth / 2), 0.75, 1.4, '#d3dbd8', { out: 0.03 }); B.cyl(x + 0.8, h + 2.5, Z(depth / 2), 0.4, 0.14, '#b3bdb9');
     } else if (u.roof === 'frame') {      // 頂樓的廣告鋼架
       for (let i = 0; i <= 4; i++) B.box(x - w / 2 + 0.3 + (w - 0.6) * i / 4, h + 1.35, Z(0.4), 0.07, 2.2, 0.07, '#d0cfc6');
       for (const dy of [0.6, 1.4, 2.3]) B.box(x, h + dy, Z(0.4), w - 0.5, 0.06, 0.06, '#d0cfc6');
@@ -130,18 +137,18 @@ export function createStreet() {
   /* ---------- 一般店面：一樓是騎樓，樓身從騎樓上方開始 ---------- */
   function shop(u) {
     const { x, w } = u, h = u.floors * FLOOR + 0.6 + u.dh, top = 3.1, purple = u.kind === 'purple';
-    B.box(x, (h + top) / 2, Z(DEPTH / 2), w - 0.03, h - top, DEPTH, u.wall, { out: 0.04 });
-    occlude(x, (h + top) / 2, Z(DEPTH / 2), w, h - top, DEPTH);
-    B.box(x, 1.55, Z(ARCADE + 0.9), w - 0.03, 3.1, 1.6, u.base || u.wall);
-    occlude(x, 1.55, Z(ARCADE + 0.9), w, 3.1, 1.6);
-    B.box(x, 3.02, Z(ARCADE / 2), w - 0.03, 0.2, ARCADE, '#f0eadb');
-    B.box(x, 0.04, Z(ARCADE / 2), w - 0.02, 0.08, ARCADE + 0.1, purple ? '#c9c4ba' : ['#d2c4ac', '#c7c9c2', '#d0b096'][Math.round(Math.abs(x)) % 3]);
+    B.box(x, (h + top) / 2, Z(depth / 2), w - 0.03, h - top, depth, u.wall, { out: 0.04 });
+    occlude(x, (h + top) / 2, Z(depth / 2), w, h - top, depth);
+    B.box(x, 1.55, Z((arcade + depth) / 2 + 0.05), w - 0.03, 3.1, depth - arcade - 0.1, u.base || u.wall);
+    occlude(x, 1.55, Z((arcade + depth) / 2), w, 3.1, depth - arcade);
+    B.box(x, 3.02, Z(arcade / 2), w - 0.03, 0.2, arcade, '#f0eadb');
+    B.box(x, 0.04, Z(arcade / 2), w - 0.02, 0.08, arcade + 0.1, purple ? '#c9c4ba' : ['#d2c4ac', '#c7c9c2', '#d0b096'][Math.round(Math.abs(x)) % 3]);
     B.box(x, 2.88, Z(1.6), 1.2, 0.06, 0.3, '#fff6dc'); 
     for (const px of [u.x0 + 0.22, u.x1 - 0.22]) {
       B.box(px, 1.5, Z(0.2), 0.4, 3, 0.42, u.wood ? '#a5694c' : u.dark ? '#565c62' : u.base || '#ebe5d6', { out: 0.025 });
       B.box(px, 0.3, Z(0.2), 0.46, 0.6, 0.48, u.trim);
     }
-    const d = ARCADE, fw = w - 0.9;
+    const d = arcade, fw = w - 0.9;
     if (u.front === 'shutter') {
       shutter(x, fw, 2.7, d - 0.02, u.closed ? '#b0a9a0' : '#9fb0b4');
       if (u.closed) B.box(x + 0.7, 1.5, Z(d - 0.12), 0.7, 0.5, 0.03, '#fbf6e6');      // 歇業公告
@@ -172,7 +179,10 @@ export function createStreet() {
       if (u.win !== 'none') windows(u, y, f - 1);
     }
     vertical(u, h);
-    if (purple) B.box(x, h + 0.14, Z(DEPTH / 2), w, 0.28, DEPTH + 0.3, '#7d5f8b', { out: 0.03 }); else roof(u, h);
+    if (u.lantern) for (const k of [-1.2, 0, 1.2]) { B.cyl(x + k, 2.45, Z(-0.3), 0.22, 0.5, '#d8402f', { out: 0.015 }); B.cyl(x + k, 2.73, Z(-0.3), 0.12, 0.08, '#3a2c2a'); }
+    if (u.garden) for (let i = 0; i < 7; i++) B.ball(x - w * 0.42 + i * w * 0.14, 4 + (i % 2) * 0.3, Z(-0.45), 0.42 + (i % 3) * 0.12, ['#4c9a47', '#5cb150', '#6bc35b'][i % 3], { out: 0.03 });
+    if (depth < 5) for (let f = 0; f < u.floors; f++) for (const s of [-1, 1]) B.box(x + s * w * 0.24, 1.9 + f * FLOOR, Z(depth + 0.04), w * 0.3, 1.2, 0.08, f % 2 ? GLASS : GLASS2);   // 校園那一面看得到的後窗
+    if (purple) B.box(x, h + 0.14, Z(depth / 2), w, 0.28, depth + 0.3, '#7d5f8b', { out: 0.03 }); else roof(u, h);
   }
   /** 107 到 109 號：紫色外牆、紅磚鑲邊的窗、鑄鐵花台與壁燈 */
   function purpleWindows(u, y) {
@@ -202,8 +212,8 @@ export function createStreet() {
   }
   function low(u) {          // 兩層樓老平房：雨棚、藍色鐵捲門、麵包櫃
     const { x, w } = u;
-    B.box(x, 2.9, Z(DEPTH / 2 + 0.4), w - 0.03, 5.8, DEPTH - 0.8, u.wall, { out: 0.04 }); occlude(x, 2.9, Z(DEPTH / 2 + 0.4), w, 5.8, DEPTH - 0.8);
-    B.box(x, 5.95, Z(DEPTH / 2), w, 0.24, DEPTH + 0.2, '#8f9a86', { out: 0.03 });
+    B.box(x, 2.9, Z(depth / 2 + 0.4), w - 0.03, 5.8, depth - 0.8, u.wall, { out: 0.04 }); occlude(x, 2.9, Z(depth / 2 + 0.4), w, 5.8, depth - 0.8);
+    B.box(x, 5.95, Z(depth / 2), w, 0.24, depth + 0.2, '#8f9a86', { out: 0.03 });
     [['#4a93b8', -3], ['#e0a14a', 0], ['#4a93b8', 3]].forEach(([c, dx], i) => {
       if (i === 1) { B.box(x, 1.3, Z(0.3), 2.5, 2.6, 0.1, '#f3dfb6'); B.box(x, 0.55, Z(-0.05), 2.1, 1.1, 0.6, '#d98b3f', { out: 0.02 }); for (let k = 0; k < 5; k++) B.ball(x - 0.8 + k * 0.4, 1.2, Z(-0.05), 0.17, '#e9b768'); }
       else shutter(x + dx, 2.5, 2.5, 0.32, c);
@@ -243,18 +253,40 @@ export function createStreet() {
     B.box(x - 5.6, 0.5, Z(0.3), 1.5, 0.1, 0.5, '#f4f4ee', { out: 0.012 }); B.box(x - 5.6, 0.85, Z(0.55), 1.5, 0.5, 0.06, '#f4f4ee'); for (const s of [-0.6, 0.6]) B.box(x - 5.6 + s, 0.25, Z(0.35), 0.08, 0.5, 0.4, '#d5d5cd');
   }
 
-  const special = { stall, low, post, campus };
-  for (const u of PLACED) { if (isShop(u)) shop(u); else if (special[u.kind]) special[u.kind](u); }
+  function alumni(u) {       // 校友服務中心：白牆、黑瓦斜屋頂、面向正門的玻璃帷幕、牆上的大海報
+    const { x, w } = u, d = 7, h = 5.4;
+    B.box(x, h / 2, Z(d / 2), w - 0.4, h, d, u.wall, { out: 0.05 }); occlude(x, h / 2, Z(d / 2), w, h, d);
+    for (const s of [-1, 1]) {
+      B.box(x + s * w * 0.255, h + 0.62, Z(d / 2), w * 0.54, 0.24, d + 1.1, '#4a4f55', { out: 0.04, rz: -s * 0.2 });
+      for (let i = 0; i < 12; i++) B.box(x + s * w * 0.255, h + 0.77, Z(-0.4 + i * (d + 0.8) / 11), w * 0.54, 0.07, 0.12, '#5d636a', { rz: -s * 0.2 });
+      B.box(x + s * w * 0.13, h + 0.28, Z(0.1), w * 0.26, 0.7, 0.14, u.wall);
+    }
+    B.box(x, h + 1.2, Z(d / 2), 0.34, 0.24, d + 1.2, '#3c4146');
+    const gx = u.x1 - 0.16;      // 東側的玻璃帷幕與黑色立柱
+    B.box(gx, 3.6, Z(d / 2), 0.14, 3, d - 0.3, '#7fa49c'); for (let i = 0; i <= 7; i++) B.box(gx + 0.1, 3.6, Z(0.2 + i * (d - 0.4) / 7), 0.1, 3.1, 0.1, '#4b4a42');
+    for (const y of [2.1, 3.1, 4.1, 5.1]) B.box(gx + 0.1, y, Z(d / 2), 0.1, 0.1, d - 0.3, '#4b4a42'); for (let i = 0; i < 7; i++) B.box(gx + 0.02, 1, Z(0.6 + i), 0.16, 2, 0.16, '#33343a');
+    // 海報：藍色校隊海報、校園地圖
+    const px = x + w * 0.24, qx = x - w * 0.2;
+    B.box(px, 2.35, Z(-0.06), w * 0.36, 3.4, 0.08, '#2a5fae', { out: 0.02 }); B.box(px, 1.3, Z(-0.12), w * 0.33, 1, 0.03, '#1d3f86');
+    for (let i = 0; i < 7; i++) { const a = px - w * 0.14 + i * w * 0.046, b = 2.55 + (i % 2) * 0.55; B.box(a, b, Z(-0.13), 0.24, 0.5, 0.04, i % 2 ? '#f4f4ee' : '#8fc0ea'); B.ball(a, b + 0.38, Z(-0.13), 0.12, '#f0c8a4'); }
+    B.ball(px - w * 0.06, 3.8, Z(-0.13), 0.17, '#e8803a'); B.box(px, 1.35, Z(-0.15), w * 0.24, 0.22, 0.03, '#ffffff'); B.box(px, 1.02, Z(-0.15), w * 0.16, 0.1, 0.03, '#f2c84b');
+    B.box(qx, 2.35, Z(-0.06), w * 0.42, 3.4, 0.08, '#cfe4e4', { out: 0.02 });
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) if (r !== 1 || c !== 1) B.box(qx - w * 0.14 + c * w * 0.14, 3.35 - r * 0.85, Z(-0.12), w * 0.1, 0.52, 0.04, ['#e8a070', '#7fb8a4', '#efc89a'][(r + c) % 3]);
+    B.box(x, 4.75, Z(-0.08), 4.4, 0.8, 0.12, '#f0eadb', { out: 0.02 }); sign(u.sign, x, 4.75, -0.16, 4.2, 0.7);
+  }
+
+  const special = { stall, low, post, campus, alumni };
+  for (const u of placed) { if (isShop(u)) shop(u); else if (special[u.kind]) special[u.kind](u); }
 
   /* ---------- 後面的公寓：從巷口看進去不會是空地 ---------- */
-  for (const [x, w, h, c] of [[156, 14, 15, '#d8cdbb'], [72, 15, 17, '#cfc6bd'], [44, 16, 14, '#d9cdb6'], [8, 13, 24, '#c6bfb6'], [-17, 12, 16, '#d99a6c'], [-31, 9, 19, '#cdc7bd'], [-52, 9, 15, '#d8d2c6'], [-90, 16, 13, '#cfd4c8'], [-109, 11, 15, '#d9d0c0']]) {
+  if (backdrop) for (const [x, w, h, c] of [[156, 14, 15, '#d8cdbb'], [72, 15, 17, '#cfc6bd'], [44, 16, 14, '#d9cdb6'], [8, 13, 24, '#c6bfb6'], [-17, 12, 16, '#d99a6c'], [-31, 9, 19, '#cdc7bd'], [-52, 9, 15, '#d8d2c6'], [-90, 16, 13, '#cfd4c8'], [-109, 11, 15, '#d9d0c0']]) {
     const z = Z(26);
     B.box(x, h / 2, z, w, h, 9, c, { out: 0.05 }); B.box(x, h + 0.2, z, w + 0.3, 0.4, 9.3, '#b7b2a6');
     for (let y = 2.4; y < h - 1; y += 2.9) for (let i = 0; i < Math.floor(w / 3); i++) {
       const wx = x - w / 2 + 1.5 + i * 3; B.box(wx, y, z - 4.55, 1.9, 1.3, 0.1, '#7f99a2'); B.box(wx, y - 0.85, z - 4.75, 2.2, 0.35, 0.5, '#e4ded0');
     }
   }
-  return { batch: B, hSigns, vSigns, occluders, x0: X0, x1: X1 };
+  return { batch: B, hSigns, vSigns, occluders };
 }
 
 /** 招牌平面：把一批招牌併成一個網格。uv(i) 給第 i 格的貼圖座標 */

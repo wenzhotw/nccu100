@@ -11,6 +11,8 @@ import { defineBuilding } from '../../registry.js';
 import { ARCADE, FRONT, PLACED, X0, X1, collisionBoxes, isShop, isWay, placeNameAt } from './layout.js';
 import { createStreet, signGeometry } from './model.js';
 import { H_COLS, H_ROWS, cellUV, signSheet } from './signs.js';
+import { SOUTH, S_ARCADE, S_DEPTH, FACE, southCollisionBoxes, southNameAt, worldZ } from './south.js';
+import { buildStreetscape } from './streetscape.js';
 
 const WHEEL = new THREE.CylinderGeometry(0.22, 0.22, 0.12, 10);
 const BOLLARD = new THREE.CylinderGeometry(0.13, 0.17, 0.7, 8);
@@ -28,9 +30,11 @@ function motorbike(x) {
   boxC(x - 0.3, x + 0.3, FRONT - 2.9, FRONT - 1.5);
 }
 
-function build() {
-  const street = createStreet(), root = new THREE.Group();
-  root.name = 'zhinan-street'; root.userData.noOcc = true;      // 已經自己併好，靜態烘焙不用再掃
+/** 把一整排店放進場景。flip：轉 180 度變成面向北邊（學校這一側） */
+function addStreet(street, name, flip) {
+  const root = new THREE.Group();
+  if (flip) { root.rotation.y = Math.PI; root.position.z = worldZ(0); }
+  root.name = name; root.userData.noOcc = true;      // 已經自己併好，靜態烘焙不用再掃
   root.add(street.batch.build(toon('#ffffff', { vertexColors: true }), OUT));
   const per = H_COLS * H_ROWS;
   for (let i = 0; i < street.hSigns.length; i += per) {
@@ -42,8 +46,15 @@ function build() {
   // 樓身併掉以後鏡頭看不到單獨的牆，另外放不顯示的方塊給鏡頭防穿模用
   street.occluders.forEach(([x, y, z, sx, sy, sz]) => {
     const m = new THREE.Mesh(HIDDEN, toon('#ffffff'));
-    m.name = 'zhinan-street-wall'; m.visible = false; m.position.set(x, y, z); m.scale.set(sx, sy, sz); scene.add(m);
+    m.name = 'zhinan-street-wall'; m.visible = false; m.position.set(flip ? -x : x, y, flip ? worldZ(z) : z); m.scale.set(sx, sy, sz); scene.add(m);
   });
+}
+
+function build() {
+  addStreet(createStreet(), 'zhinan-street', false);
+  addStreet(createStreet({ placed: SOUTH, arcade: S_ARCADE, depth: S_DEPTH, backdrop: false }), 'zhinan-street-south', true);
+  southCollisionBoxes().forEach(c => boxC(...c));
+  buildStreetscape();
 
   // 地面：人行道接到騎樓，萬壽路與巷口鋪柏油、畫斑馬線
   flat(X1 - X0, FRONT + 8 - 36, '#b8ae9e', (X0 + X1) / 2, 0.015, (36 + FRONT + 8) / 2);
@@ -74,5 +85,10 @@ export default defineBuilding({
   id: 'zhinan-street',
   name: '指南路商店街',
   build,
-  zones: [{ priority: 5, test: p => placeNameAt(p.x, p.z) }],
+  zones: [{ priority: 5, test: p => placeNameAt(p.x, p.z) || southNameAt(p.x, p.z) }],
+  excludeGrassAt: (x, z) => z > FACE - S_DEPTH - 4 && southNameAt(x, 15) !== null,
+  map: [
+    { x: 24, z: 10.7, w: 7.5, d: 7, color: '#e6e3da', label: '校友中心' },
+    { x: 61, z: 12.4, w: 61, d: 3.6, color: '#e2b98f' }, { x: 135, z: 12.4, w: 68, d: 3.6, color: '#e2b98f' },
+  ],
 });

@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { ARCADE, FRONT, PLACED, X0, X1, collisionBoxes, isShop, isWay, placeNameAt } from '../src/world/buildings/zhinan-street/layout.js';
 import { createStreet, signGeometry } from '../src/world/buildings/zhinan-street/model.js';
 
+import { FACE, SOUTH, southCollisionBoxes, southNameAt } from '../src/world/buildings/zhinan-street/south.js';
+
 const by = no => PLACED.find(u => u.no === no);
 
 test('門牌由西到東遞增，西邊的 x 比較大，單位之間沒有縫隙', () => {
@@ -43,4 +45,21 @@ test('每一間店都有招牌，招牌朝向馬路，模型在預算內', () =>
   assert.ok(g.children.length <= 18, `網格數 ${g.children.length}`);
   assert.ok(tris < 75000, `三角形 ${tris}`);
   console.log(`網格 ${g.children.length}、三角形 ${tris}、積木 ${s.batch.count}`);
+});
+
+test('學校這一側：店名依雙號排列，正門與側門留空，人行道走得過去', () => {
+  const at = no => SOUTH.find(u => u.no === no);
+  assert.ok(-at('62').x < -at('34').x && -at('34').x < 92 && -at('32').x > 100, '62 號靠正門，側門在 34 與 32 號之間');
+  assert.ok(-at('32').x < -at('4').x);
+  const boxes = southCollisionBoxes(), R = 0.4;
+  const free = (x, z) => boxes.every(([x0, x1, z0, z1]) => Math.hypot(x - Math.max(x0, Math.min(x, x1)), z - Math.max(z0, Math.min(z, z1))) >= R);
+  boxes.forEach(b => assert.ok(b[0] < b[1] && b[2] < b[3]));
+  for (let x = 14; x < 172; x += 0.25) assert.ok(free(x, FACE + 1.4), `人行道 ${x}`);
+  for (let z = 6; z < 17; z += 0.5) assert.ok(free(96.3, z), `側門 ${z}`);
+  assert.equal(southNameAt(-at('32').x, FACE + 1), '萊爾富');
+  assert.equal(southNameAt(96, 14), null);
+  assert.equal(southNameAt(0, 14), null);
+  const s = createStreet({ placed: SOUTH, arcade: 1.2, depth: 3.5, backdrop: false });
+  for (const u of SOUTH) if (u.sign) assert.ok(s.hSigns.some(h => h.s === u.sign), u.name);
+  assert.ok(s.vSigns.length <= 32);
 });
