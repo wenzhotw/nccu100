@@ -29,6 +29,7 @@ import './world/terrain/bade-road.js';
 import './world/terrain/river.js';
 import './world/terrain/creek-road.js';
 import './world/environment/mountains.js';
+import './world/environment/maokong-gondola.js'; // 貓空纜車、指南宮、山上校區宿舍群（遠景）
 import './world/buildings/index.js'; // 自動載入 world/buildings/ 底下每一棟建築
 import './world/zones.js';
 import './world/environment/grass.js';
