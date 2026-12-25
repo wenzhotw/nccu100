@@ -22,7 +22,7 @@ import { dlg, openDialog, toast } from '../../ui/dialog.js';
 import { openChoice } from '../../ui/choice.js';
 import { showEnding } from '../../ui/ending.js';
 import { closeBattle, startBattle } from '../battle/index.js';
-import { hemi, sky, sun, clouds } from '../../world/environment/sky.js';
+import { hemi, skyU, sun } from '../../world/environment/sky.js';
 import { copSVG } from './cop-svg.js';
 import W from '../../content/weather.json';
 import { createStoryClock, festivalStoriesPaused } from '../festival-story-pause.js';
@@ -40,21 +40,14 @@ rainGeo.setAttribute('position', new THREE.BufferAttribute(rp, 3));
 const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#dfeaf5', transparent: true, opacity: 0, depthWrite: false }));
 rain.frustumCulled = false; rain.visible = false; rain.userData.noOcc = true; scene.add(rain);
 
-// 天色變暗：天空球的 shader 加一個 gloom 參數（不用改 sky.js）
-sky.material.uniforms.gloom = { value: 0 };
-sky.material.fragmentShader = sky.material.fragmentShader
-  .replace('uniform vec3 sunDir;', 'uniform vec3 sunDir;uniform float gloom;')
-  .replace('gl_FragColor=vec4(c,1.0);', 'c=mix(c,vec3(0.47,0.52,0.58)*(0.75+0.25*d.y),gloom);gl_FragColor=vec4(c,1.0);');
-sky.material.needsUpdate = true;
+// 天色變暗：天空的 gloom 參數在 world/environment/sky.js
 const base = { hemi: hemi.intensity, sun: sun.intensity, fog: scene.fog.color.clone(), near: scene.fog.near, far: scene.fog.far };
-const cloudMats = [...new Set(clouds.flatMap(g => g.children.map(m => m.material)))].map(m => ({ m, c: m.color.clone(), e: m.emissive.clone() }));
-const GLOOM_FOG = new THREE.Color('#8f9aa5'), GREY = new THREE.Color('#7d8792');
+const GLOOM_FOG = new THREE.Color('#8f9aa5');
 let gloom = 0;
 function applyGloom(k) {
-  sky.material.uniforms.gloom.value = k;
+  skyU.gloom.value = k;
   hemi.intensity = base.hemi * (1 - 0.35 * k); sun.intensity = base.sun * (1 - 0.7 * k);
   scene.fog.color.copy(base.fog).lerp(GLOOM_FOG, k); scene.fog.near = base.near * (1 - 0.6 * k); scene.fog.far = base.far * (1 - 0.5 * k);
-  cloudMats.forEach(o => { o.m.color.copy(o.c).lerp(GREY, k); o.m.emissive.copy(o.e).lerp(GREY, k * 0.6); });
 }
 
 /* ---------- 畫面上方的體力條、閃電 ---------- */
@@ -244,7 +237,7 @@ function tick() {
   // 天色漸變
   gloom += ((raining ? 1 : 0) - gloom) * (1 - Math.exp(-dt * 0.8));
   // 四維堂室內有自己的燈光，室內時不動燈光和色調
-  if (!indoor()) applyGloom(gloom); else sky.material.uniforms.gloom.value = gloom;
+  if (!indoor()) applyGloom(gloom); else skyU.gloom.value = gloom;
   tint.style.opacity = indoor() ? 0 : (0.3 * gloom).toFixed(3);
   rain.material.opacity = 0.75 * gloom; rain.visible = gloom > 0.02 && !indoor();
   if (rain.visible) {
