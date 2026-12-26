@@ -16,6 +16,7 @@
  * 台詞在 src/content/eagle.json。
  */
 import { state } from '../../core/state.js';
+import { AU } from '../audio.js';
 import { STORIES } from '../../content/index.js';
 import { NPCS } from '../../actors/npc.js';
 import { becomeEagle } from '../../actors/player.js';
@@ -69,7 +70,8 @@ function moveWenzToRoof() {
     if (caught) { talk(); return; }   // 已經追到過一次了：不用再演一次「被你追到了」，直接問好不好玩
     caught = true;
     wenz.spot.label = '交談';   // 之後他不會再跑，跟地面上一般 NPC 一樣用「交談」
-    openDialog(E.roof.title, E.roof.caught, talk);
+    AU.music('finale');
+    openDialog(E.roof.title, E.roof.caught, () => { AU.music('field'); talk(); });
   };
   wenz.after = (n, dt) => {
     const p = n.g.position; p.y = ROOF.y;

@@ -38,6 +38,7 @@ import { cameraFov, drawMini, heroJuice, placePrompt, puff, updatePuffs } from '
 function titleCamera(t){ const a=t*0.07+0.6; camera.position.set(Math.sin(a)*58,22+Math.sin(t*0.13)*3,-38+Math.cos(a)*58); camera.lookAt(0,7,-48); }
 state.time=0;
 const clock=new THREE.Clock(), frameTiming=createFrameTiming();
+let nextMusicSample=0;
 const act=$('act'), actText=$('actText'), act2=$('act2'), act2Text=$('act2Text');
 function update(dt){
   state.time+=dt; grassU.value=state.time; waterU.t.value=state.time;
@@ -113,6 +114,12 @@ function update(dt){
   updatePuffs(dt); drawMini(dt);
 
   const z=zoneOf(pos); if(z!==state.zone){ const first=state.zone===''; state.zone=z; $('locname').textContent=z; if(state.started&&!first){ banner(z); AU.sfx('chime'); } }
+
+  // 音樂場景由既有房間與區域狀態決定；不額外巡查建築。
+  if(state.time>=nextMusicSample){nextMusicSample=state.time+.25;AU.scene({
+    started:state.started,room:state.room,zone:z,x:pos.x,z:pos.z,
+    flying:state.isEagle&&!state.grounded,racing:state.racing,festival:state.flags?.has('bz26_active')===true,
+  },state.time);}
 
   const a=pGeo.attributes.position;
   for(let i=0;i<PN;i++){ let y=a.getY(i)+dt*0.35; if(y>8) y=0.4; a.setY(i,y); a.setX(i,a.getX(i)+Math.sin(state.time*0.6+i)*dt*0.15); }
