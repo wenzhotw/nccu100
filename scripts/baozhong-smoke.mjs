@@ -205,7 +205,8 @@ try {
   await finishDialog();
   await page.getByRole('button', { name: '離開會場', exact: true }).click();
   await finishDialog();
-  await page.waitForFunction(() => !window.__bz26.counts().active && !window.__bz26arch.arch.active);
+  // 學程帳篷只靠 0.5 秒計時收合；會場與拱門先關掉時，暫收的植栽碰撞可能還沒加回去。
+  await page.waitForFunction(() => !window.__bz26.counts().active && !window.__bz26arch.arch.active && !window.__bz26radio?.active && !window.__bz26programs?.active);
   const leftCounts = await page.evaluate(() => window.__bz26.counts());
   assert.equal(leftCounts.colliders, initial.colliders);
   assert.equal(leftCounts.passportButtons, 0);
