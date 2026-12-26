@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
+import { openJournalTab } from './journal-helpers.mjs';
 const root = process.cwd(), output = path.join(root, 'test-results/booth-browser');
 const digest = b => createHash('sha256').update(b).digest('hex');
 const stages = []; let stageStart = Date.now();
@@ -59,10 +60,10 @@ try {
     for(let i=1;i<=37;i++){const id=`D${String(i).padStart(2,'0')}`;await approach(id);await page.locator('#bz-booth-browse-button').click();assert.equal(await page.locator('[data-booth-panel]').getAttribute('data-booth-id'),id);await page.keyboard.press('Escape');stage(`${name}:entry-verified:${id}`);save();}
     stage(`${name}:all37-entries`);save();
     for(const id of ['D01','D26','D37']){await approach(id);await page.locator('#bz-booth-browse-button').click();await page.locator('[data-favorite-reason="courses"]').click();await page.locator(`[data-compare-toggle="${id}"]`).click();await page.keyboard.press('Escape');}
-    if(name==='mobile') await page.locator('#hudMenu').click(); await page.locator('#bz-exploration-button').click(); await shot('exploration-list');
+    await openJournalTab(page,'collection'); await page.locator('#bz-exploration-button').click(); await shot('exploration-list');
     await page.locator('[data-exploration-compare]').click();assert.equal(await page.locator('[data-compare-department]').count(),3);await shot('three-department-comparison');
     if(name==='mobile'){await page.locator('.bz-browser__comparison-tabs button').last().click();await shot('comparison-preparation');}
-    await page.keyboard.press('Escape');if(name==='mobile') await page.locator('#hudMenu').click();await page.locator('#bz-activity-button').click();assert.equal(await page.locator('[data-favorite-id]').count(),3);await shot('favorite-map');await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');await openJournalTab(page,'map');await page.locator('#bz-activity-button').click();assert.equal(await page.locator('[data-favorite-id]').count(),3);await shot('favorite-map');await page.keyboard.press('Escape');
     stage(`${name}:exploration-and-map`);save();
     await approach('D26');await page.keyboard.press('b');await page.locator('[data-booth-talk]').click();
     assert.equal(await page.evaluate(()=>__bz26.boothBrowsing.panel.isOpen),false);assert.equal(await page.locator('#dlg').isVisible(),true);
