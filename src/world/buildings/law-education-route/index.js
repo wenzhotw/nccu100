@@ -66,7 +66,8 @@ const fixBox = c => { const x = (c.x0 + c.x1) / 2, z = (c.z0 + c.z1) / 2;
   return roadside(x, z) ? { ...c, x0: c.x0 - 11.4, x1: c.x1 - 11.4 } : c; };
 const fixLabel = l => { const m = l.matrix; if (m[12] > -211.5 && m[12] < -186.5 && m[14] > -70 && m[14] < -46.5) return { ...l, matrix: m.map((v, i) => (i === 14 ? v + NINE_DZ : v)) };
   return roadside(m[12], m[14]) && !/LAW/.test(l.text) ? { ...l, matrix: m.map((v, i) => (i === 12 ? v - 11.4 : v)) } : l; };
-const fixLot = l => (l.name === '莊敬九舍' ? { ...l, z: l.z + NINE_DZ, entry: [l.entry[0], l.entry[1] + NINE_DZ] } : l);
+// 靠四維道這棟是一舍；一到三舍的內舍群在 zhuangjing-inner
+const fixLot = l => (l.name.startsWith('莊敬內舍') ? { ...l, name: '莊敬一舍' } : l.name === '莊敬九舍' ? { ...l, z: l.z + NINE_DZ, entry: [l.entry[0], l.entry[1] + NINE_DZ] } : l);
 const data = {
   ...raw,
   batches: raw.batches.filter(b => !SKIP_GROUPS.has(groupOf(b)) && !DROP.has(b.name)).map(b => ({ ...b, matrices: b.matrices.map(movedMatrix).map(m => fix(b, m)).filter(Boolean) })).filter(b => b.matrices.length),

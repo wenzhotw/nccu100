@@ -31,3 +31,8 @@ test('風雨走廊從四維堂連到渡賢橋，路爬到橋面一樣高', () =>
   assert.match(read('river.js'), /carBridge\(DUXIAN, '渡賢橋', TOP, 0\)/);             // 橋面高度和坡頂是同一個值
   assert.ok(onLine(RIV, 35, -174.7)[0] > 11, '走廊和溪岸之間要留得下路堤');
 });
+test('側門往右、靠學校這一側是莊敬內舍，不是空地', () => {
+  const src = readFileSync(new URL('../src/world/buildings/zhuangjing-inner/index.js', import.meta.url), 'utf8');
+  for (const k of ['W', 'M', 'E']) { const m = src.match(new RegExp(`\\b${k} = \\{ x0: (-?[\\d.]+), x1: (-?[\\d.]+), z0: (-?[\\d.]+), z1: (-?[\\d.]+)`)).slice(1).map(Number);
+    assert.ok(m[0] < m[1] && m[1] < SIDE_ROAD.x - SIDE_ROAD.hw - 4, `${k} 棟壓到側門的路`); assert.ok(m[3] < 10 && m[2] > -25, `${k} 棟要在指南路人行道和一舍之間`); }
+});
