@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { replacedBuildings } from '../src/world/photo-district.js';
+import { resolveRooms } from './smoke-scope.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -181,6 +182,36 @@ async function checkCachedMapAndPrompts() {
   console.log('介面檢查：小地圖快取、持有狀態、移動視野、地圖重開、互動提示與晚到字型事件');
 }
 
+async function checkAudioSettings() {
+  const prefKey = 'nccu100-audio-v1';
+  const preferences = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) || 'null'), prefKey);
+  await page.locator('#sndSettings').click();
+  await page.locator('#audioSettings').waitFor({ state: 'visible' });
+  if (await page.locator('#sndSettings').getAttribute('aria-expanded') !== 'true') errors.push('音訊設定展開狀態不正確');
+  const music = page.locator('#musicVolume'), sfx = page.locator('#sfxVolume');
+  const before = { music: await music.inputValue(), sfx: await sfx.inputValue(), muted: await page.locator('#snd').getAttribute('aria-pressed') };
+  try {
+    await music.fill('35'); await sfx.fill('70');
+    const changed = await preferences();
+    if (!changed || changed.music !== 0.35 || changed.sfx !== 0.70 || typeof changed.muted !== 'boolean') errors.push('音訊音量未獨立保存');
+    await page.locator('#audioClose').click();
+    await page.locator('#audioSettings').waitFor({ state: 'hidden' });
+    await page.locator('#snd').click();
+    const muted = await preferences();
+    const wanted = before.muted !== 'true';
+    if (await page.locator('#snd').getAttribute('aria-pressed') !== String(wanted) || muted?.muted !== wanted) errors.push('靜音按鈕未更新保存及無障礙狀態');
+  } finally {
+    if (await page.locator('#snd').getAttribute('aria-pressed') !== before.muted) await page.locator('#snd').click();
+    if (!await page.locator('#audioSettings').isVisible()) await page.locator('#sndSettings').click();
+    await page.locator('#audioSettings').waitFor({ state: 'visible' });
+    await music.fill(before.music); await sfx.fill(before.sfx);
+    await page.locator('#audioClose').click();
+    await page.locator('#audioSettings').waitFor({ state: 'hidden' });
+    if (await page.locator('#sndSettings').getAttribute('aria-expanded') !== 'false') errors.push('音訊設定關閉狀態不正確');
+  }
+  console.log('音訊檢查：設定展開、音樂與效果音獨立保存、靜音與還原');
+}
+
 async function checkPerformance() {
   await page.bringToFront();
   await page.goto(`http://localhost:${port}/?perf`, { waitUntil: 'domcontentloaded' });
@@ -229,7 +260,13 @@ async function checkPerformance() {
   console.log('效能檢查：快照、全幀渲染計數、關閉、重開、重設；不以 CI 幀率判定硬體效能');
 }
 
-let ok = false;
+let ok = false, phase = '桌機首頁', phaseStart = Date.now(), mobile;
+const smokeStart = phaseStart;
+function nextPhase(name) {
+  console.log('冒煙計時：' + phase + ' ' + ((Date.now() - phaseStart) / 1000).toFixed(1) + ' 秒');
+  phase = name; phaseStart = Date.now();
+  console.log('冒煙開始：' + name);
+}
 try {
   fs.mkdirSync(path.join(root, 'test-results'), { recursive: true });
   await page.goto(`http://localhost:${port}/`, { waitUntil: 'domcontentloaded' });
@@ -241,6 +278,7 @@ try {
   await page.setViewportSize({ width: 640, height: 360 });
   if (await page.evaluate(() => typeof window.__game !== 'undefined')) errors.push('正式版預設開啟了除錯工具');
   if (await page.locator('#performance').count()) errors.push('正式版預設建立了效能面板');
+  nextPhase('桌機核心');
   await page.goto(`http://localhost:${port}/?debug`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__game, null, { timeout: 60000 });
   await waitGameTime();
@@ -270,10 +308,16 @@ try {
   });
   errors.push(...districtChecks.issues);
   console.log('街區檢查：', JSON.stringify(districtChecks));
+  nextPhase('小地圖與互動提示');
   await checkCachedMapAndPrompts();
+  nextPhase('音訊設定');
+  await checkAudioSettings();
   // 每個室內房間：走進去、確認換到房間、走出來
   const roomIds = await page.evaluate(() => Object.values(window.__game.rooms).filter(r => r.def).map(r => r.id));
-  for (const id of roomIds) {
+  const scope = resolveRooms(roomIds, process.env.SMOKE_ROOMS);
+  console.log('房間巡檢：', JSON.stringify({ available: roomIds, selected: scope.ids, reason: scope.reason }));
+  for (const id of scope.ids) {
+    nextPhase('房間 ' + id);
     const outdoorMini = await miniMapImage();
     await page.evaluate(id => window.__game.enterRoom(id), id);
     await page.waitForFunction(id => window.__game.state.room === id && !window.__game.state.busy, id, { timeout: 60000 });
@@ -299,6 +343,12 @@ try {
       await page.waitForFunction(()=>window.__game.state.room===null&&!window.__game.state.busy,null,{timeout:60000});
     }
   }
+  // 選擇性測試可能以達賢子房間結尾；先恢復山下再截取原本的街區畫面。
+  if (await page.evaluate(() => window.__game.state.room !== null)) {
+    await page.evaluate(() => window.__game.exitRoom());
+    await page.waitForFunction(() => window.__game.state.room === null && !window.__game.state.busy, null, { timeout: 60000 });
+  }
+  nextPhase('桌機街區截圖');
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.setViewportSize({width:1100,height:720});
   await page.evaluate(() => { window.__game.teleport(-80,-57); window.__game.view(-68,65,-5,-155,5,-85); });
@@ -306,9 +356,17 @@ try {
   await page.addStyleTag({content:'#banner{opacity:0!important}'});
   await page.screenshot({path:path.join(root,'test-results/law-education-overview.png')});
   await page.screenshot({path:path.join(root,'test-results/law-education-overview.jpg'),quality:85});
-  const mobile = await browser.newPage({ viewport:{width:390,height:844}, isMobile:true, hasTouch:true });
+  const zone = await page.evaluate(() => window.__game.zoneOf(window.__game.pos));
+  console.log('已載入建築：', loaded.join(', '));
+  console.log('起點區域：', zone);
+  nextPhase('桌機效能面板');
+  await checkPerformance();
+  // 不讓桌機與手機同時用 SwiftShader（CPU 模擬顯示卡）繪製兩個 3D 場景。
+  await page.close();
+  nextPhase('手機載入及操作');
+  mobile = await browser.newPage({ viewport:{width:390,height:844}, isMobile:true, hasTouch:true });
   mobile.on('pageerror', e => errors.push(String(e)));
-  // 電腦版頁面還開著，沒有顯示卡的機器同時跑兩個 3D 場景很慢，給手機頁 2 分鐘載入
+  // 保留原手機載入及互動等待時限，先關桌機以減少 CPU 競爭。
   await mobile.goto(`http://localhost:${port}/?debug`,{waitUntil:'domcontentloaded',timeout:120000});
   await mobile.waitForFunction(()=>window.__game,null,{timeout:120000});
   await mobile.tap('#go');
@@ -330,12 +388,19 @@ try {
   if (Math.hypot(afterMove.x-beforeMove.x,afterMove.z-beforeMove.z)<.1) errors.push('手機搖桿沒有移動角色');
   await mobile.screenshot({path:path.join(root,'test-results/law-education-mobile.png')});
   await mobile.close();
-  const zone = await page.evaluate(() => window.__game.zoneOf(window.__game.pos));
-  console.log('已載入建築：', loaded.join(', '));
-  console.log('起點區域：', zone);
-  await checkPerformance();
   ok = errors.length === 0;
-} catch (e) { errors.push(String(e)); }
+} catch (e) {
+  errors.push(String(e));
+  console.error('冒煙失敗階段：', phase);
+  // 失敗時保留現場。診斷失敗不能誤蓋掉原來的錯誤。
+  const failedPage = mobile && !mobile.isClosed() ? mobile : !page.isClosed() ? page : null;
+  if (failedPage) {
+    try { console.error('冒煙失敗診斷：', await failedPage.evaluate(() => ({ ready: document.readyState, bodyClass: document.body.className, started: window.__game?.state?.started, room: window.__game?.state?.room, go: !!document.getElementById('go') }))); } catch (diag) { console.error('無法擷取狀態：', String(diag)); }
+    try { await failedPage.screenshot({ path: path.join(root, 'test-results/smoke-failure.png'), timeout: 10000 }); } catch (diag) { console.error('無法擷取截圖：', String(diag)); }
+  }
+}
+nextPhase('結束');
+console.log('冒煙總時間：' + ((Date.now() - smokeStart) / 1000).toFixed(1) + ' 秒');
 await browser.close();
 server.close();
 if (!ok) { console.error('冒煙測試失敗：\n- ' + errors.join('\n- ')); process.exit(1); }

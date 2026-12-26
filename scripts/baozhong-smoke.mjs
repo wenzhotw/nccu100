@@ -20,7 +20,13 @@ const server = createServer((req, res) => {
   fs.createReadStream(p).pipe(res);
 }).listen(0, '127.0.0.1');
 await new Promise(resolve => server.on('listening', resolve));
-let browser;
+let browser, phase = '初始載入與會場啟動', phaseStart = Date.now();
+const smokeStart = phaseStart;
+const nextPhase = name => {
+  console.log('包種茶節計時：' + phase + ' ' + ((Date.now() - phaseStart) / 1000).toFixed(1) + ' 秒');
+  phase = name; phaseStart = Date.now();
+  console.log('包種茶節開始：' + name);
+};
 try {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1100, height: 720 } });
@@ -76,6 +82,7 @@ try {
   const programsHidden = await page.evaluate(() => window.__bz26programs.hiddenTreeColliders);
   assert.equal(active.colliders - initial.colliders + hiddenTreeColliders + programsHidden - archColliders - radioColliders - programsColliders, 331, '保留原帳篷328（v2.02 起 41 頂，含友校 F04）＋鳥居2＋活動看板1基線，另計拱門兩柱、電台棚兩個與跨域學程帳篷一個碰撞，扣除活動暫收植栽與陽傘桌（含學程與友校帳篷底下）');
   assert.equal(await page.evaluate(() => window.__bz26.activitySign.group.visible && window.__game.spots.includes(window.__bz26.activitySign.spot)), true);
+  nextPhase('D26 配對');
   await approach('bz26-D26');
   fs.mkdirSync(path.join(root, 'test-results'), { recursive: true });
   await page.screenshot({ path: path.join(root, 'test-results/baozhong-D26-counter.png') });
@@ -94,6 +101,7 @@ try {
   await finishDialog();
   // v1.67 新模板：排序、找錯、組合各實際玩一攤（資料裡第一個該類型的攤位），全部答對並確認蓋章。
   for (const type of ['sort', 'spot', 'build']) {
+    nextPhase('小遊戲模板 ' + type);
     const g = minigames.games.find(x => x.type === type);
     if (!g) continue;
     await approach(`bz26-${g.booth}`);
@@ -117,6 +125,7 @@ try {
     await finishDialog();
   }
   // v1.69 政大之聲電台棚：走到正面玻璃前和主播說話，Call in 三題全對拿隱藏章。
+  nextPhase('政大之聲電台');
   assert.equal(await page.evaluate(() => window.__bz26.host.bubble), null, '參加後邀請泡泡收掉');
   await page.waitForFunction(() => window.__bz26radio?.active);
   const radio = await page.evaluate(() => { const r = window.__bz26radio; return { x: r.placement.x, z: r.placement.z, conflicts: r.placement.conflicts.length, box: r.placement.box }; });
@@ -140,6 +149,7 @@ try {
   await page.waitForFunction(() => window.__bz26.flags().has('bz26_hs_RADIO'));
   await finishDialog();
   // v1.70 跨域學程帳篷：第一句說明校內雙主修；人工智慧應用的排序小遊戲全對蓋學程章。
+  nextPhase('跨域學程');
   const pg = await page.evaluate(() => { const r = window.__bz26programs; return { conflicts: r.placement.conflicts.length, box: r.placement.box, npcs: r.programNpcs.map(n => ({ id: n.id, x: n.spot.x, z: n.spot.z })) }; });
   assert.equal(pg.conflicts, 0, '跨域學程帳篷位置不能壓到既有物件');
   assert.deepEqual(pg.npcs.map(n => n.id), ['P01', 'P02', 'P03', 'P04', 'P05'].map(id => `bz26-pg-${id}`), 'v2.02 五格（含運動學程）');
@@ -159,6 +169,7 @@ try {
   await finishDialog();
   // 友校（v2.02 搬到中文系東邊，F03、F04 並排）：清華交流大使翻開學系清單；F03 引路人主持友校配對。
   // 站在交流大使正前方 1 公尺、面向他（帳篷正面朝向 rotY −0.1781）。
+  nextPhase('友校交流');
   const facePartner = s => { const th = -0.1781; window.__game.teleport(s.x + Math.sin(th), s.z + Math.cos(th)); window.__game.state.yaw = th; };
   await page.evaluate(`(${facePartner})(window.__bz26programs.partnerNpcs[0].spot)`);
   await page.waitForFunction(() => window.__game.state.near === window.__bz26programs.partnerNpcs[0].spot);
@@ -186,6 +197,7 @@ try {
   await page.waitForFunction(() => window.__bz26.flags().has('bz26_pt_F03'));
   await finishDialog();
   assert.equal(await page.evaluate(() => window.__bz26.flags().has('bz26_hs_RADIO') && [...window.__bz26.flags()].filter(f => /^bz26_(pg|pgpf|pt|ptpf)_/.test(f)).length), 4);
+  nextPhase('護照、離開與重入');
   await page.locator('#bz-passport-button').click();
   await page.screenshot({ path: path.join(root, 'test-results/baozhong-passport.png') });
   await page.keyboard.press('p');
@@ -209,6 +221,7 @@ try {
   assert.deepEqual(await page.evaluate(() => [window.__bz26programs.programNpcs.length, window.__bz26programs.partnerNpcs.length, window.__game.spots.filter(s => s.label === '了解學程' || s.label === '和交流大使聊聊').length]), [5, 4, 9], '重入不重複建學程代表與交流大使');
   assert.equal(await page.evaluate(() => window.__bz26arch.arch.builds), 1, '重入沿用單一拱門模型');
   assert.deepEqual(reentered, active, '重入不能重複建立 NPC、帳篷、碰撞與護照');
+  nextPhase('存檔與重載');
   await page.waitForFunction(() => {
     const saved = JSON.parse(localStorage.getItem('nccu100-save') || 'null');
     return saved?.flags.includes('bz26_active') && saved.flags.includes('bz26_st_D26');
@@ -220,6 +233,9 @@ try {
   assert.equal(await page.locator('#bz-passport-button').count(), 1);
   assert.equal(await archColliderCount(), 2, '讀檔仍恰有兩根拱門柱碰撞');
   assert.equal(await page.evaluate(() => window.__bz26arch.arch.builds), 1, '讀檔只建立一座拱門');
+  // 前一頁全部斷言已完成；先關閉其獨立 context，再開新玩家頁，避免兩個 3D 場景同時渲染。
+  await page.close();
+  nextPhase('手機尺寸新玩家快捷入口');
   // v1.69：新玩家從開始畫面按「參加包種茶節」，直接站在噴水池旁活動看板前、會場已開。
   {
     const fresh = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -242,6 +258,8 @@ try {
   assert.deepEqual(errors, []);
   console.log('包種茶節瀏覽器主要流程通過', JSON.stringify({ initial, active, left: leftCounts, reentered, saveReload: true, pageErrors: errors }));
 } finally {
+  nextPhase('結束');
+  console.log('包種茶節總時間：' + ((Date.now() - smokeStart) / 1000).toFixed(1) + ' 秒');
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));
 }

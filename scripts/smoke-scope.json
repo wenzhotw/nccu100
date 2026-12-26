@@ -1,0 +1,179 @@
+{
+  "knownRooms": [
+    "business-1f",
+    "dah-hsian",
+    "dah-hsian-2f",
+    "dah-hsian-hotpot",
+    "gym",
+    "siwei-hall",
+    "swimming-hall",
+    "uphill-campus",
+    "anjiu",
+    "uphill-teaching"
+  ],
+  "rules": [
+    {
+      "pattern": "src/world/buildings/dah-hsian/**",
+      "rooms": [
+        "dah-hsian",
+        "dah-hsian-2f",
+        "dah-hsian-hotpot"
+      ],
+      "reason": "達賢戶外、二樓及餐廳共用模型、移動與回程"
+    },
+    {
+      "pattern": "src/world/buildings/uphill-campus/**",
+      "rooms": [
+        "uphill-campus",
+        "anjiu"
+      ],
+      "reason": "山居與安九同一組場景"
+    },
+    {
+      "pattern": "src/world/buildings/uphill-teaching/**",
+      "rooms": [
+        "uphill-teaching"
+      ],
+      "reason": "山上教學區獨立場景"
+    },
+    {
+      "pattern": "src/world/buildings/business-school/**",
+      "rooms": [
+        "business-1f"
+      ],
+      "reason": "商學院登記一樓室內"
+    },
+    {
+      "pattern": "src/world/buildings/siwei-hall/**",
+      "rooms": [
+        "siwei-hall",
+        "uphill-teaching"
+      ],
+      "reason": "四維堂的走廊連到渡賢橋"
+    },
+    {
+      "pattern": "src/world/buildings/gym/**",
+      "rooms": [
+        "gym"
+      ],
+      "reason": "體育館室內"
+    },
+    {
+      "pattern": "src/world/buildings/swimming-hall/**",
+      "rooms": [
+        "swimming-hall"
+      ],
+      "reason": "游泳館室內"
+    },
+    {
+      "pattern": "src/systems/gym/**",
+      "rooms": [
+        "gym"
+      ],
+      "reason": "體育館挑戰及室內 NPC"
+    },
+    {
+      "pattern": "src/systems/swimming/**",
+      "rooms": [
+        "swimming-hall"
+      ],
+      "reason": "游泳館救生員互動"
+    },
+    {
+      "pattern": "src/world/terrain/fengyu-corridor.js",
+      "rooms": [
+        "siwei-hall",
+        "uphill-teaching"
+      ],
+      "reason": "走廊、渡賢橋與山上教學區相接"
+    },
+    {
+      "pattern": "src/world/terrain/river.js",
+      "rooms": [
+        "uphill-teaching"
+      ],
+      "reason": "渡賢橋橋高及入口"
+    },
+    {
+      "pattern": "src/world/terrain/creek-rise.js",
+      "rooms": [
+        "siwei-hall",
+        "uphill-teaching"
+      ],
+      "reason": "橋、走廊與上坡高度函式"
+    },
+    {
+      "pattern": "src/world/terrain/creek-road.js",
+      "rooms": [
+        "siwei-hall",
+        "uphill-teaching"
+      ],
+      "reason": "走廊相鄰溪畔道路"
+    },
+    {
+      "pattern": "src/world/terrain/outer-roads.js",
+      "rooms": [
+        "gym",
+        "uphill-teaching"
+      ],
+      "reason": "西側體育館道路、溪畔升坡"
+    },
+    {
+      "pattern": "src/world/terrain/closures.js",
+      "rooms": [
+        "uphill-teaching"
+      ],
+      "reason": "橋頭封路及替代動線"
+    },
+    {
+      "pattern": "src/world/terrain/zhinan-road.js",
+      "rooms": [],
+      "reason": "指南路地面裝飾及車輛，無室內登記"
+    },
+    {
+      "pattern": "src/world/terrain/zhinan-east.js",
+      "rooms": [],
+      "reason": "指南派出所戶外地景"
+    },
+    {
+      "pattern": "src/world/terrain/side-gate.js",
+      "rooms": [],
+      "reason": "側門戶外柱與地景"
+    },
+    {
+      "pattern": "src/world/buildings/zhinan-street/**",
+      "rooms": [],
+      "reason": "指南路商店街目前僅戶外模型"
+    },
+    {
+      "pattern": "src/world/buildings/zhuangjing-inner/**",
+      "rooms": [],
+      "reason": "莊敬內舍目前僅戶外模型"
+    }
+  ],
+  "fullPatterns": [
+    "src/main.js",
+    "src/core/**",
+    "src/render/**",
+    "src/content/**",
+    "src/actors/**",
+    "src/ui/**",
+    "src/world/registry.js",
+    "src/world/buildings/index.js",
+    "src/world/layout.js",
+    "src/world/terrain/ground.js",
+    "src/world/terrain/river-shape.js",
+    "src/world/terrain/ribbon.js",
+    "src/world/terrain/back-road.js",
+    "src/world/bake/**",
+    "src/world/prefabs/**",
+    "src/world/batch.js",
+    "src/world/building-kit.js",
+    ".github/**",
+    "scripts/**",
+    "scripts/baozhong-smoke.mjs",
+    "package.json",
+    "package-lock.json",
+    "index.html"
+  ]
+}

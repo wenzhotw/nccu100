@@ -4,6 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '20 18 * * *' # 台灣時間 02:20，完整房間巡檢
+
+# 只取消同一 PR 的過時候選；main 與夜間不互相取消。
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # 測試只需要讀程式碼，不給寫入權限
 permissions:
@@ -29,11 +36,43 @@ jobs:
       - name: 打包
         run: npm run build
 
-  # 無頭瀏覽器冒煙測試較慢，獨立成一個 job 與 quick 平行執行。
-  # 達賢四支瀏覽器測試改到 dah-hsian-nightly.yml，每天夜間或手動執行
-  smoke:
+  # 經 wenzhotw 核可（2026-12-26）：校園、包種茶節分開平行，PR 保守選擇房間。
+  # 達賢四支專項仍由 dah-hsian-nightly.yml 處理，不改其流程。
+  smoke-campus:
     runs-on: ubuntu-24.04
     # 近期冒煙測試約 47 分鐘，留餘裕避免卡住時空等 6 小時
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 決定本輪房間巡檢範圍
+        id: scope
+        run: node scripts/smoke-scope.mjs
+      - run: npm ci
+      - name: 打包
+        run: npm run build
+      - name: 安裝無頭瀏覽器
+        run: npx playwright install --with-deps chromium
+      - name: 校園冒煙測試
+        env:
+          SMOKE_ROOMS: ${{ steps.scope.outputs.rooms }}
+        run: node scripts/smoke.mjs
+      - name: 保留冒煙測試截圖
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  smoke-baozhong:
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -46,16 +85,32 @@ jobs:
         run: npm run build
       - name: 安裝無頭瀏覽器
         run: npx playwright install --with-deps chromium
-      - name: 冒煙測試
-        run: npm run smoke
-      - name: 保留冒煙測試截圖
+      - name: 包種茶節冒煙測試
+        run: node scripts/baozhong-smoke.mjs
+      - name: 保留包種茶節截圖
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-screenshots
+          name: smoke-baozhong-screenshots
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # 保留既有 smoke 檢查名稱。任何預定檢查遭跳過、取消、失敗均不能算通過。
+  smoke:
+    needs: [quick, smoke-campus, smoke-baozhong, actor-parts-browser]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 全部預定檢查驗收
+        env:
+          SMOKE_NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/smoke-scope.mjs --verdict
 
   # 經 wenzhotw 核可：新增全角色面板專項，不刪舊 gate、不改部署權限。
   # 授權：Sentinel_1e88fbb3c1ac8191913f7eea33676102（2026-10-24）。
