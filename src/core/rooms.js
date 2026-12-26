@@ -71,7 +71,7 @@ export function switchTo(id) {
   carried.forEach(o => target.add(o));
   moveSky(target, !!(r && r.def && r.def.sharedSky));
   setActiveColliders(r ? r.colliders : colliders);
-  setRoomClamp(r && r.def ? ((p,context) => clampToRoom(r.def,p,context)) : null, r && r.def ? (p => validateRoom(r.def,p)) : null);
+  setRoomClamp(r && r.def ? ((p,context) => clampToRoom(r.def,p,context)) : null, r && r.def ? (p => validateRoom(r.def,p)) : null, !!r?.def?.validatePosition);
   resetCollisionHistory();
   current = r;
   return target;
@@ -93,7 +93,7 @@ export function clearInRoom(id,p,rad=.4){
 function clampToRoom(d, p, context) {
   const b = d.bounds;
   if (b) { p.x = Math.max(b.x0, Math.min(b.x1, p.x)); p.z = Math.max(b.z0, Math.min(b.z1, p.z)); }
-  if (d.clamp) d.clamp(p,context);
+  if (d.clamp) { if(d.validatePosition) d.clamp(p,context); else d.clamp(p); }
 }
 
 /**

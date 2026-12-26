@@ -11,7 +11,6 @@ import { player, shadowBlob } from '../actors/player.js';
 import { rooms, switchTo, carry, outdoorRoom, clearInRoom } from './rooms.js';
 import { isPositionClear, resetCollisionHistory } from './collision.js';
 import { MAIN_GATE, finiteSpot, safeArrival, nearAutoPortal } from './recovery-position.js';
-import { resetHeldInput } from './input.js';
 import { entranceRoom, exitDestination } from './room-navigation.js';
 import { bubble } from '../actors/pangolin.js';
 import { crystals } from '../systems/stories.js';
@@ -63,7 +62,7 @@ function canStand(s,id=state.room){
 }
 function arrival(spawn,id){ return safeArrival(spawn,(x,z)=>groundH(x,z,id),p=>canStand(p,id)); }
 function standAt(s){
-  resetHeldInput(); resetCollisionHistory();
+  late.resetHeldInput?.(); resetCollisionHistory();
   pos.set(s.x,s.y??groundH(s.x,s.z),s.z); vel.set(0,0,0);
   state.vy=0; state.grounded=true; state.swimming=false; state.near=null;
   state.talkFocus=null; state.yaw=s.yaw??0; state.pitch=s.pitch??.3;

@@ -71,4 +71,5 @@ function resetHeldInput(){
   }
   state.camPtr=null; stickPtr=null; state.stickV={x:0,y:0}; state.flyHeld=false; knob.style.transform='';
 }
+late.resetHeldInput = resetHeldInput;
 export { keys, resetHeldInput };

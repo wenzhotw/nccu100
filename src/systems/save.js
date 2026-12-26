@@ -58,6 +58,11 @@ function rememberSpot() {
   if (Math.abs(pos.y - groundH(pos.x, pos.z)) > 0.3) return;
   const candidate = { x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), yaw: +(state.yaw || 0).toFixed(3), ...(state.room ? { room: state.room } : {}) };
   if (canStand(candidate)) lastSpot = candidate;
+  else {
+    // 四捨五入可能把恰好貼邊的合法站立點推入牆；保留原精度而不是丟棄這個安全位置。
+    const precise = { ...candidate, x: pos.x, z: pos.z };
+    if (canStand(precise)) lastSpot = precise;
+  }
 }
 function saveGame() {
   if (!state.started || saveBlocked) return;

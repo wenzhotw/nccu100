@@ -15,16 +15,16 @@ test('circle center and adjacent collision volumes resolve without penetration',
 });
 test('bounded solver rolls back rather than accept a clamp which inserts overlap',()=>{
   reset();circC(0,0,1);const before=p(2,0),q=p(1.6,0);
-  setRoomClamp(v=>{v.x=0;v.z=0;},()=>true);
+  setRoomClamp(v=>{v.x=0;v.z=0;},()=>true,true);
   assert.equal(resolve(q,.4,before),true);assert.deepEqual(q,before);
   const copy={...before};assert.equal(isPositionClear(copy),true);assert.deepEqual(copy,before);
 });
 test('impossible position reports failure, not invented safe result',()=>{
-  reset();setRoomClamp(()=>{},()=>false);const q=p(0,0);
+  reset();setRoomClamp(()=>{},()=>false,true);const q=p(0,0);
   assert.equal(resolve(q),false);assert.equal(isPositionClear(q),false);
 });
 test('room history is reset and explicit scene validation does not change active scene',()=>{
-  reset();circC(0,0,1);setActiveColliders([]);setRoomClamp(()=>{},()=>true);
+  reset();circC(0,0,1);setActiveColliders([]);setRoomClamp(()=>{},()=>true,true);
   assert.ok(isPositionClear(p(0,0)));assert.equal(isPositionClear(p(0,0),.4,{colliders}),false);
   assert.ok(isPositionClear(p(0,0)));assert.equal(isPositionClear(p(0,50),.4,{colliders:[]}),false);
 });
@@ -34,7 +34,7 @@ test('oriented rail reaches midpoint, permits crossing above its top and does no
   assert.ok(isPositionClear(p(3,3,2)));assert.ok(isPositionClear(p(3,4,0)));
 });
 test('teaching stairs retain passage, reject railing and preserve authored entry points',()=>{
-  reset();setRoomClamp(clampWalk,validateWalk);
+  reset();setRoomClamp(clampWalk,validateWalk,true);
   let count=0;
   for(const path of PATHS.filter(s=>s.step&&s.id!=='銅像臺階')){
     const pts=along(path,.36),midpoints=[];
@@ -54,7 +54,7 @@ test('teaching stairs retain passage, reject railing and preserve authored entry
   for(const q of [SPAWN,STOP,GATE]){const [x,z]=W([q.x,q.z]);assert.ok(isPositionClear(p(x,z,heightAt(x,z))));}
 });
 test('known uphill slope regression never accepts a terrain correction inside actual collider',()=>{
-  reset();setRoomClamp(clampWalk,validateWalk);
+  reset();setRoomClamp(clampWalk,validateWalk,true);
   const a=p(-97.32429213251851,138.9712368190459),q=p(-96.93429213251851,138.9712368190459);
   a.y=heightAt(a.x,a.z);q.y=a.y;circC(-96.86503517253058,139.6864871561326,.35);
   assert.ok(isPositionClear(a));assert.equal(resolve(q,.4,a),true);assert.ok(isPositionClear(q));
@@ -67,4 +67,12 @@ test('descending below a rail top resolves before rendering; a supported roof is
   const roof=p(.8,0,2),snapshot={...roof};
   assert.equal(resolveLanding(roof,prev,2.1),true);assert.deepEqual(roof,snapshot);
   const eagle=p(0,0,0);assert.equal(resolveLanding(eagle,prev,4,true),true);assert.ok(isPositionClear(eagle));
+});
+
+test('legacy room clamp retains numeric default parameter and exact radius',()=>{
+  reset();setActiveColliders([{x0:-1,x1:0,z0:-1,z1:1}]);
+  setRoomClamp((q,bodyRadius=.4)=>{assert.equal(bodyRadius,.4);});
+  const q=p(.2,0);resolve(q);assert.equal(q.x,.4);
+  const legacy={x:.2,z:0};resolve(legacy);assert.equal(legacy.x,.4);
+  const before={...q};assert.equal(resolveLanding(q,p(0,0,1),1,true),true);assert.deepEqual(q,before);
 });
