@@ -57,7 +57,7 @@ globalThis[hook]=(id,root,npc)=>{
  });
 };
 const source=new URL('./build.mjs',import.meta.url),original=fs.readFileSync(source,'utf8');
-const token='const add = (id, root) => {';assert.equal(original.split(token).length,2);
+const token='const capture = (id, root) => {';assert.equal(original.split(token).length,2);
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nccu100-all-npc-audit-'));
 try{
  const injected=original.replace(token,`${token}\n globalThis[Symbol.for('nccu100.all-npc-resource-audit')](id,root,NPCS.find(n=>n.g===root));`);

@@ -116,11 +116,6 @@ const byId = new Map(NPCS.map(n => [n.id, n]));
 const out = [];
 export const POSE_SNAPSHOTS = [];
 const add = (id, root) => {
-  // 快照驗證的是原本完整外觀，不是開場尚未接近時的貼圖配置。
-  // 依原有 Sprite 畫法建立測試所需的名牌與空白泡泡，保留既有外觀基準。
-  const npc = NPCS.find(n => n.g === root);
-  if (npc?.tag) { npc.tag.ensureTexture(); npc.tag.visible = true; }
-  npc?.sp.ensureTexture();
   const parts = serialize(root), world = worldList(root);
   out.push({ id, fingerprint: hash(parts), worldFingerprint: hash(world), ...summarize(parts), parts, world });
   // 必須在泳裝／雄鷹轉換前，從真正的角色根節點和關節擷取；不可從序列化資料重建。
@@ -136,36 +131,45 @@ const add = (id, root) => {
   }
 };
 
+const capture = (id, root) => {
+  // 快照驗證的是原本完整外觀，不是開場尚未接近時的貼圖配置。
+  // 依原有 Sprite 畫法建立測試所需的名牌與空白泡泡，保留既有外觀基準。
+  const npc = NPCS.find(n => n.g === root);
+  if (npc?.tag) { npc.tag.ensureTexture(); npc.tag.visible = true; }
+  npc?.sp.ensureTexture();
+  add(id, root);
+};
+
 /* 1. 主角：一般、泳裝、雄鷹（雄鷹不可逆，所以最後做） */
-add('player', player);
-setOutfit('swim'); add('player#swim', player); setOutfit('normal');
-becomeEagle(); add('player#eagle', player);
+capture('player', player);
+setOutfit('swim'); capture('player#swim', player); setOutfit('normal');
+becomeEagle(); capture('player#eagle', player);
 
 /* 2. 校園常駐 NPC 與路人（npc.js 載入時就建好了） */
-for (const n of npcsJson.npcs) add(n.id, byId.get(n.id).g);
-NPCS.filter(n => !n.id && n.title === npcsJson.students.title).forEach((n, i) => add(`students-${i}`, n.g));
+for (const n of npcsJson.npcs) capture(n.id, byId.get(n.id).g);
+NPCS.filter(n => !n.id && n.title === npcsJson.students.title).forEach((n, i) => capture(`students-${i}`, n.g));
 
 /* 3. 包種茶節：系攤位、學院關主（都會套活動服裝）、工作人員 */
 const venue = (id, look) => { const n = addNPC({ id, home: { x: 0, z: 0 }, look: costumeLook(id, look), dialog: [{ lines: ['……'] }] }); mountNpcCostume(n, { toon, OUT, canvasTex, groundH: () => 0 }); return n; };
-for (const b of bz.booths) add(`bz26-${b.id}`, venue(`bz26-${b.id}`, b.npc.look).g);
-for (const c of bz.colleges) add(`bz26-${c.id}`, venue(`bz26-${c.id}`, c.master.look).g);
-add('bz26-host', addNPC({ id: 'bz26-host', home: { x: 0, z: 0 }, look: bz.host.look, dialog: [{ lines: ['……'] }] }).g);
-add('bz26-F01', venue('bz26-F01', bz.service.look).g);
-for (const f of bz.functions) add(`bz26-${f.id}`, venue(`bz26-${f.id}`, f.look).g);
+for (const b of bz.booths) capture(`bz26-${b.id}`, venue(`bz26-${b.id}`, b.npc.look).g);
+for (const c of bz.colleges) capture(`bz26-${c.id}`, venue(`bz26-${c.id}`, c.master.look).g);
+capture('bz26-host', addNPC({ id: 'bz26-host', home: { x: 0, z: 0 }, look: bz.host.look, dialog: [{ lines: ['……'] }] }).g);
+capture('bz26-F01', venue('bz26-F01', bz.service.look).g);
+for (const f of bz.functions) capture(`bz26-${f.id}`, venue(`bz26-${f.id}`, f.look).g);
 
 /* 4. 政大之聲、學程帳篷、友校交流 */
-for (const d of DJ_SPOTS) add(d.id, addNPC({ id: d.id, home: { x: 0, z: 0 }, look: d.look, dialog: [{ lines: ['……'] }] }).g);
-for (const p of programs.programs) add(`bz26-pg-${p.id}`, addNPC({ id: `bz26-pg-${p.id}`, home: { x: 0, z: 0 }, look: p.npc.look, dialog: [{ lines: ['……'] }] }).g);
+for (const d of DJ_SPOTS) capture(d.id, addNPC({ id: d.id, home: { x: 0, z: 0 }, look: d.look, dialog: [{ lines: ['……'] }] }).g);
+for (const p of programs.programs) capture(`bz26-pg-${p.id}`, addNPC({ id: `bz26-pg-${p.id}`, home: { x: 0, z: 0 }, look: p.npc.look, dialog: [{ lines: ['……'] }] }).g);
 for (const s of programs.partners.schools) {
   const look = s.tee ? { ...s.npc.look, top: s.tee.color } : s.npc.look;
   const n = addNPC({ id: `bz26-pt-${s.id}`, home: { x: 0, z: 0 }, look, dialog: [{ lines: ['……'] }] });
   if (s.tee) mountCollegeTee(n, s.tee, { toon, canvasTex });
-  add(`bz26-pt-${s.id}`, n.g);
+  capture(`bz26-pt-${s.id}`, n.g);
 }
 
 /* 5. 特殊事件角色（老校長用事件系統建好的版本，含馬；位置歸零，只比外觀） */
-for (const p of missionaries.pair) add(p.id, addNPC({ ...p, home: { x: 0, z: 0 }, dialog: [{ lines: ['……'] }] }).g);
-{ const op = NPCS.find(n => n.id === 'old-principal'); op.g.position.set(0, 0, 0); op.g.rotation.set(0, 0, 0); add('old-principal', op.g); }
-(fountain.crowd.people || []).forEach((look, i) => add(`fountain-crowd-${i}`, addNPC({ id: `fountain-crowd-${i}`, home: { x: 0, z: 0 }, look: { ...look, scale: 1.1 }, dialog: [{ lines: ['……'] }] }).g));
+for (const p of missionaries.pair) capture(p.id, addNPC({ ...p, home: { x: 0, z: 0 }, dialog: [{ lines: ['……'] }] }).g);
+{ const op = NPCS.find(n => n.id === 'old-principal'); op.g.position.set(0, 0, 0); op.g.rotation.set(0, 0, 0); capture('old-principal', op.g); }
+(fountain.crowd.people || []).forEach((look, i) => capture(`fountain-crowd-${i}`, addNPC({ id: `fountain-crowd-${i}`, home: { x: 0, z: 0 }, look: { ...look, scale: 1.1 }, dialog: [{ lines: ['……'] }] }).g));
 
 export const CHARACTERS = out;
