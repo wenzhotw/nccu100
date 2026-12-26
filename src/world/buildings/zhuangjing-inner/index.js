@@ -34,7 +34,7 @@ function west(b) {
     for (let i = 0; i < n; i++) { const c = (i + 0.5) * d;
       f.box(c - 1.25, c + 1.25, 0.5, 1.9, 0, 0.04, '#4b4a45', 0); b.geo(new THREE.CircleGeometry(1.25, 14, 0, Math.PI), new THREE.Matrix4().makeRotationY(f.yaw).setPosition(f.P(c, 0.04)[0], 1.9, f.P(c, 0.04)[1]), '#4b4a45', 0); f.box(c - 1.5, c + 1.5, 0.36, 0.5, 0, 0.16, C.pale, 0.015);
       for (let j = 1; j < N; j++) { const y = j * FL; pane(f, c, y + 0.85, 2.3, 1.4); f.box(c - 1.4, c + 1.4, y + 0.6, y + 0.76, 0, 0.3, C.pale, 0.015); if ((i * 3 + j) % 4 === 0) f.box(c - 0.45, c + 0.45, y + 0.02, y + 0.54, 0.04, 0.5, '#d9dcd6', 0.012); } }
-    for (let i = 0; i <= n; i++) { const u = Math.min(f.len - 0.3, Math.max(0.3, i * d)); f.box(u - 0.3, u + 0.3, 0, H, 0, 0.32, C.creamD, 0.025); }
+    for (let i = 0; i <= n; i++) { const u = Math.min(f.len - 0.3, Math.max(0.3, i * d)); f.box(u - 0.3, u + 0.3, 0, H, 0, 0.32, C.creamD, 0.025); const [px, pz] = f.P(u, 0.16); boxC(px - 0.16, px + 0.16, pz - 0.3, pz + 0.3); }
     f.box(0, f.len, H - 0.6, H + 0.35, 0, 0.34, C.pale, 0.03); }
   // 南北山牆：整面磁磚，只有樓梯間一道直窗，每層一條磚帶
   for (const k of ['n', 's']) { const f = wall(b, ...F[k]); for (let j = 1; j <= N; j++) f.box(0, f.len, j * FL - 0.1, j * FL + 0.06, 0, 0.06, C.creamD, 0); f.box(f.len * 0.68, f.len * 0.68 + 1.5, 0, H, 0, 0.03, '#8f8468', 0); for (let j = 0; j < N; j++) pane(f, f.len * 0.68 + 0.75, j * FL + 1, 1.2, 1.5); f.box(0, f.len, H - 0.6, H + 0.35, 0, 0.34, C.pale, 0.03); f.box(0, f.len, 0, 1.1, 0, 0.1, '#a9a18e', 0);
@@ -47,7 +47,7 @@ function long(b) {
     for (let j = 0; j < N; j++) for (let i = 0; i < n; i++) { const c = (i + 0.5) * d; if ((i + 1) % 4 === 0 && k === 'n') { f.box(c - 1.1, c + 1.1, j * FL + 0.1, j * FL + FL - 0.1, 0, 0.03, '#b7b4a9', 0); continue; } pane(f, c, j * FL + 0.9, 1.7, 1.5); }
     for (let j = 1; j <= N; j++) f.box(0, f.len, j * FL - 0.12, j * FL + 0.06, 0, 0.1, '#8f8c82', 0);
     // 外掛的彩色格柵：每層兩道橫桿，直條疏密不一
-    if (k === 'n') for (let j = 0; j < N; j++) { const y0 = j * FL + 0.25, y1 = y0 + FL - 0.35; for (const y of [y0, y1]) f.box(-0.1, f.len + 0.1, y, y + 0.13, 0.62, 0.76, C.ochre, 0.012);
+    if (k === 'n') for (let j = 0; j < N; j++) { if (j === 0) boxC(M.x0 - 0.1, M.x1 + 0.1, M.z1, M.z1 + 0.78); const y0 = j * FL + 0.25, y1 = y0 + FL - 0.35; for (const y of [y0, y1]) f.box(-0.1, f.len + 0.1, y, y + 0.13, 0.62, 0.76, C.ochre, 0.012);
       for (let i = 0; i < 46; i++) { const r = rnd(i + j * 53); if (r < 0.46) continue; const u = 0.25 + i * (f.len - 0.5) / 45; f.box(u - 0.07, u + 0.07, y0, y1, 0.5, 0.78, FIN[Math.floor(rnd(i * 7 + j) * 8)], 0); }
       for (let u = 1.5; u < f.len; u += 3) f.box(u - 0.04, u + 0.04, y1, y1 + 0.1, 0, 0.62, C.ochre, 0); }
     // 被雨水染黑的女兒牆，頂端有點起伏
@@ -62,7 +62,7 @@ function east(b) {
     for (let i = 0; i < n; i++) { const c = (i + 0.5) * d, solid = i % 2 === 1 && (k === 'n' || k === 's');
       for (let j = 0; j < N; j++) { const y = j * FL; if (solid) { for (let q = 0; q < 4; q++) f.box(c - d / 2 + 0.55, c + d / 2 - 0.55, y + 0.12 + q * 0.75, y + 0.78 + q * 0.75, 0, 0.1, '#eee5cb', 0.01); continue; }
         pane(f, c, y + 1.05, 2, 1.5); if (j) { f.box(c - 1.25, c + 1.25, y - 0.12, y + 0.72, 0.1, 0.42, C.wood, 0.015); for (let q = 0; q < 4; q++) f.box(c - 1.25, c + 1.25, y - 0.02 + q * 0.2, y + 0.03 + q * 0.2, 0.42, 0.45, '#5f3f29', 0); } } }
-    for (let i = 0; i <= n; i++) { const [px, pz] = f.P(Math.min(f.len - 0.2, Math.max(0.2, i * d)), 0.18); b.cyl(px, pz, 0, H, 0.26, 0.26, C.pipe, 8, 0.02); }
+    for (let i = 0; i <= n; i++) { const [px, pz] = f.P(Math.min(f.len - 0.2, Math.max(0.2, i * d)), 0.18); b.cyl(px, pz, 0, H, 0.26, 0.26, C.pipe, 8, 0.02); circC(px, pz, 0.26); }
     f.box(-0.3, f.len + 0.3, H - 0.3, H + 0.1, 0, 0.7, '#8b6a4d', 0.03); }
   b.box([(E.x0 + E.x1) / 2, H + 0.5, (E.z0 + E.z1) / 2], [1, 0], E.x1 - E.x0 - 1, 0.8, E.z1 - E.z0 - 1, '#a08466', 0.05);
 }

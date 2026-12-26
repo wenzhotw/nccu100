@@ -39,6 +39,8 @@ export function buildStreetscape() {
     for (let i = 0; i <= 8; i++) block(99.75, 0.85, 12.4 - i * 0.24, 0.05, 1.6, 0.05, '#2f3138');
     for (const y of [0.15, 0.85, 1.6]) block(99.75, y, 11.45, 0.06, 0.06, 2.1, '#2f3138');
   });
+  // 只擋沿柱向校內折起的門扇，保留側門開口。
+  boxC(99.72, 99.78, 10.4, 12.5);
   for (const x of [95, 97.6]) { mk(BOL, toon('#f2c12e'), x, 0.45, 13.2, { out: 0.02 }); circC(x, 13.2, 0.13); }
   [[99.1, 8.6, '#e4574c'], [99.1, 6, '#5b8ed6']].forEach(([x, z, c]) => {
     mk(POLE, toon('#e8e6de'), x, 1.15, z).scale.y = 2.3; mk(CANOPY, toon(c), x, 2.4, z, { out: 0.03 }); circC(x, z, 0.12);

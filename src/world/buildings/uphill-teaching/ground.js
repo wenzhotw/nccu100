@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { scene } from '../../../core/engine.js';
 import { toon } from '../../../render/kit.js';
 import { circC } from '../../../core/collision.js';
+import { solidEdge, railCrossesRoad } from './collision-edges.js';
 import { Batch, ccw, wall } from './batch.js';
 import { BOUND, DISCS, FOOT, PADS, PATHS, RIVERS, ROADS, W, Y } from './layout.js';
 import { CELL, NX, NZ, along, getField, heightAt, insidePoly, onLine, polyDistance, walkable } from './terrain.js';
@@ -106,10 +107,10 @@ function pads() {
     const y = Y(p.e);
     g.forEach((a, i) => { const c = g[(i + 1) % g.length], w = wall(edge, a, c, true), wi = wall(edge, c, a), n = Math.max(1, Math.round(w.len / 1.6));
       for (let k = 0; k < n; k++) { const u0 = w.len * k / n, u1 = w.len * (k + 1) / n, m = (u0 + u1) / 2, near = w.P(m, 1.3), far = w.P(m, p.m + 1.4), at = w.P(m, 0), here = heightAt(...w.P(m, -1.6));
-        if (Math.abs(here - y) > 0.4 || onRoad(...near) || onRoad(...at) || foot.some(f => polyDistance(f, ...at) < 0.8)) continue;
+        if (Math.abs(here - y) > 0.4 || PATHS.some(path => onLine(path, -at[0], -at[1])[0] < path.hw + 0.45) || onRoad(...near) || onRoad(...at) || foot.some(f => polyDistance(f, ...at) < 0.8)) continue;
         const d = heightAt(...far) - y, open = walkable(...near) && walkable(...far);
-        if (d > 1.4 && !open) { const H = Math.min(2.6, d * 0.62); w.box(u0, u1, y - 0.4, y + H, 0.1, 0.5, k % 2 ? '#a9a498' : '#b2ad9f', 0); for (let r = 0; r < H - 0.3; r += 0.55) wi.pane(wi.len - u1 + 0.1, wi.len - u0 - 0.1, y + r + 0.08, y + r + 0.44, -0.085, (k + Math.round(r / 0.55)) % 3 ? '#b9b3a4' : '#a7a191'); w.box(u0, u1, y + H, y + H + 0.14, -0.04, 0.6, '#d3cdbe', 0); }
-        else if (d < -0.9 && !open) { { const D = Math.min(6.5, 0.8 - d * 0.75); w.box(u0, u1, y - D, y + 0.14, -0.1, 0.3, k % 2 ? '#aba699' : '#b2ada0', 0); for (let r = 0.7; r < D - 0.4; r += 0.8) w.pane(u0 + 0.08, u1 - 0.08, y - r - 0.56, y - r, 0.315, (k + Math.round(r / 0.8)) % 3 ? '#b9b4a6' : '#a5a093'); w.box(u0, u1, y - 0.02, y + 0.18, -0.16, 0.42, '#d3cdbe', 0.03); } w.box(u0, u1, y + 0.9, y + 0.98, 0.02, 0.1, RAIL, 0.02); w.box(u0, u1, y + 0.5, y + 0.55, 0.03, 0.09, RAIL, 0); w.box(u0, u0 + 0.09, y, y + 0.95, 0.02, 0.11, RAIL, 0.02); }
+        if (d > 1.4 && !open) { const H = Math.min(2.6, d * 0.62); solidEdge(w.P(u0, 0.3), w.P(u1, 0.3), 0.6, y + H + 0.14); w.box(u0, u1, y - 0.4, y + H, 0.1, 0.5, k % 2 ? '#a9a498' : '#b2ad9f', 0); for (let r = 0; r < H - 0.3; r += 0.55) wi.pane(wi.len - u1 + 0.1, wi.len - u0 - 0.1, y + r + 0.08, y + r + 0.44, -0.085, (k + Math.round(r / 0.55)) % 3 ? '#b9b3a4' : '#a7a191'); w.box(u0, u1, y + H, y + H + 0.14, -0.04, 0.6, '#d3cdbe', 0); }
+        else if (d < -0.9 && !open) { solidEdge(w.P(u0, 0.13), w.P(u1, 0.13), 0.58, y + 0.98); { const D = Math.min(6.5, 0.8 - d * 0.75); w.box(u0, u1, y - D, y + 0.14, -0.1, 0.3, k % 2 ? '#aba699' : '#b2ada0', 0); for (let r = 0.7; r < D - 0.4; r += 0.8) w.pane(u0 + 0.08, u1 - 0.08, y - r - 0.56, y - r, 0.315, (k + Math.round(r / 0.8)) % 3 ? '#b9b4a6' : '#a5a093'); w.box(u0, u1, y - 0.02, y + 0.18, -0.16, 0.42, '#d3cdbe', 0.03); } w.box(u0, u1, y + 0.9, y + 0.98, 0.02, 0.1, RAIL, 0.02); w.box(u0, u1, y + 0.5, y + 0.55, 0.03, 0.09, RAIL, 0); w.box(u0, u0 + 0.09, y, y + 0.95, 0.02, 0.11, RAIL, 0.02); }
       } });
   }
   // 圓形廣場：抬高的圓臺、同心圓紅磚，背後一道同高的弧形矮牆
@@ -130,9 +131,9 @@ function paths() {
     for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], c = pts[i + 1], up = c.y > a.y, y = Math.max(a.y, c.y), l = Math.hypot(c.x - a.x, c.z - a.z); if (Math.abs(c.y - a.y) < 0.02) { ribbon(b, pts, -p.hw, p.hw, '#c9c3b7', 0.06, i, i + 1); continue; }
       const t = [-a.tz, a.tx]; b.box([(a.x + c.x) / 2, y - 0.1, (a.z + c.z) / 2], t, p.hw * 2 + 0.3, 0.44, l + 0.03, i % 2 ? '#c9c3b7' : '#c1baac', 0); b.box([(up ? a.x : c.x), y + 0.125, (up ? a.z : c.z)], t, p.hw * 2, 0.03, 0.07, '#8f8a80', 0); }
     // 傳播學院階梯靠山側：跟著往上斜的混凝土矮牆與花臺
-    if (p.id === '傳播學院階梯') for (let i = 9; i + 3 < pts.length; i += 3) { const a = pts[i], c = pts[i + 3], q = side(a, 2.75), w = side(c, 2.75), h = 0.95; b.beam([q[0], a.y + h / 2 - 0.4, q[1]], [w[0], c.y + h / 2 - 0.4, w[1]], 0.34, h + 1, i % 2 ? '#aca698' : '#b4aea0', 0); b.beam([q[0], a.y + h + 0.16, q[1]], [w[0], c.y + h + 0.16, w[1]], 0.5, 0.14, '#cfc9ba', 0.03); const e = side(a, 3.5); if (i % 2) b.cyl(e[0], e[1], a.y + 0.6, a.y + 1.95, 0.72, 0.36, i % 4 === 1 ? '#5d9450' : '#76a85a', 7, 0.04); }
+    if (p.id === '傳播學院階梯') for (let i = 9; i + 3 < pts.length; i += 3) { const a = pts[i], c = pts[i + 3], q = side(a, 2.75), w = side(c, 2.75), h = 0.95; solidEdge(q, w, 0.5, Math.max(a.y, c.y) + h + 0.23); b.beam([q[0], a.y + h / 2 - 0.4, q[1]], [w[0], c.y + h / 2 - 0.4, w[1]], 0.34, h + 1, i % 2 ? '#aca698' : '#b4aea0', 0); b.beam([q[0], a.y + h + 0.16, q[1]], [w[0], c.y + h + 0.16, w[1]], 0.5, 0.14, '#cfc9ba', 0.03); const e = side(a, 3.5); if (i % 2) b.cyl(e[0], e[1], a.y + 0.6, a.y + 1.95, 0.72, 0.36, i % 4 === 1 ? '#5d9450' : '#76a85a', 7, 0.04); }
     // 兩側石砌邊與扶手
-    for (const s of [-1, 1]) for (let i = 0; i + 4 < pts.length; i += 4) { const a = pts[i], c = pts[i + 4], q = side(a, s * (p.hw + 0.2)), w = side(c, s * (p.hw + 0.2)), y = Math.max(a.y, c.y), l = Math.hypot(w[0] - q[0], w[1] - q[1]) || 1, t = [(w[0] - q[0]) / l, (w[1] - q[1]) / l]; b.beam([q[0], a.y - 0.14, q[1]], [w[0], c.y - 0.14, w[1]], 0.36, 0.9, '#b7b0a2', 0.03); void y; void l; b.box([q[0], a.y + 0.75, q[1]], t, 0.07, 1.1, 0.07, '#d9d7d0', 0.02);
+    for (const s of [-1, 1]) for (let i = 0; i + 4 < pts.length; i += 4) { const a = pts[i], c = pts[i + 4], q = side(a, s * (p.hw + 0.2)), w = side(c, s * (p.hw + 0.2)), y = Math.max(a.y, c.y), l = Math.hypot(w[0] - q[0], w[1] - q[1]) || 1, t = [(w[0] - q[0]) / l, (w[1] - q[1]) / l]; if (railCrossesRoad(q, w, a.y, c.y, ROADS, onLine, Y)) continue; solidEdge(q, w, 0.36, y + 1.32); b.beam([q[0], a.y - 0.14, q[1]], [w[0], c.y - 0.14, w[1]], 0.36, 0.9, '#b7b0a2', 0.03); void y; void l; b.box([q[0], a.y + 0.75, q[1]], t, 0.07, 1.1, 0.07, '#d9d7d0', 0.02);
       b.beam([q[0], a.y + 1.28, q[1]], [w[0], c.y + 1.28, w[1]], 0.08, 0.08, '#d9d7d0', 0.02); b.beam([q[0], a.y + 0.85, q[1]], [w[0], c.y + 0.85, w[1]], 0.05, 0.05, '#d9d7d0', 0); }
   }
   b.build('步道與樓梯');
@@ -145,6 +146,7 @@ function roadWalls() {
     const p = pts[i], q = pts[i + 1], c = side(p, s * F), d = side(q, s * F), HH = k => { let a = 0, n = 0; for (let j = Math.max(0, k - 4); j <= Math.min(pts.length - 1, k + 4); j++) { a += Math.min(2.5, (heightAt(...side(pts[j], s * 11.5)) - pts[j].y) * 0.55); n++; } return a / n; }, H = HH(i), H1 = HH(i + 1);   // 牆高取前後平均，頂緣才會順著坡走
     if (H < 0.7 || PADS.some(o => o.walk && polyDistance(o.poly, -c[0], -c[1]) < 1.4) || [...ROADS.slice(2), ...PATHS].some(o => onLine(o, -c[0], -c[1])[0] < o.flat + 1.2) || (s < 0 && p.s < 62)) continue;
     const l = Math.hypot(d[0] - c[0], d[1] - c[1]) || 1, t = [(d[0] - c[0]) / l, (d[1] - c[1]) / l], m = [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2], y = (p.y + q.y) / 2;
+    solidEdge(c, d, 0.56, Math.max(p.y + H, q.y + H1) + 0.15);
     b.beam([c[0], p.y + H / 2 - 0.3, c[1]], [d[0], q.y + H / 2 - 0.3, d[1]], 0.42, H + 0.6, '#a39e90', 0);
     const f = -s * 0.24, nx = -t[1] * f * -1, nz = t[0] * f * -1; const n = [side(p, s * (F - 0.24)), side(q, s * (F - 0.24))]; void nx; void nz;
     for (let r = 0; r * 0.6 + 0.5 < H; r++) for (let k = 0; k < 2; k++) { const u = (k + 0.5 + (r % 2) * 0.25 - 0.12) / 2, cx = n[0][0] + (n[1][0] - n[0][0]) * u, cz = n[0][1] + (n[1][1] - n[0][1]) * u; b.box([cx, y + 0.3 + r * 0.6, cz], t, l / 2 - 0.14, 0.46, 0.1, (i + k + r) % 3 ? '#b8b2a2' : '#c5bfae', 0); }
@@ -158,6 +160,7 @@ function roadWalls() {
   for (const s of [-1, 1]) for (let i = 1; i + 1 < P1.length; i++) {
     const p = P1[i], q = P1[i + 1], c = side(p, s * 4.6), d = side(q, s * 4.6), o = side(p, s * 6.6), pad = PADS.find(k => k.walk && polyDistance(k.poly, -c[0], -c[1]) === 0); if (!pad || [...ROADS.slice(2), ...PATHS].some(k => onLine(k, -c[0], -c[1])[0] < k.hw + 0.7)) continue;
     const dy = heightAt(...o) - p.y; if (Math.abs(dy) < 0.6) continue; const t = [p.tx, p.tz], m0 = Math.min(p.y, p.y + dy) - 0.6, m1 = Math.max(p.y, p.y + dy), l = Math.hypot(d[0] - c[0], d[1] - c[1]);
+    solidEdge(c, d, 0.62, dy < 0 ? Math.max(p.y, q.y) + 1.04 : m1 + 0.17);
     b.box([(c[0] + d[0]) / 2, (m0 + m1) / 2, (c[1] + d[1]) / 2], t, l + 0.05, m1 - m0, 0.5, i % 2 ? '#b5afa1' : '#bcb6a8', 0); b.beam([c[0], m1 + 0.08 + (dy < 0 ? 0 : 0), c[1]], [d[0], m1 + 0.08 + (dy < 0 ? q.y - p.y : 0), d[1]], 0.62, 0.18, '#d6d0c1', 0.03);
     if (dy < 0) { for (const h of [0.55, 1.0]) b.beam([c[0], p.y + h, c[1]], [d[0], q.y + h, d[1]], 0.07, 0.07, RAIL, 0.02); if (i % 2) b.box([c[0], p.y + 0.55, c[1]], t, 0.08, 1, 0.08, RAIL, 0.02); }
   }
@@ -175,11 +178,12 @@ function bridge() {
   const b = new Batch(), pts = along(roadById('渡賢橋'), 1.8);
   for (const s of [-1, 1]) for (let i = 0; i + 1 < pts.length; i++) {
     const c = side(pts[i], s * 3.75), d = side(pts[i + 1], s * 3.75), l = Math.hypot(d[0] - c[0], d[1] - c[1]), t = [(d[0] - c[0]) / l, (d[1] - c[1]) / l], m = [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2], y = (pts[i].y + pts[i + 1].y) / 2;
+    solidEdge(c, d, 0.34, y + 1.12);
     b.box([m[0], y - 1.1, m[1]], t, l + 0.05, 2.2, 0.7, '#c9c6bd', 0.05); b.box([m[0], y + 0.18, m[1]], t, l + 0.05, 0.36, 0.34, '#eceae2', 0); b.box([m[0], y + 1.02, m[1]], t, l + 0.05, 0.2, 0.34, '#f4f2ea', 0.012); b.box([c[0], y + 0.55, c[1]], t, 0.42, 1.1, 0.36, '#f0eee6', 0);
   }
   // 過橋後靠溪側的白欄杆再延伸一段，接到木棧道
   const ext = along(roadById('環山一道'), 1.8).filter(p => p.s < 9.4);
-  for (let i = 0; i + 1 < ext.length; i++) { const c = side(ext[i], 3.95), d = side(ext[i + 1], 3.95), t = [ext[i].tx, ext[i].tz]; for (const [h, w, e] of [[0.15, 0.32, 0.34], [1.02, 0.2, 0.34]]) b.beam([c[0], ext[i].y + h, c[1]], [d[0], ext[i + 1].y + h, d[1]], e, w, '#f0eee6', 0); b.box([c[0], ext[i].y + 0.55, c[1]], t, 0.4, 1.1, 0.36, '#f4f2ea', 0); }
+  for (let i = 0; i + 1 < ext.length; i++) { const c = side(ext[i], 3.95), d = side(ext[i + 1], 3.95), t = [ext[i].tx, ext[i].tz]; solidEdge(c, d, 0.34, Math.max(ext[i].y, ext[i + 1].y) + 1.12); for (const [h, w, e] of [[0.15, 0.32, 0.34], [1.02, 0.2, 0.34]]) b.beam([c[0], ext[i].y + h, c[1]], [d[0], ext[i + 1].y + h, d[1]], e, w, '#f0eee6', 0); b.box([c[0], ext[i].y + 0.55, c[1]], t, 0.4, 1.1, 0.36, '#f4f2ea', 0); }
   b.build('渡賢橋');
 }
 

@@ -8,7 +8,7 @@ import { hemi, sun } from '../../environment/sky.js';
 import { defineBuilding } from '../../registry.js';
 import { DUXIAN } from '../../layout.js';
 import { BOUND, FOOT, GATE, PADS, PATHS, RIVERS, ROADS, SPAWN, STATUE, STOP, W } from './layout.js';
-import { clampWalk, getField, heightAt, onLine, polyDistance } from './terrain.js';
+import { clampWalk, validateWalk, getField, heightAt, onLine, polyDistance } from './terrain.js';
 import { Batch } from './batch.js';
 import { buildGround } from './ground.js';
 import { buildCorridor } from './corridor.js';
@@ -90,6 +90,7 @@ export default defineBuilding({
     returnTo: home,
     bounds: { x0: -BOUND.x1 + 3, x1: -BOUND.x0 - 3, z0: -BOUND.z1 + 3, z1: -BOUND.z0 - 3 },
     clamp: clampWalk,
+    validatePosition: validateWalk,
     camera: { x0: -BOUND.x1 - 60, x1: -BOUND.x0 + 60, z0: -BOUND.z1 - 60, z1: -BOUND.z0 + 60, ceil: 160, maxDist: 99, ground: 0.6 },
   },
 });

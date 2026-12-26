@@ -136,10 +136,19 @@ export function collisionBoxes(placed = PLACED, arcade = ARCADE, depth = DEPTH, 
         else for (const [dx, d] of [[-0.12, 1.4], [-0.32, 0.7]]) out.push([u.x + fw * dx - 0.5, u.x + fw * dx + 0.5, back - d - 0.3, back - d + 0.3]);
       }
       if (u.front === 'counter') out.push([u.x - u.w * 0.32, u.x + u.w * 0.32, F + arcade - 1.3, F + arcade - 0.2]);
+      // 貨架、長椅與花台使用模型相同足跡，不用整個騎樓填滿。
+      if (u.goods) for (const k of [-1, 1]) { const gx = u.x + k * u.w * 0.34; out.push([gx - 0.55, gx + 0.55, F + arcade - 0.91, F + arcade - 0.375]); }
+      if (u.bench) for (const k of [-1, 1]) { const bx = u.x + k * 1.1; out.push([bx - 0.75, bx + 0.75, F + 0.95, F + 1.48]); }
+      if (u.planter) out.push([u.x, u.x + 2, F + 3.35, F + 3.85]);
+      // 深騎樓的座椅在桌沿兩端；淺騎樓小凳在桌前。
+      if (u.front === 'open') { const fw = u.w - 0.9;
+        if (arcade > 3) for (const [dx, dz] of [[-0.12, -1.4], [-0.32, -0.7]]) for (const k of [-0.7, 0.7]) { const x = u.x + fw * dx + k, z = F + arcade + dz; out.push([x - 0.17, x + 0.17, z - 0.17, z + 0.17]); }
+        else for (const k of [-0.32, -0.04]) { const x = u.x + fw * k, z = F + arcade - 0.62; out.push([x - 0.15, x + 0.15, z - 0.15, z + 0.15]); }
+      }
     }
     else if (u.kind === 'stall') out.push([u.x0, u.x1, F + 0.6, F + depth]);
-    else if (u.kind === 'low') out.push([u.x0, u.x1, F + 0.4, F + depth]);
-    else if (u.kind === 'post') out.push([u.x0, u.x1, F + 1.6, F + depth]);
+    else if (u.kind === 'low') { out.push([u.x0, u.x1, F + 0.4, F + depth]); out.push([u.x - 1.05, u.x + 1.05, F - 0.35, F + 0.25]); }
+    else if (u.kind === 'post') { out.push([u.x0, u.x1, F + 1.6, F + depth]); out.push([u.x - 0.425, u.x + 5.1, F + 0.32, F + 0.38]); }
     else if (u.kind === 'alumni') out.push([u.x0, u.x1, F, F + 7]);
     else if (u.kind === 'gap') out.push([u.x0, u.x1, F + depth - 1, F + depth]);
     else if (u.kind === 'campus') out.push([u.x0, u.x1, F + 1.2, F + depth]);

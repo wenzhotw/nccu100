@@ -182,6 +182,53 @@ async function checkCachedMapAndPrompts() {
   console.log('介面檢查：小地圖快取、持有狀態、移動視野、地圖重開、互動提示與晚到字型事件');
 }
 
+async function checkRecovery(){
+  const original=await page.evaluate(()=>({x:__game.pos.x,z:__game.pos.z,room:__game.state.room}));
+  await page.click('#rescueOpen');
+  await page.locator('#recoveryDialog').waitFor({state:'visible'});
+  await page.keyboard.press('Escape');
+  await page.locator('#recoveryDialog').waitFor({state:'hidden'});
+  const cancelled=await page.evaluate(()=>({x:__game.pos.x,z:__game.pos.z,room:__game.state.room}));
+  if(Math.hypot(original.x-cancelled.x,original.z-cancelled.z)>.05||original.room!==cancelled.room) errors.push('取消脫困救援仍移動角色');
+  const baseline=await page.evaluate(()=>{
+    const g=__game,s=g.state;
+    // 使用已存在的狀態欄位，驗證救援不重置道具或旗標。
+    const before={haveMap:s.haveMap,haveBadge:s.haveBadge,found:s.found,flags:[...(s.flags||[])]};
+    s.haveMap=true;s.haveBadge=true;
+    g.teleport(-2,24);
+    return before;
+  });
+  try {
+    await page.click('#rescueOpen');
+    page.once('dialog',d=>d.accept());
+    await page.click('#rescueNearby');
+    await page.locator('#recoveryDialog').waitFor({state:'hidden'});
+    const got=await page.evaluate(()=>({x:__game.pos.x,z:__game.pos.z,room:__game.state.room,haveMap:__game.state.haveMap,haveBadge:__game.state.haveBadge,found:__game.state.found,flags:[...(__game.state.flags||[])],saved:JSON.parse(localStorage.getItem('nccu100-save'))}));
+    if(got.room!==null||Math.hypot(got.x+2,got.z-21)>.1) errors.push('區域入口救援未返回政大正門');
+    if(!got.haveMap||!got.haveBadge||got.found!==baseline.found||JSON.stringify(got.flags)!==JSON.stringify(baseline.flags)||!got.saved?.haveMap||!got.saved?.haveBadge) errors.push('脫困救援未保留遊戲進度');
+    await page.evaluate(()=>__game.teleport(-2,24));
+    await page.click('#rescueOpen');
+    page.once('dialog',d=>d.dismiss());
+    await page.click('#rescueGate');
+    if(!await page.locator('#recoveryDialog').isVisible()) errors.push('取消確認未保留救援選單');
+    await page.click('#rescueCancel');
+    const after=await page.evaluate(()=>__game.pos.z);
+    if(Math.abs(after-24)>.05) errors.push('拒絕返回正門仍移動角色');
+    await page.click('#rescueOpen');
+    page.once('dialog',d=>d.accept());
+    await page.click('#rescueGate');
+    await page.locator('#recoveryDialog').waitFor({state:'hidden'});
+    const gate=await page.evaluate(()=>({x:__game.pos.x,z:__game.pos.z,spot:JSON.parse(localStorage.getItem('nccu100-save'))?.spot}));
+    if(Math.hypot(gate.x+2,gate.z-21)>.1||!gate.spot||Math.hypot(gate.spot.x+2,gate.spot.z-21)>.1||gate.spot.room) errors.push('返回正門未在安全地點更新存檔');
+  }finally{
+    await page.evaluate(({baseline,original})=>{
+      __game.state.haveMap=baseline.haveMap;__game.state.haveBadge=baseline.haveBadge;
+      __game.teleport(original.x,original.z);
+      // 測試頁面獨立 context，不寫到玩家瀏覽器。
+    },{baseline,original});
+  }
+  console.log('救援檢查：取消、選擇、確認、站立點與道具/任務狀態');
+}
 async function checkAudioSettings() {
   const prefKey = 'nccu100-audio-v1';
   const preferences = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) || 'null'), prefKey);
@@ -312,6 +359,8 @@ try {
   await checkCachedMapAndPrompts();
   nextPhase('音訊設定');
   await checkAudioSettings();
+  nextPhase('脫困救援');
+  await checkRecovery();
   // 每個室內房間：走進去、確認換到房間、走出來
   const roomIds = await page.evaluate(() => Object.values(window.__game.rooms).filter(r => r.def).map(r => r.id));
   const scope = resolveRooms(roomIds, process.env.SMOKE_ROOMS);
@@ -326,6 +375,18 @@ try {
     await waitGameTime();
     const indoorMini = await miniMapImage();
     if (indoorMini === outdoorMini) errors.push(id + ' 進入室內後小地圖未更新');
+    if(id==='siwei-hall'){
+      // 該房間本已被巡檢，透過實際 HUD 操作離開室內，不多建立場景。
+      await page.click('#rescueOpen');
+      page.once('dialog',d=>d.accept());
+      await page.click('#rescueNearby');
+      await page.locator('#recoveryDialog').waitFor({state:'hidden'});
+      const result=await page.evaluate(()=>({room:__game.state.room,x:__game.pos.x,z:__game.pos.z}));
+      if(result.room!==null||Math.hypot(result.x,result.z+72.5)>6.1) errors.push('四維堂救援未返回建築入口附近');
+      // 回到室內維持原有正常 exitRoom() 斷言，確保救援沒有取代原測試。
+      await page.evaluate(id=>__game.enterRoom(id),id);
+      await page.waitForFunction(id=>__game.state.room===id&&!__game.state.busy,id,{timeout:60000});
+    }
     await page.evaluate(() => window.__game.exitRoom());
     // 子房間回所屬區域；明確驗證已核可契約，不從被測實作讀預期值。
     const returnRoom = ({'dah-hsian-2f':'dah-hsian','dah-hsian-hotpot':'dah-hsian',anjiu:'uphill-campus'})[id] ?? null;
@@ -367,13 +428,24 @@ try {
   mobile = await browser.newPage({ viewport:{width:390,height:844}, isMobile:true, hasTouch:true });
   mobile.on('pageerror', e => errors.push(String(e)));
   // 保留原手機載入及互動等待時限，先關桌機以減少 CPU 競爭。
+  await mobile.addInitScript(()=>{
+    // 舊存檔的地圖已不存在，仍要保留進度；不要要求重新開始。
+    localStorage.setItem('nccu100-save',JSON.stringify({v:1,haveMap:true,haveBadge:true,stories:[],flags:['missionaryMet'],spot:{x:0,z:0,yaw:0,room:'removed-room'}}));
+  });
   await mobile.goto(`http://localhost:${port}/?debug`,{waitUntil:'domcontentloaded',timeout:120000});
   await mobile.waitForFunction(()=>window.__game,null,{timeout:120000});
   await mobile.tap('#go');
   await mobile.waitForTimeout(1000);
+  const restoredProgress=await mobile.evaluate(()=>({x:__game.pos.x,z:__game.pos.z,room:__game.state.room,haveMap:__game.state.haveMap,haveBadge:__game.state.haveBadge,flag:__game.state.missionaryMet}));
+  if(restoredProgress.room!==null||Math.hypot(restoredProgress.x+2,restoredProgress.z-21)>.1||!restoredProgress.haveMap||!restoredProgress.haveBadge||!restoredProgress.flag) errors.push('無效地圖存檔未在保留進度的情況下回到正門');
   if (!await mobile.locator('#stick').isVisible()) errors.push('手機搖桿未顯示');
   // 手機右上角收合選單：平常看不到項目，點開才出現，點別處收起來
   if (await mobile.locator('#game-wardrobe-open').isVisible()) errors.push('手機選單沒有收合');
+  await mobile.tap('#hudMenu');
+  await mobile.tap('#rescueOpen');
+  await mobile.locator('#recoveryDialog').waitFor({state:'visible',timeout:20000});
+  await mobile.tap('#rescueCancel');
+  await mobile.locator('#recoveryDialog').waitFor({state:'hidden',timeout:20000});
   await mobile.tap('#hudMenu');
   await mobile.locator('#game-wardrobe-open').waitFor({state:'visible',timeout:20000}).catch(()=>errors.push('手機選單點不開'));
   await mobile.locator('#stage').dispatchEvent('pointerdown',{pointerId:3,pointerType:'touch',bubbles:true});

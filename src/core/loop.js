@@ -10,7 +10,7 @@ import { POST, qualityTick, resetQualityMeasurement } from '../render/post.js';
 import { createFrameTiming } from './frame-timing.js';
 import { performanceMonitor } from '../ui/performance.js';
 import { updateInteraction } from '../ui/interaction.js';
-import { resolve } from './collision.js';
+import { resolve, resolveLanding } from './collision.js';
 import { SUN, sky, skyU, sun } from '../world/environment/sky.js';
 import { waterU } from '../render/water.js';
 import { palms } from '../world/vegetation.js';
@@ -41,6 +41,7 @@ const clock=new THREE.Clock(), frameTiming=createFrameTiming();
 let nextMusicSample=0;
 const act=$('act'), actText=$('actText'), act2=$('act2'), act2Text=$('act2Text');
 function update(dt){
+  if(state.recoveryOpen) return;
   state.time+=dt; grassU.value=state.time; waterU.t.value=state.time;
   const mapOpen=!$('mapw').hidden; if(mapOpen){ keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false; }
   // A booth poster is a reading modal: no drift, falling, or held-stick movement.
@@ -56,8 +57,10 @@ function update(dt){
   const fx=-Math.sin(state.yaw), fz=-Math.cos(state.yaw), rx=Math.cos(state.yaw), rz=-Math.sin(state.yaw);
   const tvx=(fx*iy+rx*ix)*spd, tvz=(fz*iy+rz*ix)*spd;
   const k=1-Math.exp(-dt*12); vel.x+=(tvx-vel.x)*k; vel.z+=(tvz-vel.z)*k;
+  const previous={x:pos.x,y:pos.y,z:pos.z};
   pos.x+=vel.x*dt; pos.z+=vel.z*dt;
-  if(!(state.isEagle&&!state.grounded)) resolve(pos);   // 雄鷹飛在空中時不擋建築，可以飛過去
+  const flying=state.isEagle&&!state.grounded;
+  if(!flying) resolve(pos,undefined,previous);   // 雄鷹飛在空中時不擋建築，可以飛過去
   if(state.isEagle){
     // 雄鷹飛行：按住空白鍵／跳躍鍵持續上升，放開緩緩下降
     const asc=state.started&&dlg.hidden&&!state.busy&&(keys.Space||state.flyHeld);
@@ -67,9 +70,15 @@ function update(dt){
     state.vy-=18*dt;
   }
   pos.y+=state.vy*dt; pos.y=Math.min(pos.y,90);
-  const gh=groundH(pos.x,pos.z);
+  let gh=groundH(pos.x,pos.z);
   if(pos.y<=gh){ if(!state.grounded&&state.vy<-4) AU.sfx('land'); pos.y=gh; state.vy=0; state.grounded=true; }
   else if(state.isEagle) state.grounded=false;
+  // 先讓屋頂／踏面承住角色，再查本幀下落後新生效的牆與欄杆。
+  if(!flying||state.grounded){
+    const x=pos.x,z=pos.z;
+    resolveLanding(pos,previous,previous.y,!!flying);
+    if(pos.x!==x||pos.z!==z){ gh=groundH(pos.x,pos.z); if(pos.y<=gh){pos.y=gh;state.vy=0;state.grounded=true;}else if(state.isEagle) state.grounded=false; }
+  }
   player.position.copy(pos);
   const sp=Math.hypot(vel.x,vel.z);
   if(sp>0.3) player.rotation.y=lerpA(player.rotation.y,Math.atan2(vel.x,vel.z),1-Math.exp(-dt*14));

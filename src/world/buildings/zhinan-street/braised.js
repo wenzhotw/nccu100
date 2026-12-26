@@ -17,17 +17,18 @@ export function buildBraised(lane, seven) {
   for (const [d, r] of [[0.35, 0.3], [1.05, 0.26]]) { b.cyl(x + 1.05, c + d, 1.02, 1.4, r, r, '#aeb4ba', 12, 0.02); b.cyl(x + 1.05, c + d, 1.38, 1.42, r * 0.86, r * 0.86, '#7a4226', 12, 0); }
   // 綠色斜雨棚與垂邊
   b.quad([x + 0.1, 3.05, z1 + 0.2], [x + 2.05, 2.45, z1 + 0.2], [x + 2.05, 2.45, z0 - 0.3], [x + 0.1, 3.05, z0 - 0.3], '#3f9a55'); b.quad([x + 0.1, 3.03, z0 - 0.3], [x + 2.05, 2.43, z0 - 0.3], [x + 2.05, 2.43, z1 + 0.2], [x + 0.1, 3.03, z1 + 0.2], '#2f7a42');
-  b.box([x + 2.05, 2.3, c], T, L + 0.5, 0.32, 0.05, '#46a85e', 0.015); for (const z of [z0 - 0.2, z1 + 0.1]) b.box([x + 1.95, 1.2, z], T, 0.07, 2.4, 0.07, '#8d939a', 0.01);
+  b.box([x + 2.05, 2.3, c], T, L + 0.5, 0.32, 0.05, '#46a85e', 0.015); for (const z of [z0 - 0.2, z1 + 0.1]) { b.box([x + 1.95, 1.2, z], T, 0.07, 2.4, 0.07, '#8d939a', 0.01); boxC(x + 1.915, x + 1.985, z - 0.035, z + 0.035); }
   // 紅燈籠、紅色小凳
   for (const d of [-1.7, 1.5]) { b.cyl(x + 1.8, c + d, 1.72, 2.1, 0.17, 0.17, '#d0463c', 10, 0.015); b.cyl(x + 1.8, c + d, 2.1, 2.16, 0.1, 0.1, '#e8c547', 8, 0); }
-  for (const d of [-0.9, 0.1, 1.1]) { b.box([x + 1.72, 0.42, c + d], T, 0.34, 0.06, 0.34, '#c8403a', 0.012); for (const [u, v] of [[-0.12, -0.12], [0.12, 0.12], [-0.12, 0.12], [0.12, -0.12]]) b.box([x + 1.72 + u, 0.2, c + d + v], T, 0.04, 0.4, 0.04, '#a5332e', 0); }
+  for (const d of [-0.9, 0.1, 1.1]) { b.box([x + 1.72, 0.42, c + d], T, 0.34, 0.06, 0.34, '#c8403a', 0.012); boxC(x + 1.55, x + 1.89, c + d - 0.17, c + d + 0.17); for (const [u, v] of [[-0.12, -0.12], [0.12, 0.12], [-0.12, 0.12], [0.12, -0.12]]) b.box([x + 1.72 + u, 0.2, c + d + v], T, 0.04, 0.4, 0.04, '#a5332e', 0); }
   // 巷口的水泥墩和紅底告示牌
   { const sx = lane.x0 + 2.75, sz = FRONT + 0.2; b.box([sx, 0.45, sz], [1, 0], 0.8, 0.9, 0.7, '#a7a297', 0.03); b.box([sx, 1.75, sz + 0.05], [1, 0], 0.9, 1.7, 0.06, '#c9382f', 0.02); boxC(sx - 0.4, sx + 0.4, sz - 0.35, sz + 0.35);
     const m = canvasTex(180, 340, (g, w, h) => { g.fillStyle = '#c9382f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#fff'; g.font = '900 38px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; ['學生宿舍', '出入通道', '嚴禁設攤'].forEach((t, i) => g.fillText(t, w / 2, 80 + i * 74)); g.font = '700 22px sans-serif'; g.fillText('No street vendors', w / 2, 300, 150); });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.64), basic({ map: m })); p.position.set(sx, 1.75, sz + 0.01); p.rotation.y = Math.PI; scene.add(p); }
   // 透明冷藏櫃、全家側牆邊的藍色物流籃
   b.box([x + 0.55, 0.95, z0 - 0.1], T, 0.6, 1.5, 0.7, '#c3cbd0', 0.03); b.box([x + 0.55, 1.05, z0 - 0.42], [1, 0], 0.56, 1.1, 0.03, '#8fb0ba', 0);
-  for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) b.box([lane.x1 - 0.5, 0.14 + k * 0.26, FRONT + 1 + i * 0.75], T, 0.66, 0.24, 0.6, ['#2f7fc4', '#2f7fc4', '#3f9a55'][i], 0.012);
+  boxC(x + 0.2, x + 0.9, z0 - 0.4, z0 + 0.2);
+  for (let i = 0; i < 3; i++) { const zz = FRONT + 1 + i * 0.75; for (let k = 0; k < 4; k++) b.box([lane.x1 - 0.5, 0.14 + k * 0.26, zz], T, 0.66, 0.24, 0.6, ['#2f7fc4', '#2f7fc4', '#3f9a55'][i], 0.012); boxC(lane.x1 - 0.8, lane.x1 - 0.2, zz - 0.33, zz + 0.33); }
   // 7-ELEVEN 招牌兩側的橘綠紅條紋與綠色帶
   for (const k of [-1, 1]) for (const [y, c2] of [[4.1, '#ee7a33'], [3.88, '#1f7f52'], [3.66, '#cf3b34']]) b.box([seven.x + k * (seven.w / 2 - 0.62), y, FRONT - 0.36], [1, 0], 0.9, 0.16, 0.03, c2, 0);
   b.box([seven.x, 4.08, FRONT - 0.36], [1, 0], seven.w - 0.24, 0.09, 0.03, '#1f7f52', 0);

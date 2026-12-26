@@ -8,12 +8,13 @@
  * 下面多一個「重新開始」可以清掉存檔。
  *
  * 只在同一台裝置、同一個瀏覽器有效；無痕模式或清除網站資料後存檔會消失。
- * 改了存檔格式時把 VERSION 加一，舊格式的存檔會被忽略，不會讓遊戲壞掉。
+ * 不認識的舊格式保留原檔，本次停用自動存檔，除非玩家明確選擇重新開始。
  */
 import { state } from '../core/state.js';
 import { $ } from '../core/dom.js';
-import { pos, groundH, placeInRoom, sheltered } from '../core/gameplay.js';
+import { pos, groundH, placeInRoom, sheltered, canStand, restoreOutdoorSpot } from '../core/gameplay.js';
 import { crystals } from './stories.js';
+import { toast } from '../ui/dialog.js';
 import { setFlag } from '../content/index.js';
 import { bubble } from '../actors/pangolin.js';
 import { becomeEagle } from '../actors/player.js';
@@ -24,10 +25,15 @@ import { moveWenzToRoof, wenzCaught, restoreWenzCaught } from './eagle/index.js'
 const KEY = 'nccu100-save';
 const VERSION = 1;
 
-// localStorage 在部分瀏覽器（無痕、關閉網站資料）會丟錯誤，全部包起來，存不了就當作沒有存檔
+// 無法讀取的格式或暫時不可用的 localStorage 不應被新遊戲覆寫。
 function readRaw() {
-  try { const d = JSON.parse(localStorage.getItem(KEY)); return d && d.v === VERSION ? sanitize(d) : null; }
-  catch { return null; }
+  try {
+    const raw=localStorage.getItem(KEY);
+    if(raw===null) return {saved:null,unreadable:false};
+    const d=JSON.parse(raw);
+    if(!d||d.v!==VERSION) return {saved:null,unreadable:true};
+    return {saved:sanitize(d),unreadable:false};
+  }catch{ return {saved:null,unreadable:true}; }
 }
 /** 存檔是玩家瀏覽器裡的資料，可能被改壞或手動修改：只留格式正確的欄位，避免讀檔時座標變 NaN、旗標塞進奇怪的值 */
 const MAX_LIST = 2000;
@@ -37,7 +43,7 @@ const finite = n => typeof n === 'number' && Number.isFinite(n);
 function sanitize(d) {
   const list = a => (Array.isArray(a) ? a : []).filter(isName).slice(0, MAX_LIST);
   const s = d.spot;
-  const spot = s && finite(s.x) && finite(s.z) && Math.abs(s.x) < 1000 && Math.abs(s.z) < 1000
+  const spot = s && finite(s.x) && finite(s.z) && Math.abs(s.x) < 1000 && Math.abs(s.z) < 1000 && (s.room==null || isName(s.room))
     ? { x: s.x, z: s.z, yaw: finite(s.yaw) ? s.yaw : 0, ...(isName(s.room) ? { room: s.room } : {}) } : null;   // 舊存檔沒有 room，就是山下
   return { ...d, flags: list(d.flags), stories: list(d.stories), spot };
 }
@@ -46,14 +52,15 @@ function clearSave() { try { localStorage.removeItem(KEY); } catch { /* 同上 *
 
 /* ---------- 存 ---------- */
 // 只記錄「站在戶外地面上、沒在忙」的位置，避免讀檔時出現在水裡、半空中或車上
-let lastSpot = null;
+let lastSpot = null, saveBlocked = false;
 function rememberSpot() {
-  if (sheltered() || state.busy || !state.grounded || state.swimming || state.driving || state.racing) return;
+  if (sheltered() || state.recoveryOpen || state.busy || !state.grounded || state.swimming || state.driving || state.racing) return;
   if (Math.abs(pos.y - groundH(pos.x, pos.z)) > 0.3) return;
-  lastSpot = { x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), yaw: +(state.yaw || 0).toFixed(3), ...(state.room ? { room: state.room } : {}) };
+  const candidate = { x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), yaw: +(state.yaw || 0).toFixed(3), ...(state.room ? { room: state.room } : {}) };
+  if (canStand(candidate)) lastSpot = candidate;
 }
 function saveGame() {
-  if (!state.started) return;
+  if (!state.started || saveBlocked) return;
   rememberSpot();
   writeRaw({
     v: VERSION,
@@ -83,20 +90,23 @@ function loadGame(d) {
   $('fragn').textContent = state.found;
   if (state.found === crystals.length) bubble.visible = true;   // 跟收集完最後一個故事時一樣，穿山甲頭上冒泡泡
   if (d.isEagle) { becomeEagle(); moveWenzToRoof(); if (d.wenzCaught) restoreWenzCaught(); }
-  if (d.spot && d.spot.room) lastSpot = d.spot;   // 在山上：開場畫面拍的是山下，按下開始才換過去
-  else if (d.spot) {
-    pos.set(d.spot.x, 0, d.spot.z); pos.y = groundH(d.spot.x, d.spot.z); state.yaw = d.spot.yaw;
-    lastSpot = d.spot;
-  }
+  // 所有系統（包含動態車輛碰撞）載入後，按開始才驗證位置。
+  // 進度已還原，先不把舊座標寫到玩家位置。
 }
 
-const saved = readRaw();
-if (saved) {
-  try { loadGame(saved); }
-  catch (e) { console.warn('[存檔] 讀取失敗，從頭開始', e); clearSave(); location.reload(); }
+const {saved,unreadable}=readRaw();
+if(unreadable) saveBlocked=true;
+if (saved||unreadable) {
+  try { if(saved)loadGame(saved); }
+  catch(e) {
+    // 非座標錯誤亦不能刪除原始紀錄；本次暫停自動儲存，避免覆寫尚未成功還原的進度。
+    saveBlocked=true;
+    console.warn('[存檔] 未能完整還原，已保留原始存檔',e);
+  }
   // 開始畫面：繼續冒險＋重新開始
   const go = $('go');
-  go.firstChild.textContent = '繼續冒險';
+  if(saved)go.firstChild.textContent='繼續冒險';
+  if(unreadable)go.firstChild.textContent='暫時遊玩（不存檔）';
   const again = document.createElement('button');
   again.type = 'button'; again.id = 'newGame'; again.textContent = '重新開始（清除存檔）';
   again.addEventListener('click', () => {
@@ -105,7 +115,33 @@ if (saved) {
   });
   go.after(again);
   // input.js 的開始處理先跑（state.started 已經是 true），這裡再換到山上
-  if (saved.spot && saved.spot.room) go.addEventListener('click', () => placeInRoom(saved.spot.room, saved.spot), { once: true });
+  go.addEventListener('click', () => {
+    if(saveBlocked){
+      toast(unreadable?'存檔格式無法辨識，本次暫停自動存檔，原存檔仍保留。':'讀取未完成，本次暫停自動存檔，原存檔仍保留。');
+      return;
+    }
+    if(saved.spot?.room){
+      let restored=false;
+      try { restored=placeInRoom(saved.spot.room,saved.spot); }
+      catch(e){ saveBlocked=true; console.warn('[存檔] 地圖還原失敗，保留原始紀錄',e); }
+      if(restored) lastSpot=saved.spot;
+      else{
+        if(saveBlocked){toast('地圖還原未完成，本次暫停自動存檔，原存檔仍保留。');return;}
+        if(restoreOutdoorSpot(null)){
+          rememberSpot(); toast('舊位置已失效，返回政大正門，保留原本的進度。');
+        }else{saveBlocked=true;toast('找不到安全入口，原先的存檔仍保留。');}
+      }
+    }else{
+      const spot=saved.spot;
+      const good=spot&&canStand(spot,null);
+      if(restoreOutdoorSpot(good?spot:null)){
+        rememberSpot();
+        if(spot&&!good) toast('舊位置已失效，返回政大正門，保留原本的進度。');
+      }else{
+        saveBlocked=true; toast('找不到安全入口，原先的存檔仍保留。');
+      }
+    }
+  }, {once:true});
 }
 
 setInterval(saveGame, 3000);
