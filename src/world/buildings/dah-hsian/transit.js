@@ -6,15 +6,15 @@ export function mountDahTransit({spots,state,enterRoom,resetInput,stopMotion,cre
  const spot=spots.find(s=>s.id==='uphill-campus-enter');if(!spot)throw Error('Missing existing campus bus stop');
  const original={fn:spot.fn,label:spot.label};let owns=false,disposed=false;
  const cancel=()=>{if(owns){owns=false;resetInput();state.busy=false;}};
- const menu=createMenu({choose:id=>{if(disposed||!owns||!['dah-hsian','uphill-campus'].includes(id))return;owns=false;resetInput();state.busy=false;if(id==='uphill-campus')original.fn();else enterRoom(id);},cancel});
- const open=()=>{if(disposed||state.busy||state.room)return;resetInput();stopMotion();owns=true;state.busy=true;menu.open();};spot.fn=open;spot.label='搭乘校園公車';
+ const menu=createMenu({choose:id=>{if(disposed||!owns||!['dah-hsian','uphill-campus','uphill-teaching'].includes(id))return;owns=false;resetInput();state.busy=false;if(id==='uphill-campus')original.fn();else enterRoom(id,'bus');},cancel});
+ const open=()=>{if(disposed||state.busy||state.room)return;resetInput();stopMotion();owns=true;state.busy=true;menu.open();};spot.fn=open;spot.label='搭公車（山上校區／達賢）';
  const gate={id:'dah-gate-bus',room:null,x:DAH_GATE_BUS_STOP.x,z:DAH_GATE_BUS_STOP.z,r:2.3,label:'搭公車前往達賢',ok:()=>!disposed&&!state.busy&&!state.room&&!state.driving&&!state.holdPang&&!state.holdNaiwa,fn:()=>{if(!gate.ok())return;resetInput();stopMotion();enterRoom('dah-hsian');}};spots.push(gate);
  const guard=e=>{if(e.code==='Enter'&&!state.busy&&(state.near===spot||state.near===gate))e.preventDefault();};inputTarget?.addEventListener('keydown',guard,{capture:true});
  return{dispose(){if(disposed)return;disposed=true;inputTarget?.removeEventListener('keydown',guard,{capture:true});cancel();menu.remove();const i=spots.indexOf(gate);if(i>=0)spots.splice(i,1);if(spot.fn===open){spot.fn=original.fn;spot.label=original.label;}}};
 }
 function createNativeTransitMenu({choose,cancel}){
  const dialog=document.createElement('dialog');dialog.className='dah-transit-menu';dialog.setAttribute('aria-labelledby','dah-transit-title');const title=document.createElement('h2');title.id='dah-transit-title';title.textContent='校園公車';dialog.append(title);
- for(const [id,label]of[['uphill-campus','前往山上校區'],['dah-hsian','前往達賢圖書館']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>{dialog.close();choose(id);});dialog.append(b);}
+ for(const [id,label]of[['uphill-teaching','前往山上校區教學區（百年樓）'],['uphill-campus','前往山上校區宿舍區'],['dah-hsian','前往達賢圖書館']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>{dialog.close();choose(id);});dialog.append(b);}
  const back=document.createElement('button');back.type='button';back.textContent='取消';back.addEventListener('click',()=>{dialog.close();cancel();});dialog.append(back);dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();cancel();});dialog.addEventListener('keydown',e=>{e.stopPropagation();if(e.repeat&&['Enter',' '].includes(e.key))e.preventDefault();});document.body.append(dialog);
  return{open(){dialog.showModal();dialog.querySelector('button').focus();},remove(){dialog.remove();}};
 }

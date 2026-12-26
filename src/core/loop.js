@@ -26,7 +26,7 @@ import { pang, updatePangolin } from '../actors/pangolin.js';
 import { crystals } from '../systems/stories.js';
 import { banner, dlg } from '../ui/dialog.js';
 import { keys } from './input.js';
-import { camT, groundH, indoor, lerpA, pos, spots, vel, zoneOf } from './gameplay.js';
+import { camT, groundH, indoor, lerpA, pos, sheltered, spots, vel, zoneOf } from './gameplay.js';
 import { NPCS, npcUpdate } from '../actors/npc.js';
 import { carSpot, exitCar, sirenB, sirenR, updateDrive } from '../systems/police-drive.js';
 import { buildOccluders, camDir, camRay } from '../systems/camera-occlusion.js';
@@ -106,6 +106,8 @@ function update(dt){
   if(state.driving){ if(dlg.hidden&&!state.busy) state.near={label:'下車',fn:exitCar}; }
   else if(state.started&&dlg.hidden&&!state.busy) spots.forEach(s=>{ if((s.room||null)!==(state.room||null)||!s.ok()) return;   // 互動點只在它所在的場景有效（s.room，戶外是 null）
      const d=Math.hypot(pos.x-s.x,pos.z-s.z); if(d<s.r&&d<best){ best=d; state.near=s; } });
+  // 走到就切換的入口（例如過渡賢橋上山）：不用按鍵
+  if(state.near&&state.near.auto){ const s=state.near; state.near=null; s.fn(); }
   updateInteraction(act,actText,state.near);
   updateInteraction(act2,act2Text,state.near&&state.near.alt);
   updatePuffs(dt); drawMini(dt);
@@ -132,12 +134,13 @@ function update(dt){
   camera.position.copy(camT).addScaledVector(camDir,state.camD);
   // 室內：鏡頭不能出房間、不能高過天花板（範圍由房間設定的 camera 決定）
   if(RC){ camera.position.x=Math.max(RC.x0,Math.min(RC.x1,camera.position.x)); camera.position.z=Math.max(RC.z0,Math.min(RC.z1,camera.position.z)); if(RC.ceil) camera.position.y=Math.min(RC.ceil,camera.position.y); }
+  if(RC&&RC.ground) camera.position.y=Math.max(camera.position.y,groundH(camera.position.x,camera.position.z)+RC.ground);   // 山坡上：鏡頭不能鑽進地裡
   frameRoomCamera(camera,camT,state.pitch,RC);
   // 除錯用的自由視角（__game.view），平常不會用到
   if(state.viewCam){ const v=state.viewCam; camera.position.set(v[0],v[1],v[2]); camera.lookAt(v[3],v[4],v[5]); }
   updateFoliage(dt,camera,camT);   // 擋住視線的樹冠變透明
   sky.position.copy(camera.position);
-  sun.position.set(pos.x+SUN.x*70,SUN.y*70,pos.z+SUN.z*70); sun.target.position.set(pos.x,0,pos.z);
+  { const by=indoor()?Math.round(pos.y/2)*2:0; sun.position.set(pos.x+SUN.x*70,by+SUN.y*70,pos.z+SUN.z*70); sun.target.position.set(pos.x,by,pos.z); }   // 山坡上影子的範圍跟著高度走
   placePrompt();
 }
 // 畫目前所在的場景：戶外是校園，室內是那個房間自己的場景（core/rooms.js）
@@ -167,7 +170,7 @@ function loop(){
   shadowTurn(s);
   performanceMonitor.beginRender(renderer);
   late.actorPartsRefresh?.(); // 動作完成後同步已裝配原生部件，沒有設定時是空集合
-  try { if(POST) POST.render(s,camera,state.time,indoor()); else renderer.render(s,camera); }
+  try { if(POST) POST.render(s,camera,state.time,sheltered()); else renderer.render(s,camera); }
   finally { performanceMonitor.endFrame(); }
   requestAnimationFrame(loop);
 }

@@ -69,11 +69,13 @@ function drawMini(dt){
   const W=minic.width, kx=miniBase.width/(MX1-MX0), kz=miniBase.height/(MZ0-MZ1);
   mg.clearRect(0,0,W,W); mg.save(); mg.beginPath(); mg.arc(W/2,W/2,W/2,0,7); mg.clip();
   mg.fillStyle='#f3e6c6'; mg.fillRect(0,0,W,W);
-  if(indoor()){ mg.fillStyle='#4a3520'; mg.font='900 34px "Noto Sans TC",sans-serif'; mg.textAlign='center'; mg.fillText((ROOMS.current&&ROOMS.current.def&&ROOMS.current.def.name)||'室內',W/2,W/2-4); mg.font='700 22px "Noto Sans TC",sans-serif'; mg.fillText((ROOMS.current&&ROOMS.current.def&&ROOMS.current.def.miniSub)||'室內',W/2,W/2+30); mg.restore(); return; }
-  drawCachedMap(miniBase);
+  const area=ROOMS.current&&ROOMS.current.def&&ROOMS.current.def.miniMap;   // 有自己小地圖的戶外地圖：{ canvas, x1, z1, k }，方向跟山下一樣
+  if(indoor()&&!area){ mg.fillStyle='#4a3520'; mg.font='900 34px "Noto Sans TC",sans-serif'; mg.textAlign='center'; mg.fillText((ROOMS.current&&ROOMS.current.def&&ROOMS.current.def.name)||'室內',W/2,W/2-4); mg.font='700 22px "Noto Sans TC",sans-serif'; mg.fillText((ROOMS.current&&ROOMS.current.def&&ROOMS.current.def.miniSub)||'室內',W/2,W/2+30); mg.restore(); return; }
+  if(!area) drawCachedMap(miniBase);
   // 地圖是西在左（x 越大越左邊），所以裁切位置用 MX1 - x；箭頭和視角扇形的轉向也要反過來
-  const R=36, cx=(MX1-pos.x)*kx, cy=(MZ0-pos.z)*kz;
-  mg.drawImage(miniBase,cx-R*kx,cy-R*kz,2*R*kx,2*R*kz,0,0,W,W);
+  const R=36;
+  if(area){ const m=area(), k=m.k; mg.drawImage(m.canvas,(m.x1-pos.x-R)*k,(m.z1-pos.z-R)*k,2*R*k,2*R*k,0,0,W,W); }
+  else { const cx=(MX1-pos.x)*kx, cy=(MZ0-pos.z)*kz; mg.drawImage(miniBase,cx-R*kx,cy-R*kz,2*R*kx,2*R*kz,0,0,W,W); }
   mg.translate(W/2,W/2);
   mg.save(); mg.rotate(-(state.yaw+Math.PI)); const cg=mg.createRadialGradient(0,0,0,0,0,W*0.42); cg.addColorStop(0,'rgba(89,168,255,.45)'); cg.addColorStop(1,'rgba(89,168,255,0)');
   mg.fillStyle=cg; mg.beginPath(); mg.moveTo(0,0); mg.arc(0,0,W*0.42,-Math.PI/2-0.6,-Math.PI/2+0.6); mg.closePath(); mg.fill(); mg.restore();

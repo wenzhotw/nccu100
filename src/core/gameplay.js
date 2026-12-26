@@ -8,7 +8,7 @@ import { $ } from './dom.js';
 import { AU } from '../systems/audio.js';
 import { heightAt, zoneAt } from '../world/registry.js';
 import { player, shadowBlob } from '../actors/player.js';
-import { rooms, switchTo, carry } from './rooms.js';
+import { rooms, switchTo, carry, outdoorRoom } from './rooms.js';
 import { entranceRoom, exitDestination } from './room-navigation.js';
 import { bubble } from '../actors/pangolin.js';
 import { crystals } from '../systems/stories.js';
@@ -21,6 +21,8 @@ state.vy=0; state.grounded=true; state.walkPh=0; state.near=null; state.zone='';
 /** 目前所在的室內房間 id；戶外是 null（見 core/rooms.js） */
 state.room=null;
 const indoor=()=>!!state.room;
+/** 頭上有沒有屋頂：山上校區是「另一張戶外地圖」，不算有屋頂（下雨、記位置看這個） */
+const sheltered=()=>!!state.room&&!outdoorRoom(state.room);
 const roomDef=id=>(rooms[id]&&rooms[id].def)||null;
 /**
  * 地面高度。戶外由各建築與地形登記在 world/registry.js 的 heightAt 決定；
@@ -29,7 +31,7 @@ const roomDef=id=>(rooms[id]&&rooms[id].def)||null;
 const groundH=(x,z,room=state.room)=>{ if(!room) return heightAt(x,z); const d=roomDef(room), h=d&&d.heightAt?d.heightAt(x,z):null; return h??0; };
 carry(player); carry(shadowBlob);
 /** 走進房間：換場景、把主角放到房間的出生點 */
-function enterRoom(id){ const d=roomDef(id); transition(()=>{
+function enterRoom(id,via){ const d=roomDef(id); d.arrive?.(via); transition(()=>{
   roomDef(state.room)?.onExit?.(); switchTo(id); state.room=id; late.onSceneChange&&late.onSceneChange();
   const s=d.spawn; pos.set(s.x,s.y??0,s.z); pos.y=s.y??groundH(s.x,s.z); state.yaw=s.yaw??0; state.pitch=s.pitch??0.22; player.rotation.y=s.face??Math.PI;
   d.onEnter&&d.onEnter(); },d.ride&&d.ride.up); }
@@ -37,6 +39,11 @@ function enterRoom(id){ const d=roomDef(id); transition(()=>{
 function exitRoom(){ const d=roomDef(state.room); transition(()=>{
   const target=exitDestination(d); d?.onExit?.(); switchTo(target.room); state.room=target.room; late.onSceneChange&&late.onSceneChange();
   const s=target.spawn; pos.set(s.x,s.y??0,s.z); pos.y=s.y??groundH(s.x,s.z); state.yaw=s.yaw??0; state.pitch=s.pitch??0.3; player.rotation.y=s.face??0; roomDef(target.room)?.onEnter?.(); },d&&d.ride&&d.ride.down); }
+/** 讀檔：直接站回另一張戶外地圖上次的位置，不播轉場。地圖不存在或不是戶外地圖就不動 */
+function placeInRoom(id,s){ if(!outdoorRoom(id)) return false;
+  switchTo(id); state.room=id; late.onSceneChange&&late.onSceneChange();
+  pos.set(s.x,0,s.z); pos.y=groundH(s.x,s.z); vel.set(0,0,0); state.yaw=s.yaw; camT.set(pos.x,pos.y+0.9,pos.z); state.camD=state.dist;
+  roomDef(id).onEnter?.(); return true; }
 function jump(){ if(state.grounded&&dlg.hidden&&!state.busy&&!state.driving&&!state.swimming){ AU.sfx('jump'); state.vy=6.6; state.grounded=false; } }
 /**
  * 換場景的圓形轉場。ride 是搭車時的說明文字（例如搭公車上山）：
@@ -54,8 +61,8 @@ const spots=[
 ];
 // 每個登記的房間：戶外一個入口、房間裡一個出口（id 是「房間-enter」「房間-exit」）
 Object.values(rooms).forEach(r=>{ const d=r.def; if(!d) return;
-  if(d.entrance) spots.push({id:d.id+'-enter',x:d.entrance.x,z:d.entrance.z,r:d.entrance.r||2.8,label:d.entrance.label||('進入'+d.name),room:entranceRoom(d),ok:()=>!state.driving&&!state.holdPang,fn:()=>enterRoom(d.id)});
-  if(d.exit) spots.push({id:d.id+'-exit',x:d.exit.x,z:d.exit.z,r:d.exit.r||2.6,label:d.exit.label||('離開'+d.name),room:d.id,ok:()=>true,fn:exitRoom});
+  if(d.entrance) spots.push({id:d.id+'-enter',x:d.entrance.x,z:d.entrance.z,r:d.entrance.r||2.8,label:d.entrance.label||('進入'+d.name),room:entranceRoom(d),auto:!!d.entrance.auto,ok:()=>!state.driving&&!state.holdPang,fn:()=>enterRoom(d.id)});
+  if(d.exit) spots.push({id:d.id+'-exit',x:d.exit.x,z:d.exit.z,r:d.exit.r||2.6,label:d.exit.label||('離開'+d.name),room:d.id,auto:!!d.exit.auto,ok:()=>true,fn:exitRoom});
 });
 crystals.forEach(c=>spots.push({x:c.g.position.x,z:c.g.position.z,room:c.room||null,r:2.1,label:'拾取',ok:()=>!c.got,fn:()=>{
   c.got=true; state.found++; $('fragn').textContent=state.found; AU.sfx('gem');
@@ -83,4 +90,4 @@ late.interactAlt = interactAlt;
 late.lerpA = lerpA;
 late.camT = camT;
 
-export { camT, enterRoom, exitRoom, spotById, groundH, indoor, lerpA, pos, spots, transition, vel, zoneOf };
+export { camT, enterRoom, exitRoom, spotById, groundH, indoor, lerpA, placeInRoom, pos, sheltered, spots, transition, vel, zoneOf };

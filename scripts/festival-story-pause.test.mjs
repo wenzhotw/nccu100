@@ -124,7 +124,7 @@ test('Actual paused weather frame keeps rendering but does not damage, expire ra
   const state = { started: true, flags: new Set(['bz26_active']) };
   let renders = 0, lionUpdates = 0, jobs = 0;
   const ctx = { state, festivalStoriesPaused, performance: { now: () => 1000 }, storyClock: { now: () => 0, flush: () => jobs++ }, last: 900, storyLast: 0,
-    requestAnimationFrame() {}, holding: false, held: { visible: false }, indoor: () => false,
+    requestAnimationFrame() {}, holding: false, held: { visible: false }, indoor: () => false, sheltered: () => false,
     npcUmbrellas: [{}], gloom: 0.5, updateLion: () => lionUpdates++, drops: [], raining: true,
     applyGloom: () => renders++, tint: { style: {} }, rain: { material: {}, position: { set() {} } },
     pos: { x: 0, z: 0 }, rainGeo: { attributes: { position: { array: [] } } }, N: 0,

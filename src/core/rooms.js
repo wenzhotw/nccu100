@@ -54,7 +54,7 @@ function build(r) {
   // 背景與預設燈光
   r.scene.background = new THREE.Color(d.background || '#2b2522');
   if (d.light) d.light(r.scene);
-  else {
+  else if (!d.sharedSky) {
     r.scene.add(new THREE.HemisphereLight('#fff6e8', '#9a8f80', 1.0));
     const sunIn = new THREE.DirectionalLight('#fff4e2', 0.8); sunIn.position.set(6, 20, 12); r.scene.add(sunIn);
   }
@@ -69,6 +69,7 @@ export function switchTo(id) {
   if (r) build(r);
   const target = r ? r.scene : scene;
   carried.forEach(o => target.add(o));
+  moveSky(target, !!(r && r.def && r.def.sharedSky));
   setActiveColliders(r ? r.colliders : colliders);
   setRoomClamp(r && r.def ? (p => clampToRoom(r.def, p)) : null);
   current = r;
@@ -80,6 +81,20 @@ function clampToRoom(d, p) {
   const b = d.bounds;
   if (b) { p.x = Math.max(b.x0, Math.min(b.x1, p.x)); p.z = Math.max(b.z0, Math.min(b.z1, p.z)); }
   if (d.clamp) d.clamp(p);
+}
+
+/**
+ * 「房間」有兩種：真正的室內，和另一張戶外地圖（山上校區這類，登記時寫 outdoor: true）。
+ * 戶外地圖照樣會下雨、會記住站立位置；室內不會。只有問「頭上有沒有屋頂」時用這個，其他仍用 indoor()。
+ */
+export const outdoorRoom = id => !!(id && rooms[id] && rooms[id].def && rooms[id].def.outdoor);
+/** 山下的天空、太陽與霧。登記時寫 sharedSky: true 的戶外地圖會借用同一組，換場景時搬過去（一個東西只能在一個場景裡） */
+let skySet = null;
+export function registerSky(objects) { skySet = objects; }
+function moveSky(target, on) {
+  if (!skySet) return;
+  skySet.forEach(o => (on ? target : scene).add(o));
+  if (on) { target.background = scene.background; target.fog = scene.fog; }
 }
 
 /** 目前要畫的場景 */

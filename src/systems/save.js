@@ -2,7 +2,7 @@
  * 存檔：把遊戲進度存在玩家自己的瀏覽器（localStorage），關掉網頁再打開可以繼續玩。
  *
  * 存什麼：道具（地圖、徽章、信函）、收集到的校園故事、和穿山甲講過話、變身雄鷹、
- * 在屋頂追到 Wenz、劇情旗標（例如商學院的同學支線）、最後站在戶外的位置。
+ * 在屋頂追到 Wenz、劇情旗標（例如商學院的同學支線）、最後站在戶外的位置（山下，或山上校區哪一張地圖）。
  * 什麼時候存：遊戲開始後每 3 秒自動存一次，切到別的分頁或關掉網頁時也會存。
  * 讀取：載入時就恢復狀態（不播音效、不跳提示），開始畫面的按鈕會變成「繼續冒險」，
  * 下面多一個「重新開始」可以清掉存檔。
@@ -12,7 +12,7 @@
  */
 import { state } from '../core/state.js';
 import { $ } from '../core/dom.js';
-import { pos, groundH, indoor } from '../core/gameplay.js';
+import { pos, groundH, placeInRoom, sheltered } from '../core/gameplay.js';
 import { crystals } from './stories.js';
 import { setFlag } from '../content/index.js';
 import { bubble } from '../actors/pangolin.js';
@@ -38,7 +38,7 @@ function sanitize(d) {
   const list = a => (Array.isArray(a) ? a : []).filter(isName).slice(0, MAX_LIST);
   const s = d.spot;
   const spot = s && finite(s.x) && finite(s.z) && Math.abs(s.x) < 1000 && Math.abs(s.z) < 1000
-    ? { x: s.x, z: s.z, yaw: finite(s.yaw) ? s.yaw : 0 } : null;
+    ? { x: s.x, z: s.z, yaw: finite(s.yaw) ? s.yaw : 0, ...(isName(s.room) ? { room: s.room } : {}) } : null;   // 舊存檔沒有 room，就是山下
   return { ...d, flags: list(d.flags), stories: list(d.stories), spot };
 }
 function writeRaw(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* 存不了就算了 */ } }
@@ -48,9 +48,9 @@ function clearSave() { try { localStorage.removeItem(KEY); } catch { /* 同上 *
 // 只記錄「站在戶外地面上、沒在忙」的位置，避免讀檔時出現在水裡、半空中或車上
 let lastSpot = null;
 function rememberSpot() {
-  if (indoor() || state.busy || !state.grounded || state.swimming || state.driving || state.racing) return;
+  if (sheltered() || state.busy || !state.grounded || state.swimming || state.driving || state.racing) return;
   if (Math.abs(pos.y - groundH(pos.x, pos.z)) > 0.3) return;
-  lastSpot = { x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), yaw: +(state.yaw || 0).toFixed(3) };
+  lastSpot = { x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), yaw: +(state.yaw || 0).toFixed(3), ...(state.room ? { room: state.room } : {}) };
 }
 function saveGame() {
   if (!state.started) return;
@@ -83,7 +83,8 @@ function loadGame(d) {
   $('fragn').textContent = state.found;
   if (state.found === crystals.length) bubble.visible = true;   // 跟收集完最後一個故事時一樣，穿山甲頭上冒泡泡
   if (d.isEagle) { becomeEagle(); moveWenzToRoof(); if (d.wenzCaught) restoreWenzCaught(); }
-  if (d.spot) {
+  if (d.spot && d.spot.room) lastSpot = d.spot;   // 在山上：開場畫面拍的是山下，按下開始才換過去
+  else if (d.spot) {
     pos.set(d.spot.x, 0, d.spot.z); pos.y = groundH(d.spot.x, d.spot.z); state.yaw = d.spot.yaw;
     lastSpot = d.spot;
   }
@@ -103,6 +104,8 @@ if (saved) {
     clearSave(); location.reload();
   });
   go.after(again);
+  // input.js 的開始處理先跑（state.started 已經是 true），這裡再換到山上
+  if (saved.spot && saved.spot.room) go.addEventListener('click', () => placeInRoom(saved.spot.room, saved.spot), { once: true });
 }
 
 setInterval(saveGame, 3000);
