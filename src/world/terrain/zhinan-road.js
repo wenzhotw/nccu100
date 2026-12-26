@@ -10,7 +10,7 @@ import { tree } from '../vegetation.js';
 /* ---------- 指南路對面：行道樹、公車站、機車 ---------- */
 // 商店街那一段（buildings/zhinan-street）的人行道沒有行道樹，只種在西端之外
 for(let x=165;x<=190;x+=11) tree(x,37,0.9);
-[[-138,41],[-143,37],[-141,47],[-148,43],[-137,52]].forEach(([x,z])=>tree(x,z,1.05));   // 東端收尾
+// 東端收尾的指南派出所在 zhinan-east.js
 // 公車站牌在側門口的萊爾富前面，見 buildings/zhinan-street/streetscape.js
 const WHEEL=new THREE.CylinderGeometry(0.22,0.22,0.12,12);
 for(let i=0;i<6;i++){

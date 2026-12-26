@@ -18,6 +18,7 @@ import './actors/police-car.js';
 import './world/terrain/fountain.js';
 import './world/terrain/avenue.js';
 import './world/terrain/zhinan-road.js';
+import './world/terrain/zhinan-east.js';
 import './world/terrain/campus-roads.js';
 import './world/terrain/service-road.js';
 import './actors/campus-bus.js';

@@ -27,9 +27,9 @@ flat(0.3,74,'#8f8e88',6.1,0.02,-39);
 flat(GUIDE.crosswalk.width,GUIDE.crosswalk.depth,stoneMat(24,2),GUIDE.crosswalk.x,0.0185,GUIDE.crosswalk.z); // 橫向步道
 { const st=canvasTex(128,128,(g,w,h)=>{ g.fillStyle='#b9b8b2'; g.fillRect(0,0,w,h); for(let i=0;i<400;i++){ g.fillStyle=['#a9a8a2','#c6c5bf','#b1b0aa'][i%3]; g.fillRect(Math.random()*w,Math.random()*h,3,3); } g.strokeStyle='#9d9c96'; g.lineWidth=1.5; for(let y=0;y<h;y+=16){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); for(let x=(y/16)%2?0:16;x<=w;x+=32){ g.beginPath(); g.moveTo(x,y); g.lineTo(x,y+16); g.stroke(); } } },[12,6]);
   flat(GUIDE.gatePlaza.width,GUIDE.gatePlaza.depth,new THREE.MeshToonMaterial({map:st,gradientMap:GRAD}),GUIDE.gatePlaza.x,0.013,GUIDE.gatePlaza.z); } // 校門內
-flat(362,5.4,'#dccdb5',23,0.02,15.3); // 人行道
+flat(355,5.4,'#dccdb5',26.5,0.02,15.3); // 人行道
 for(let x=-148;x<198;x+=1.8) flat(0.05,5.4,'#c8b89e',x,0.024,15.3);
-for(const [a,b] of [[-158,-91],[-85,173.2],[178.8,204]]) block((a+b)/2,0.08,18.05,b-a,0.16,0.3,'#bdb3a3'); // 路緣石，側門和西側道路的路口斷開
+for(const [a,b] of [[-152.3,-91],[-85,173.2],[178.8,204]]) block((a+b)/2,0.08,18.05,b-a,0.16,0.3,'#bdb3a3'); // 路緣石，側門和西側道路的路口斷開
 // 磨耗的瀝青、紅線和靠近樹穴的落葉。落葉無碰撞，合併到靜態網格。
 const asphalt=canvasTex(256,256,(g,w,h)=>{
   const rand=sequence(31);
