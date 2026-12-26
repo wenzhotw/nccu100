@@ -151,7 +151,16 @@ export function collisionBoxes(placed = PLACED, arcade = ARCADE, depth = DEPTH, 
     else if (u.kind === 'post') { out.push([u.x0, u.x1, F + 1.6, F + depth]); out.push([u.x - 0.425, u.x + 5.1, F + 0.32, F + 0.38]); }
     else if (u.kind === 'alumni') out.push([u.x0, u.x1, F, F + 7]);
     else if (u.kind === 'gap') out.push([u.x0, u.x1, F + depth - 1, F + depth]);
-    else if (u.kind === 'campus') out.push([u.x0, u.x1, F + 1.2, F + depth]);
+    else if (u.kind === 'campus') {
+      // 117 號兩側 4.8 公尺翼樓，中央入口內凹至門面，不是整面平牆。
+      const wing = 4.8;
+      out.push([u.x0, u.x0 + wing, F + 1.2, F + 7.2],
+        [u.x1 - wing, u.x1, F + 1.2, F + 7.2],
+        [u.x0 + wing, u.x1 - wing, F + 2.935, F + 7.2]);
+      // 面向街道的告示立牌與長椅，保留旁邊人行道和 119 巷。
+      out.push([u.x + 2.15, u.x + 3.05, F + 0.975, F + 1.17],
+        [u.x - 6.35, u.x - 4.85, F + 0.05, F + 0.58]);
+    }
   }
   if (ends) out.push([X0 - 0.4, X0, 30, F + depth], [X1, X1 + 0.4, 30, F + depth]);   // 兩端，車道不受影響
   return out;

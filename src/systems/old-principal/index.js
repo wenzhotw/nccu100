@@ -12,7 +12,8 @@ import { state } from '../../core/state.js';
 import { $ } from '../../core/dom.js';
 import { AU } from '../audio.js';
 import { SPH, toon } from '../../render/kit.js';
-import { resolve } from '../../core/collision.js';
+import { resolve, isPositionClear } from '../../core/collision.js';
+import { horseStep } from './route-motion.js';
 import { addNPC } from '../../actors/npc.js';
 import { readyNpcCharacter, registerNativeCharacter } from '../../actors/character-part-sources.js';
 import { outlineU, part } from '../../actors/player.js';
@@ -85,21 +86,15 @@ part(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 18), '#6b4a2a', 0, 0.44, 0, ri
 readyNpcCharacter(npc);
 
 /* ---------- 騎馬的動作與路線 ---------- */
-let route = D.routes[0], wp = 1, dir = 1;
+let route = D.routes[0], wp = 1, dir = 1, blocked = 0;
 let mode = 'gallop', modeT = 8, ph = 0, clopT = 0, busy = false, retryAt = 0;
-const tmp = new THREE.Vector3();
 
 function nextMode() {
   const r = Math.random();
   if (mode === 'gallop') { mode = r < 0.6 ? 'walk' : 'halt'; modeT = mode === 'walk' ? 3 + Math.random() * 3 : 2 + Math.random() * 2; }
   else { mode = 'gallop'; modeT = 7 + Math.random() * 7; if (Math.random() < 0.5) AU.sfx('neigh'); }
 }
-function nextWaypoint() {
-  const n = route.points.length;
-  if (route.loop) { wp = (wp + 1) % n; return; }
-  if (wp + dir < 0 || wp + dir >= n) dir = -dir;
-  wp += dir;
-}
+
 /** 玩家離很遠的時候，偶爾換到另一個地方騎（田徑場 ↔ 八德道） */
 function maybeSwitchRoute() {
   const p = npc.g.position;
@@ -107,7 +102,8 @@ function maybeSwitchRoute() {
   const other = D.routes.find(r => r !== route);
   const s = other.points[0];
   if (Math.hypot(pos.x - s[0], pos.z - s[1]) < 60) return;
-  route = other; wp = 1; dir = 1; p.x = s[0]; p.z = s[1];
+  if (!isPositionClear({x:s[0],y:0,z:s[1]},other.id==='bade'?1.15:.6)) return;
+  route = other; wp = 1; dir = 1; blocked=0; p.x = s[0]; p.z = s[1];
 }
 
 npc.after = (n, dt) => {
@@ -119,14 +115,11 @@ npc.after = (n, dt) => {
     if (modeT <= 0) { nextMode(); if (mode === 'halt' && Math.random() < 0.3) maybeSwitchRoute(); }
     const spd = mode === 'gallop' ? D.speed.gallop : mode === 'walk' ? D.speed.walk : 0;
     if (spd > 0) {
-      const w = route.points[wp], dx = w[0] - p.x, dz = w[1] - p.z, d = Math.hypot(dx, dz);
-      if (d < 1.2) nextWaypoint();
-      else {
-        const st = Math.min(d, spd * dt);
-        tmp.set(p.x + dx / d * st, 0, p.z + dz / d * st); resolve(tmp, 0.6); p.x = tmp.x; p.z = tmp.z;
-        n.g.rotation.y = lerpA(n.g.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 5));
-        moving = spd;
-      }
+      const step=horseStep({route,wp,dir,blocked,p,dt,speed:spd},isPositionClear,resolve);
+      p.x=step.x; p.z=step.z; wp=step.wp; dir=step.dir; blocked=step.blocked;
+      if(step.heading!==null)n.g.rotation.y=lerpA(n.g.rotation.y,step.heading,1-Math.exp(-dt*5));
+      moving=step.moving; // 真的移動才播放奔跑／蹄聲，卡住時不原地空跑。
+      if(step.rest){mode='halt';modeT=1;}
     }
   }
   // 馬：跑步時四條腿交錯擺動、身體上下起伏；走路時慢慢擺
@@ -188,5 +181,5 @@ npc.spot.label = D.catchLabel;
 npc.spot.r = 2.8;
 
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
-  window.__oldPrincipal = { npc, encounter, challenge, giveLetter, freeze: () => { busy = true; }, setRoute: id => { route = D.routes.find(r => r.id === id) || route; const s = route.points[0]; npc.g.position.set(s[0], 0, s[1]); wp = 1; dir = 1; } };
+  window.__oldPrincipal = { npc, encounter, challenge, giveLetter, freeze: () => { busy = true; }, setRoute: id => { route = D.routes.find(r => r.id === id) || route; const s = route.points[0]; npc.g.position.set(s[0], 0, s[1]); wp = 1; dir = 1; blocked=0; } };
 }

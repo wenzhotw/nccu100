@@ -25,17 +25,57 @@ const NPCS=[];
 const npcTmp=new THREE.Vector3();
 state.holdPang=false; state.driving=false; state.carSpeed=0; state.carYaw=Math.PI/2;
 function rrect(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
-function textSprite(w,h,draw,sx,sy){ const t=canvasTex(w,h,draw); const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,transparent:true})); s.scale.set(sx,sy,1); s.userData.tex=t; return s; }
-function nameTag(label,col){ return textSprite(512,112,(g,w,h)=>{ g.font='700 36px "Noto Sans TC",sans-serif'; const tw=Math.min(w-20,g.measureText(label).width+56), x=(w-tw)/2;
+// 保留 Sprite、材質與掛載點；只有第一次需要顯示文字時才建立畫布。
+function textSprite(w,h,draw,sx,sy){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false,transparent:true}));
+  s.scale.set(sx,sy,1); s.visible=false;
+  s.ensureTexture=()=>{
+    if(s.userData.tex) return s.userData.tex;
+    const t=canvasTex(w,h,draw); s.userData.tex=t;
+    s.material.map=t; s.material.needsUpdate=true;
+    return t;
+  };
+  return s;
+}
+function refreshTextFont(texture,font,text,stillCurrent=()=>true){
+  const fonts=typeof document!=='undefined'&&document.fonts;
+  // 尚未載入的字形完成後重畫；不讀 image/source.data，以免提前恢復畫布。
+  if(text&&fonts?.check&&fonts?.load&&!fonts.check(font,text))
+    fonts.load(font,text).then(()=>{ if(stillCurrent()) texture.redraw(); }).catch(()=>{});
+}
+function nameTag(label,col){ const s=textSprite(512,112,(g,w,h)=>{ g.font='700 36px "Noto Sans TC",sans-serif'; const tw=Math.min(w-20,g.measureText(label).width+56), x=(w-tw)/2;
   g.fillStyle='rgba(26,24,38,.8)'; rrect(g,x,12,tw,h-24,36); g.fill(); g.strokeStyle=col; g.lineWidth=4; g.stroke();
-  g.fillStyle=col; g.textAlign='center'; g.textBaseline='middle'; g.fillText(label,w/2,h/2+2); },2.3,0.5); }
+  g.fillStyle=col; g.textAlign='center'; g.textBaseline='middle'; g.fillText(label,w/2,h/2+2); },2.3,0.5);
+  const ensure=s.ensureTexture;
+  s.ensureTexture=()=>{ const existing=s.userData.tex, t=ensure(); if(!existing) refreshTextFont(t,'700 36px "Noto Sans TC"',label); return t; };
+  return s;
+}
 function speech(){ let text=''; const spr=textSprite(720,190,(g,w,h)=>{ if(!text) return; let fs=44; g.font=`900 ${fs}px "Noto Sans TC",sans-serif`; while(g.measureText(text).width>w-90&&fs>26){ fs-=2; g.font=`900 ${fs}px "Noto Sans TC",sans-serif`; }
     const tw=Math.min(w-20,g.measureText(text).width+64), x=(w-tw)/2;
     g.fillStyle='#ffffff'; g.strokeStyle='#2b2436'; g.lineWidth=5; rrect(g,x,10,tw,116,32); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(w/2-20,124); g.lineTo(w/2,170); g.lineTo(w/2+20,124); g.fill(); g.stroke(); g.fillRect(w/2-17,116,34,11);
     g.fillStyle='#2b2436'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,w/2,70); },3.6,0.95);
-  spr.say=t=>{ if(t!==text){ text=t; spr.userData.tex.redraw(); } spr.visible=!!t; }; spr.visible=false; return spr; }
-function npcFace(brow,mode){ return canvasTex(256,256,g=>{ g.save(); g.translate(128,0); g.scale(0.78,1); g.translate(-128,0); g.lineCap='round';
+  spr.say=t=>{
+    if(t!==text){
+      text=t;
+      const existing=spr.userData.tex;
+      // 清空時只隱藏，不把已釋放的畫布重新擴大；下一句才重新畫。
+      if(t){
+        if(existing) existing.redraw(); else spr.ensureTexture();
+        refreshTextFont(spr.userData.tex,'900 44px "Noto Sans TC"',t,()=>spr.visible&&text===t);
+      }
+    }
+    spr.visible=!!t;
+  };
+  return spr;
+}
+// 臉部畫布只取決於眉色及表情，動畫只切換 map，不改寫內容。
+// 共用上限外照常建立獨立貼圖，不淘汰或 dispose 仍可能被角色持有的貼圖。
+const faceTextures=new Map(), FACE_TEXTURE_LIMIT=192;
+function npcFace(brow,mode){
+  const key=JSON.stringify([brow,mode]);
+  if(faceTextures.has(key)) return faceTextures.get(key);
+  const texture=canvasTex(256,256,g=>{ g.save(); g.translate(128,0); g.scale(0.78,1); g.translate(-128,0); g.lineCap='round';
   [84,172].forEach(cx=>{ const cy=110;
     if(mode==='closed'){ g.strokeStyle='#2a1f2b'; g.lineWidth=5; g.beginPath(); g.moveTo(cx-11,cy+2); g.quadraticCurveTo(cx,cy+8,cx+11,cy+2); g.stroke(); }
     else if(mode==='panic'){ g.fillStyle='#ffffff'; g.beginPath(); g.arc(cx,cy,15,0,7); g.fill(); g.strokeStyle='#2a1f2b'; g.lineWidth=4; g.stroke(); g.fillStyle='#2a1f2b'; g.beginPath(); g.arc(cx,cy,5,0,7); g.fill(); }
@@ -44,7 +84,13 @@ function npcFace(brow,mode){ return canvasTex(256,256,g=>{ g.save(); g.translate
   g.fillStyle='rgba(255,130,130,.28)'; [62,194].forEach(x=>{ g.beginPath(); g.ellipse(x,148,14,7,0,0,7); g.fill(); });
   if(mode==='panic'){ g.fillStyle='#7a3238'; g.beginPath(); g.ellipse(128,182,13,18,0,0,7); g.fill(); }
   else { g.strokeStyle='#9a4a50'; g.lineWidth=4; g.beginPath(); g.moveTo(113,170); g.quadraticCurveTo(128,182,143,170); g.stroke(); }
-  g.restore(); }); }
+  g.restore(); });
+  // 沒有文字或可變內容，不需要被字型就緒掃描重複 redraw。
+  // canvasTex 的 source.data getter 仍會在重新上傳時依原畫法恢復畫布。
+  delete texture.redraw;
+  if(faceTextures.size<FACE_TEXTURE_LIMIT) faceTextures.set(key,texture);
+  return texture;
+}
 function makePerson(o,where){
   const appearance={hair:[],headwear:[],accessory:[],body:[],protected:[]};
   const top=o.top||'#5a7fb0',pants=o.pants||'#2f3446',skin=o.skin||'#ffe1cc';
@@ -142,7 +188,7 @@ function npcUpdate(n,dt){
   n.sayT-=dt;
   if(panic){ if(n.sayT<=0||!n.sp.visible){ n.sp.say(PANIC[Math.floor(Math.random()*PANIC.length)]); n.sayT=1.3; } }
   else if(n.sayT<=0){ if(n.shout&&sameSide&&dP<26&&dP>3.6){ n.si=(n.si+1)%n.shout.length; n.sp.say(n.shout[n.si]); n.sayT=2.6; } else { n.sp.say(''); n.sayT=1; } }
-  if(n.tag) n.tag.visible=sameSide&&dP<24&&dP>2.6;
+  if(n.tag) { n.tag.visible=sameSide&&dP<24&&dP>2.6; if(n.tag.visible) n.tag.ensureTexture?.(); }
   if(!panic&&n.shout&&dP<=3.6&&n.sp.visible&&n.state!=='chase') n.sp.say('');
   if(!panic&&n.bubble){ n.sp.say(sameSide&&dP<40&&dlg.hidden?n.bubble:''); }   // 一直掛在頭上的對話泡泡（npcs.json 的 bubble）
   n.spot.x=p.x; n.spot.z=p.z;

@@ -64,6 +64,90 @@ export function heightAt(gx, gz) {
   return fieldHeight(gx, gz);
 }
 const ROUND = [STATUE, ...DISCS];
+// 由同一組地面三角形同時提供繪圖座標與腳下高度，避免柏油路浮在角色上面。
+const SURFACE_CELL = 6;
+let surfaceCache = null;
+export function ribbonQuads(pts, o0, o1, lift, i0=0, i1=pts.length-1) {
+  const n=Math.max(1,Math.ceil((o1-o0)/1.6)), out=[];
+  // 原始地形已含道路坡度；不再將標高另外抬到地面上方。高程急變處細分，避免切角懸空。
+  const at=(p,o)=>{const x=p.x-p.tz*o,z=p.z+p.tx*o;return [x,heightAt(x,z)+lift,z];};
+  for(let i=i0;i<i1;i++)for(let k=0;k<n;k++){
+    const a=o0+(o1-o0)*k/n,c=o0+(o1-o0)*(k+1)/n;
+    const p=pts[i],q=pts[i+1];
+    const lerp=u=>({x:p.x+(q.x-p.x)*u,z:p.z+(q.z-p.z)*u,tx:p.tx+(q.tx-p.tx)*u,tz:p.tz+(q.tz-p.tz)*u});
+    const quad=(u,v,d,e)=>[at(lerp(u),e),at(lerp(v),e),at(lerp(v),d),at(lerp(u),d)];
+    const patch=quad(0,1,a,c);
+    const test=patch.some((v,j)=>{const w=patch[(j+1)%4],x=(v[0]+w[0])/2,z=(v[2]+w[2])/2;return Math.abs((v[1]+w[1])/2-heightAt(x,z)-lift)>.1;})||
+      Math.abs((patch[0][1]+patch[2][1])/2-heightAt((patch[0][0]+patch[2][0])/2,(patch[0][2]+patch[2][2])/2)-lift)>.1;
+    if(test){
+      for(let m=0;m<3;m++)for(let n=0;n<3;n++){
+        const d=a+(c-a)*n/3,e=a+(c-a)*(n+1)/3;
+        out.push({i,k,quad:quad(m/3,(m+1)/3,d,e)});
+      }
+    }else out.push({i,k,quad:patch});
+  }
+  return out;
+}
+export function stepSpec(a,c,hw){
+  const y=Math.max(a.y,c.y), l=Math.hypot(c.x-a.x,c.z-a.z), t=[-a.tz,a.tx],center=[(a.x+c.x)/2,y-.1,(a.z+c.z)/2];
+  return {center,t,sx:hw*2+.3,sy:.44,sz:l+.03};
+}
+function stepQuad({center:[x,y,z],t:[tx,tz],sx,sy,sz}) {
+  const at=(i,k)=>[x+tx*sx/2*i-tz*sz/2*k,y+sy/2,z+tz*sx/2*i+tx*sz/2*k];
+  return [at(-1,1),at(1,1),at(1,-1),at(-1,-1)];
+}
+export function bridgeJoinQuad(){
+  const p=along(ROADS.find(r=>r.id==='環山一道'),1.5)[0],e=(o,u)=>[p.x-p.tz*o+p.tx*u,p.y+.085+u*.13,p.z+p.tx*o+p.tz*u];
+  return [e(3.3,-.9),e(3.3,.5),e(-3.3,.5),e(-3.3,-.9)];
+}
+export function pathSegmentVisible(pts,i){
+  return !DISCS.some(q=>[pts[i],pts[i+1]].some(k=>Math.hypot(k.x+q.x,k.z+q.z)<q.r-.3));
+}
+/** 與 Batch.quad 相同對角線，不用中心線高度猜測三角形中間。 */
+export function triangleHeight(a,b,c,x,z){
+  const det=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);
+  if(Math.abs(det)<1e-9) return -Infinity;
+  const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/det;
+  const v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/det;
+  const w=1-u-v;
+  return Math.min(u,v,w)>=-1e-7?u*a[1]+v*b[1]+w*c[1]:-Infinity;
+}
+export function walkSurfaceQuads(){
+  if(surfaceCache) return surfaceCache.quads;
+  const quads=[];
+  for(const r of ROADS){
+    const pts=along(r,1.5),lift=r.id==='環山一道'||r.id==='渡賢橋'?.09:.06;
+    for(const {quad} of ribbonQuads(pts,-r.hw,r.hw,lift))quads.push({id:r.id,quad});
+  }
+  quads.push({id:'橋頭接縫',quad:bridgeJoinQuad()});
+  for(const p of PATHS){
+    if(p.id==='銅像臺階')continue;
+    const pts=along(p,p.step?.36:1);
+    for(let i=0;i+1<pts.length;i++){
+      const a=pts[i],c=pts[i+1];
+      if(!p.step&&!pathSegmentVisible(pts,i))continue;
+      if(p.step&&Math.abs(c.y-a.y)>=.02){quads.push({id:p.id,quad:stepQuad(stepSpec(a,c,p.hw))});continue;}
+      for(const {quad} of ribbonQuads(pts,-p.hw,p.hw,p.step?.06:.07,i,i+1))quads.push({id:p.id,quad});
+    }
+  }
+  const bins=new Map(),key=(x,z)=>x+','+z;
+  for(const {quad:[a,b,c,d]} of quads)for(const tri of [[a,b,c],[a,c,d]]){
+    const xs=tri.map(v=>v[0]),zs=tri.map(v=>v[2]);
+    for(let i=Math.floor(Math.min(...xs)/SURFACE_CELL);i<=Math.floor(Math.max(...xs)/SURFACE_CELL);i++)
+      for(let j=Math.floor(Math.min(...zs)/SURFACE_CELL);j<=Math.floor(Math.max(...zs)/SURFACE_CELL);j++){
+        const k=key(i,j);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(tri);
+      }
+  }
+  surfaceCache={quads,bins};return quads;
+}
+export function walkHeightAt(x,z){
+  walkSurfaceQuads();
+  let y=heightAt(x,z);
+  const bin=surfaceCache.bins.get(Math.floor(x/SURFACE_CELL)+','+Math.floor(z/SURFACE_CELL));
+  if(bin)for(const [a,b,c] of bin)y=Math.max(y,triangleHeight(a,b,c,x,z));
+  return y;
+}
+
 function fieldHeight(gx, gz) {
   const { h } = getField(), a = Math.min(NX - 1.001, Math.max(0, (-gx - BOUND.x0) / CELL)), b = Math.min(NZ - 1.001, Math.max(0, (-gz - BOUND.z0) / CELL)), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i;
   // 跟地面網格同一條對角線切成兩個三角形，腳和鋪面才會貼著看得到的地
@@ -84,11 +168,11 @@ export function clampWalk(p, { previous = null, clear = validateWalk } = {}) {
   if (!previous || !validateWalk(previous)) return;
   const dx = p.x - previous.x, dz = p.z - previous.z, len = Math.hypot(dx, dz);
   if (len < 1e-6) return;
-  const h0 = heightAt(previous.x, previous.z);
+  const h0 = walkHeightAt(previous.x, previous.z);
   // 若碰撞推開後距離太遠，也不能把角色當作瞬間移動而放行。
   if (len < 3) for (const a of TURNS) {
     const k = Math.cos(a), s = Math.sin(a), x = previous.x + (dx * k - dz * s) * k, z = previous.z + (dx * s + dz * k) * k;
-    if (validateWalk({ x, z }) && heightAt(x, z) - h0 < 0.5 && clear({ x, y: p.y, z })) { p.x = x; p.z = z; return; }
+    if (validateWalk({ x, z }) && walkHeightAt(x, z) - h0 < 0.5 && clear({ x, y: p.y, z })) { p.x = x; p.z = z; return; }
   }
   p.x = previous.x; p.z = previous.z;
 }

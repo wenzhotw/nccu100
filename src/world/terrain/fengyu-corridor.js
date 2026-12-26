@@ -8,11 +8,12 @@
  */
 import * as THREE from 'three';
 import { scene } from '../../core/engine.js';
-import { basic, canvasTex } from '../../render/kit.js';
+import { basic, canvasTex, GRAD, OUT } from '../../render/kit.js';
 import { boxC, circC, obbC } from '../../core/collision.js';
 import { registerHeight, registerZone } from '../registry.js';
 import { DUXIAN } from '../layout.js';
 import { Batch } from '../batch.js';
+import { appendPostHull, paintPostTiles, POST_ATLAS, postChunkKey } from './fengyu-posts.js';
 import { Strips, at, point, smooth } from './ribbon.js';
 import { A, BR0, BR1, D, END, NORTH, TOP, ease, line, nearest, rise, riseHeight, south } from './creek-rise.js';
 
@@ -26,11 +27,35 @@ const yaw = (a, c) => -Math.atan2(c[1] - a[1], c[0] - a[0]);
 /** 兩點之間擋人的薄牆 */
 const block2 = (a, c, w = 0.2) => obbC((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, Math.hypot(c[0] - a[0], c[1] - a[1]) / 2 + 0.1, w, yaw(a, c));
 
-/** 小方磚柱：灰縫用細線表示 */
+/** 小方磚柱：灰縫改用共用的平塗貼圖。柱體、描邊、碰撞位置仍照原尺寸。 */
+const postTexture = canvasTex(POST_ATLAS.width, POST_ATLAS.height, g => paintPostTiles(g, TILE, GROUT));
+const postMaterial = new THREE.MeshToonMaterial({ map: postTexture, gradientMap: GRAD });
+const postChunks = new Map();
 function post(x, z, y, t, h, w = 0.44) {
-  b.box([x, y + h / 2 - 0.1, z], t, w, h + 0.2, w, TILE, 0.03); circC(x, z, w / 2 + 0.08);
-  for (let k = 0.3; k < h - 0.1; k += 0.3) b.box([x, y + k, z], t, w + 0.014, 0.022, w + 0.014, GROUT, 0);
-  for (const q of [-w / 6, w / 6]) { b.box([x + t[0] * q, y + h / 2, z + t[1] * q], t, 0.018, h, w + 0.012, GROUT, 0); b.box([x - t[1] * q, y + h / 2, z + t[0] * q], t, w + 0.012, h, 0.018, GROUT, 0); }
+  const p = { x, z, y, t, h, w }, key = postChunkKey(p);
+  if (!postChunks.has(key)) postChunks.set(key, { solid: { position: [], normal: [], uv: [], index: [] }, outline: { position: [], index: [] } });
+  const chunk = postChunks.get(key);
+  appendPostHull(chunk.solid, p); appendPostHull(chunk.outline, p, 0.03);
+  circC(x, z, w / 2 + 0.08);
+}
+function buildPosts() {
+  const group = new THREE.Group(); group.name = '風雨走廊小方磚柱'; group.userData.noOcc = true;
+  const make = (data, material, shadow) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(data.position, 3));
+    if (data.normal) geo.setAttribute('normal', new THREE.Float32BufferAttribute(data.normal, 3));
+    if (data.uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(data.uv, 2));
+    geo.setIndex(data.index);
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, material); mesh.castShadow = shadow; mesh.receiveShadow = shadow;
+    return mesh;
+  };
+  // 各區塊用自己的界限做視錐剔除，沿用既有靜態烘焙 48 公尺的區塊尺度。
+  for (const [key, { solid, outline }] of postChunks) {
+    const chunk = new THREE.Group(); chunk.name = '風雨走廊小方磚柱 ' + key;
+    chunk.add(make(solid, postMaterial, true), make(outline, OUT, false)); group.add(chunk);
+  }
+  scene.add(group); postChunks.clear();
 }
 /** 一段走廊：中心離線 d，柱距 w，s0 到 s1；Y 是沿線高度；rail 是扶手在哪一側；open(i) 為真的那一間不放扶手 */
 function run(l, { d, w, s0, s1, Y, rail, step = 3.6, open = i => i % 3 === 1, last = true, notice = false }) {
@@ -151,7 +176,7 @@ run(line, { d: D0, w: W, s0: GATE + 2.4, s1: END, Y: rise, rail: 1, open: i => i
   { const p = point(l, 1.6), [x, z] = at(p, -5.1), tex = canvasTex(640, 200, g => { g.fillStyle = '#d9772f'; g.fillRect(0, 0, 640, 200); g.strokeStyle = '#fff3dc'; g.lineWidth = 8; g.strokeRect(12, 12, 616, 176); g.fillStyle = '#fffaf0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 92px "Noto Serif TC","Noto Sans TC",serif'; g.fillText('風雩走廊', 320, 84, 580); g.font = '700 36px "Noto Sans TC",sans-serif'; g.fillText('Fongyu Corridor', 320, 158); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.625), basic({ map: tex })); m.position.set(x, Y(1.6) + H - 0.28, z + 0.26); m.userData.noOcc = true; scene.add(m); }
 }
-s.build(); b.build('風雨走廊');
+s.build(); b.build('風雨走廊'); buildPosts();
 // 屋頂板不接影子：底面離自己的影子太近，會出現一條一條的細紋
 roof.build('風雨走廊屋頂').traverse(o => { o.receiveShadow = false; });
 
