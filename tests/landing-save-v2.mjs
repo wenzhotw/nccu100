@@ -5,7 +5,7 @@ const ROOT=new URL('../src/',import.meta.url),read=p=>fs.readFileSync(new URL(p,
 const layout=JSON.parse(fs.readFileSync(new URL('../src/systems/baozhong/layout.json',import.meta.url)));
 const colliders=[],api=buildTents(layout,[],{colliders});api.setActive(true);api.group.updateMatrixWorld(true);setActiveColliders(colliders);setRoomClamp(null);const t=api.tents.get('D26');
 const loop=read('core/loop.js'),start=loop.indexOf('  if(!(state.isEagle&&!state.grounded)) resolve(pos);'),end=loop.indexOf('  player.position.copy(pos);',start);const vertical=new Function('state','pos','dt','keys','dlg','groundH','AU','resolve',loop.slice(start,end));
-const save=read('systems/save.js'),a=save.indexOf('function rememberSpot()'),b=save.indexOf('function saveGame()',a);const makeRemember=new Function('state','pos','groundH','indoor',`let lastSpot=null;${save.slice(a,b)};return ()=>{rememberSpot();return lastSpot;}`);
+const save=read('systems/save.js'),a=save.indexOf('function rememberSpot()'),b=save.indexOf('function saveGame()',a);const makeRemember=new Function('state','pos','groundH','sheltered',`let lastSpot=null;${save.slice(a,b)};return ()=>{rememberSpot();return lastSpot;}`);
 const boxes=[[-.8,.8,.7,1.3],[1.45,1.46,-1.45,1.45],[-1.45,1.45,-1.46,-1.45],[-1.46,-1.45,-1.45,1.45],...[-1.1,1.1].flatMap(x=>[-1.1,1.1].map(z=>[x-.035,x+.035,z-.035,z+.035]))];
 const clearance=p=>{const q=t.group.worldToLocal(p.clone());return Math.min(...boxes.map(([x0,x1,z0,z1])=>Math.hypot(q.x-Math.max(x0,Math.min(q.x,x1)),q.z-Math.max(z0,Math.min(q.z,z1)))));};
 const results=[];
