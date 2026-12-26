@@ -179,7 +179,9 @@ function overlayVisible(id){ const el=document.getElementById(id); return !!(el&
 function sceneCoveredByUi(){
   // ?perf 要在開始畫面持續量到真實渲染幀，所以效能量測開啟時不暫停標題畫面。
   if(!state.started) return !performanceMonitor.enabled;
-  if(!dlg.hidden||state.busy||state.recoveryOpen||state.bzBoothBrowsing) return true;
+  // 原生 dialog 關閉後要再畫一幀，close 事件才會解鎖；全角色面板等開著時不能停畫。
+  if(state.bzBoothBrowsing||document.querySelector('dialog[open]')) return false;
+  if(!dlg.hidden||state.busy||state.recoveryOpen) return true;
   if(!$('mapw').hidden) return true;
   const audio=$('audioSettings'); if(audio&&!audio.hidden) return true;
   if(document.getElementById('achv')?.classList.contains('on')) return true;
