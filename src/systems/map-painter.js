@@ -5,7 +5,7 @@
  * 方向：北（z 越大）在上、西（x 越大）在左，跟學校官方地圖一樣。
  * mx(x) 是 x 換成畫面左右位置，x 越大越左邊；矩形的左邊緣是 mx(x + w/2)。
  */
-export function createMapPainter({ MAP_BOUNDS, RIV, SIWEI, bdZ, swZ, CREEK_ROAD, FZ, random = Math.random }) {
+export function createMapPainter({ MAP_BOUNDS, RIV, SIWEI, bdZ, swZ, CREEK_ROAD, WEST_ROAD, WEST_LANE, JINGMEI, FZ, random = Math.random }) {
   function drawBase(c, shapes) {
     const g=c.getContext('2d'), W=c.width, H=c.height, {x0:X0,x1:X1,z0:Z0,z1:Z1}=MAP_BOUNDS;
     const mx=x=>(X1-x)/(X1-X0)*W, my=z=>(Z0-z)/(Z0-Z1)*H;
@@ -14,10 +14,13 @@ export function createMapPainter({ MAP_BOUNDS, RIV, SIWEI, bdZ, swZ, CREEK_ROAD,
     g.lineCap='round'; g.lineJoin='round';
     const road=(pts,w,col)=>{ g.strokeStyle=col; g.lineWidth=w; g.beginPath(); pts.forEach(([x,z],i)=>i?g.lineTo(mx(x),my(z)):g.moveTo(mx(x),my(z))); g.stroke(); };
     road(RIV,22,'#9cc7c9'); road(RIV,3,'#6f9fa3');
+    if(JINGMEI){ road(JINGMEI,46,'#9cc7c9'); road([[170,25],[235,25]],24,'#cdb68d'); road([[-150,25],[-160,24],[-192,1],[-244,-42],[-275,-66]],24,'#cdb68d'); }   // 景美溪（兩條溪在棒球場南邊匯合）
     road([[-160,25],[170,25]],24,'#cdb68d'); road([[-90,bdZ(-90)],[0,bdZ(0)],[94,bdZ(94)]],10,'#d9c49b');
-    road([[-160,swZ(-160)],[170,swZ(170)]],7,'#e6dcc6');   // 四維道兩側延伸的步道
+    if(WEST_LANE) road(WEST_LANE,11,'#d9c49b');   // 四維道西段（柏油路）
+    else road([[-160,swZ(-160)],[170,swZ(170)]],7,'#e6dcc6');
     road([[SIWEI.x0,swZ(SIWEI.x0)],[SIWEI.x1,swZ(SIWEI.x1)]],16,'#d79b7b'); road([[0,12],[0,-76]],14,'#d9c49b');
     road(CREEK_ROAD,9,'#d9c49b');   // 沿溪道路
+    if(WEST_ROAD){ road(WEST_ROAD,11,'#d9c49b'); road([[88,-193],[88,-224]],10,'#d9c49b'); }   // 西側道路、渡賢橋
     road([[-88,15],[-88,-176]],10,'#d9c49b'); road([[23.5,-60],[23.5,-172]],10,'#d9c49b'); road([[-16,-68],[-16,-158]],7,'#d9c49b');
     road([[96,-1.5],[96,swZ(96)]],12,'#d9c49b'); road([[96,-1.5],[176,-1.5]],8,'#d9c49b'); road([[96,-1.5],[96,15]],10,'#e6dcc6');   // 電算中心後面的校內道路、往西的路、側門廣場
     const bld=(x,z,w,d,col,name,dy)=>{ g.fillStyle=col; g.strokeStyle='#6b4a2a'; g.lineWidth=3; g.fillRect(mx(x+w/2),my(z+d/2),w/(X1-X0)*W,d/(Z0-Z1)*H); g.strokeRect(mx(x+w/2),my(z+d/2),w/(X1-X0)*W,d/(Z0-Z1)*H);
@@ -25,8 +28,8 @@ export function createMapPainter({ MAP_BOUNDS, RIV, SIWEI, bdZ, swZ, CREEK_ROAD,
     // 建築圖示由各建築的 index.js 登記（map 欄位）
     shapes.forEach(m=>{ if(m.draw) m.draw(g,mx,my); else bld(m.x,m.z,m.w,m.d,m.color,m.label||'',m.dy); });
     g.beginPath(); g.arc(mx(0),my(FZ),9,0,7); g.fillStyle='#9cc7c9'; g.fill(); g.stroke();
-    g.fillStyle='#4a3520'; g.font='700 20px "Noto Sans TC",sans-serif'; g.fillText('校門',mx(0),my(14)); g.fillText('指南路二段',mx(-100),my(30)); g.fillText('醉夢溪',mx(-175),my(-145));
-    g.fillText('四維道',mx(-120),my(swZ(-120))-12); g.fillText('八德道',mx(-14),my(bdZ(-14))+24);
+    g.fillStyle='#4a3520'; g.font='700 20px "Noto Sans TC",sans-serif'; g.fillText('校門',mx(0),my(14)); g.fillText('指南路二段',mx(-100),my(30)); g.fillText(JINGMEI?'指南溪':'醉夢溪',mx(-175),my(-145));
+    { const lx=WEST_LANE?-40:-120; g.fillText('四維道',mx(lx),my(swZ(lx))-12); } g.fillText('八德道',mx(-14),my(bdZ(-14))+24);
     return { lineCap:g.lineCap, lineJoin:g.lineJoin, textAlign:g.textAlign };
   }
   function drawDetails(c, { haveMap, crystals, player = null, baseStyle }) {

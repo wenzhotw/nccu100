@@ -62,6 +62,10 @@ function build() {
   [-1,1].forEach(s=>{ const sh=new THREE.Shape(); sh.moveTo(0,0); sh.lineTo(6*s,0); sh.lineTo(4.6*s,6.5); sh.lineTo(0,6.5); sh.closePath();
     const g=new THREE.ExtrudeGeometry(sh,{depth:22,bevelEnabled:false}); const m=new THREE.Mesh(g,GTILE); m.position.set(s*18.6,0,-12); m.castShadow=m.receiveShadow=true; gymG.add(m); outline(m,0.08);
     block(s*21.6,2.8,10.02,3.4,2.2,0.1,'#3a454f',0,gymG); });
+  /* 背面（朝停車場、西側道路）：灰色牆腳、高窗帶和分割線，不再是一整片白牆 */
+  block(0,1.7,-14.06,37.6,1.8,0.1,'#aab0b4',0,gymG); block(0,10.4,-14.06,29,1.5,0.1,'#4c5d6a',0.02,gymG); for(let x=-12;x<=12;x+=3) block(x,10.4,-14.12,0.2,1.5,0.06,'#e6e6e2',0,gymG);
+  for(let x=-14;x<=14;x+=4) block(x,6,-14.05,0.1,6.6,0.06,'#c9cdcf',0,gymG); [[-9,2.4],[9,2.4]].forEach(([x,w])=>block(x,2.9,-14.1,w,2.7,0.08,'#6d7b86',0.02,gymG));
+  [-1,1].forEach(s=>block(s*21,3.6,-12.06,3.4,1.4,0.1,'#4c5d6a',0.02,gymG));
   /* 門前平台與整排階梯（高 1.6，八階） */
   block(0,0.8,13.3,46,1.6,6.6,'#d7d3ca',0.03,gymG);
   for(let i=1;i<=8;i++){ const h=1.6-0.2*i; if(h<=0) break; block(0,h/2,16.6+0.45*(i-0.5),46,h,0.45,i%2?'#cfcac0':'#d9d5cc',0.01,gymG); }

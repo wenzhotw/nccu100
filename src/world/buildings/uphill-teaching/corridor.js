@@ -9,7 +9,8 @@ import { along, heightAt, onLine } from './terrain.js';
 import { PosterSet, fillBoard } from './posters.js';
 import { rng, roadById, side } from './ground.js';
 
-const TILE = '#e2d9c6', GROUT = '#a89f90', BEAM = '#a9a498', WHITE = '#efece3', RED = '#b8362c', FELT = '#23493a', STEEL = '#c4c8c9', H = 2.75;
+const TILE = '#e2d9c6', GROUT = '#a89f90', BEAM = '#a9a498', WHITE = '#efece3', RED = '#b8362c', FELT = '#23493a', STEEL = '#8f979c', H = 2.75;
+const LOOP = new THREE.TorusGeometry(0.25, 0.035, 5, 8, Math.PI).rotateZ(-Math.PI / 2);
 const at = (pts, s) => { let i = 1; while (i < pts.length - 1 && pts[i].s < s) i++; const a = pts[i - 1], b = pts[i], t = Math.min(1, Math.max(0, (s - a.s) / (b.s - a.s))), k = (u, v) => u + (v - u) * t; const tx = k(a.tx, b.tx), tz = k(a.tz, b.tz), l = Math.hypot(tx, tz); return { x: k(a.x, b.x), z: k(a.z, b.z), y: k(a.y, b.y), tx: tx / l, tz: tz / l, s }; };
 
 /** 一段走廊：中心離路中心線 off，寬 w，每 step 公尺一間。board：-1 左邊有海報欄 */
@@ -46,7 +47,9 @@ function run(b, set, R, pts, { off, w, s0, s1, step = 3.1, board = -1, rail = 1 
       const m = f.P(f.len / 2, 0); obbC(m[0], m[1], f.len / 2, 0.22, -Math.atan2(f.t[1], f.t[0])); spot.push([...f.P(f.len / 2, 1), i]);
     }
     // 靠路側的鋼管扶手，每三間留一個開口
-    if (rail && !gap && i % 3 !== 1) { const o = board < 0 ? Q : L, u = side(p, o), v = side(q, o); for (const h of [0.5, 0.95]) b.beam([u[0], heightAt(...u) + h, u[1]], [v[0], heightAt(...v) + h, v[1]], 0.08, 0.08, STEEL, 0.02); for (const k of [1 / 3, 2 / 3]) { const x = u[0] + (v[0] - u[0]) * k, z = u[1] + (v[1] - u[1]) * k; b.box([x, heightAt(x, z) + 0.5, z], t, 0.07, 1, 0.07, STEEL, 0.02); } const m = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2], l = Math.hypot(v[0] - u[0], v[1] - u[1]); obbC(m[0], m[1], l / 2, 0.16, -Math.atan2((v[1] - u[1]) / l, (v[0] - u[0]) / l)); }
+    if (rail && !gap && i % 3 !== 1) { const o = board < 0 ? Q : L, u = side(p, o), v = side(q, o); const K = (k, h) => { const c = [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k]; return [c[0], heightAt(...u) + (heightAt(...v) - heightAt(...u)) * k + h, c[1]]; }, a0 = -Math.atan2(v[1] - u[1], v[0] - u[0]); for (const h of [0.45, 0.95]) b.beam(K(0.17, h), K(0.83, h), 0.07, 0.07, STEEL, 0.012);
+      for (const [k, e] of [[0.17, Math.PI], [0.83, 0]]) b.geo(LOOP, new THREE.Matrix4().makeRotationY(a0 + e).setPosition(...K(k, 0.7)), STEEL, 0.012);   // 兩端彎成半圓
+      for (const k of [1 / 3, 2 / 3]) { const x = u[0] + (v[0] - u[0]) * k, z = u[1] + (v[1] - u[1]) * k; b.box([x, heightAt(x, z) + 0.5, z], t, 0.07, 1, 0.07, STEEL, 0.02); } const m = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2], l = Math.hypot(v[0] - u[0], v[1] - u[1]); obbC(m[0], m[1], l / 2, 0.16, -Math.atan2((v[1] - u[1]) / l, (v[0] - u[0]) / l)); }
     // 屋頂也要擋鏡頭
     const o = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(q.x - p.x, q.z - p.z) + 0.6, 0.4, w + 1), basic({})); const c0 = side(p, off), c1 = side(q, off); o.position.set((c0[0] + c1[0]) / 2, (p.y + q.y) / 2 + H + 0.45, (c0[1] + c1[1]) / 2); o.rotation.y = -Math.atan2(p.tz, p.tx); o.visible = false; o.userData.cameraOccluder = true; scene.add(o);
   });

@@ -49,7 +49,7 @@ function roads() {
     ribbon(b, pts, -r.hw, r.hw, i => (noise(pts[i].x, pts[i].z) > 0.45 ? '#7d8088' : '#787b84'), main ? 0.09 : 0.06);
     const L = main ? 0.13 : 0.1;
     if (main) {
-      for (let i = 0; i + 1 < pts.length; i++) { const s = pts[i].s, solid = r.id === '渡賢橋' || (s > 44 && s < 120) || (s > 172 && s < 214) || s > 330; if (solid) { ribbon(line, pts, -0.17, -0.07, '#eeb544', L, i, i + 1); ribbon(line, pts, 0.07, 0.17, '#eeb544', L, i, i + 1); } else if (i % 4 < 2) ribbon(line, pts, -0.07, 0.07, '#eeb544', L, i, i + 1); }
+      for (let i = 0; i + 1 < pts.length; i++) { const s = pts[i].s, solid = (s > 44 && s < 120) || (s > 172 && s < 214) || s > 330; if (solid) { ribbon(line, pts, -0.17, -0.07, '#eeb544', L, i, i + 1); ribbon(line, pts, 0.07, 0.17, '#eeb544', L, i, i + 1); } else if (i % 4 < 2) ribbon(line, pts, -0.07, 0.07, '#eeb544', L, i, i + 1); }
       for (const s of [-1, 1]) ribbon(line, pts, s > 0 ? r.hw - 0.36 : -r.hw + 0.22, s > 0 ? r.hw - 0.22 : -r.hw + 0.36, s > 0 ? '#f4f0e6' : '#d2584a', L + 0.05);
     } else if (r.hw > 2.5) for (let i = 1; i + 1 < pts.length; i += 3) ribbon(line, pts, -0.07, 0.07, '#f4f0e6', L, i, i + 1);
     // 路緣石：沒有接到別條路的地方才有
@@ -59,6 +59,8 @@ function roads() {
       b.beam([p[0], heightAt(...p) + 0.06, p[1]], [q[0], heightAt(...q) + 0.06, q[1]], 0.24, 0.26, i % 2 ? CURB : '#cfc8b8', 0); void l; void y;
     }
   }
+  // 橋和環山一道轉折處補一塊路面，兩段鋪面之間不露草地
+  { const p = along(roadById('環山一道'), 1.5)[0], e = (o, u) => { const [x, z] = side(p, o); return [x + p.tx * u, p.y + 0.085 + u * 0.13, z + p.tz * u]; }; b.quad(e(3.3, -0.9), e(3.3, 0.5), e(-3.3, 0.5), e(-3.3, -0.9), '#7a7d86'); }
   // 路面大字「慢」與斑馬線
   const main = along(roadById('環山一道'), 1.5);
   for (const s0 of [66, 132, 200]) { const i = main.findIndex(p => p.s > s0); for (let k = -4; k <= 4; k++) { const p = main[i], c = [p.x + p.tx * 0, p.z]; const o = k * 0.7; const A = side(p, o - 0.2), B = side(p, o + 0.2), y = heightAt(p.x, p.z) + 0.15, e = 1.1; const q = main[i + 1]; const A2 = side(q, o - 0.2), B2 = side(q, o + 0.2), y2 = heightAt(q.x, q.z) + 0.15; line.quad([B[0], y, B[1]], [B2[0], y2, B2[1]], [A2[0], y2, A2[1]], [A[0], y, A[1]], '#f7f3e8'); void c; void e; } }
@@ -173,11 +175,11 @@ function bridge() {
   const b = new Batch(), pts = along(roadById('渡賢橋'), 1.8);
   for (const s of [-1, 1]) for (let i = 0; i + 1 < pts.length; i++) {
     const c = side(pts[i], s * 3.75), d = side(pts[i + 1], s * 3.75), l = Math.hypot(d[0] - c[0], d[1] - c[1]), t = [(d[0] - c[0]) / l, (d[1] - c[1]) / l], m = [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2], y = (pts[i].y + pts[i + 1].y) / 2;
-    b.box([m[0], y - 1.1, m[1]], t, l + 0.05, 2.2, 0.7, '#c9c6bd', 0.05); b.box([m[0], y + 0.18, m[1]], t, l + 0.05, 0.36, 0.34, '#eceae2', 0.03); b.box([m[0], y + 1.02, m[1]], t, l + 0.05, 0.2, 0.34, '#f4f2ea', 0.04); b.box([c[0], y + 0.55, c[1]], t, 0.42, 1.1, 0.36, '#f0eee6', 0.03);
+    b.box([m[0], y - 1.1, m[1]], t, l + 0.05, 2.2, 0.7, '#c9c6bd', 0.05); b.box([m[0], y + 0.18, m[1]], t, l + 0.05, 0.36, 0.34, '#eceae2', 0); b.box([m[0], y + 1.02, m[1]], t, l + 0.05, 0.2, 0.34, '#f4f2ea', 0.012); b.box([c[0], y + 0.55, c[1]], t, 0.42, 1.1, 0.36, '#f0eee6', 0);
   }
   // 過橋後靠溪側的白欄杆再延伸一段，接到木棧道
   const ext = along(roadById('環山一道'), 1.8).filter(p => p.s < 9.4);
-  for (let i = 0; i + 1 < ext.length; i++) { const c = side(ext[i], 3.95), d = side(ext[i + 1], 3.95), t = [ext[i].tx, ext[i].tz]; for (const [h, w, e] of [[0.15, 0.32, 0.34], [1.02, 0.2, 0.34]]) b.beam([c[0], ext[i].y + h, c[1]], [d[0], ext[i + 1].y + h, d[1]], e, w, '#f0eee6', 0.03); b.box([c[0], ext[i].y + 0.55, c[1]], t, 0.4, 1.1, 0.36, '#f4f2ea', 0.03); }
+  for (let i = 0; i + 1 < ext.length; i++) { const c = side(ext[i], 3.95), d = side(ext[i + 1], 3.95), t = [ext[i].tx, ext[i].tz]; for (const [h, w, e] of [[0.15, 0.32, 0.34], [1.02, 0.2, 0.34]]) b.beam([c[0], ext[i].y + h, c[1]], [d[0], ext[i + 1].y + h, d[1]], e, w, '#f0eee6', 0); b.box([c[0], ext[i].y + 0.55, c[1]], t, 0.4, 1.1, 0.36, '#f4f2ea', 0); }
   b.build('渡賢橋');
 }
 

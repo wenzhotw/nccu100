@@ -6,6 +6,7 @@
 import { state } from '../../../core/state.js';
 import { hemi, sun } from '../../environment/sky.js';
 import { defineBuilding } from '../../registry.js';
+import { DUXIAN } from '../../layout.js';
 import { BOUND, FOOT, GATE, PADS, PATHS, RIVERS, ROADS, SPAWN, STATUE, STOP, W } from './layout.js';
 import { clampWalk, getField, heightAt, onLine, polyDistance } from './terrain.js';
 import { Batch } from './batch.js';
@@ -22,8 +23,8 @@ const g = p => { const [x, z] = W([p.x, p.z]); return { x, z }; };
 /** 走過來（過橋）或搭公車（百年樓站），落點不同 */
 const BY_FOOT = { ...g(SPAWN), yaw: -0.53, face: 2.61, pitch: 0.16 }, BY_BUS = { ...g(STOP), yaw: 0.52, face: -2.62, pitch: 0.16 };
 /** 山下的渡賢橋：過了橋南端就換到這張地圖；下山時站回橋上 */
-const BRIDGE = { x: 15.67, z: -188.1 };
-const HOME_FOOT = { x: 18.6, z: -179.7, yaw: -2.8, pitch: 0.26, face: 0.34 }, HOME_BUS = { x: 31, z: -88.5, yaw: Math.PI / 2, pitch: 0.3, face: -Math.PI / 2 };
+const BRIDGE = { x: DUXIAN.x, z: DUXIAN.z1 + 3 };
+const HOME_FOOT = { x: DUXIAN.x, z: DUXIAN.z0 - 7.6, yaw: Math.PI, pitch: 0.26, face: 0 }, HOME_BUS = { x: 31, z: -88.5, yaw: Math.PI / 2, pitch: 0.3, face: -Math.PI / 2 };
 const light = {};
 const spawn = { ...BY_FOOT }, home = { ...HOME_FOOT }, ride = {};
 const walkIn = () => { Object.assign(spawn, BY_FOOT); ride.up = undefined; }, busIn = () => { Object.assign(spawn, BY_BUS); ride.up = '搭乘校園公車前往山上校區教學區'; };
@@ -74,7 +75,8 @@ export default defineBuilding({
   name: '山上校區教學區',
   build() {},   // 山下沒有要蓋的東西，渡賢橋在 terrain/river.js
   // 山下地圖上標出從哪裡上山
-  map: [{ draw(g, mx, my) { const x = mx(19.3), y = my(-168); g.save(); g.font = '700 15px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const t = '過橋往山上校區', w = g.measureText(t).width + 18; g.fillStyle = '#d2584a'; g.fillRect(x - w / 2, y - 12, w, 24); g.beginPath(); g.moveTo(x - 7, y + (my(-178) > y ? 12 : -12)); g.lineTo(x + 7, y + (my(-178) > y ? 12 : -12)); g.lineTo(x, y + (my(-178) > y ? 21 : -21)); g.fill(); g.fillStyle = '#fff'; g.fillText(t, x, y); g.restore(); } }],
+  map: [{ draw(g, mx, my) { const x = mx(62), y = my(-203); g.save(); g.font = '700 15px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const t = '過橋往山上校區', w = g.measureText(t).width + 18; g.fillStyle = '#d2584a'; g.fillRect(x - w / 2, y - 12, w, 24); g.beginPath(); g.moveTo(x - w / 2, y - 7); g.lineTo(x - w / 2, y + 7); g.lineTo(x - w / 2 - 10, y); g.fill();   // 橋在左邊（西邊）
+    g.fillStyle = '#fff'; g.fillText(t, x, y); g.restore(); } }],
   interior: {
     build, heightAt, zone, spawn, ride,
     outdoor: true, sharedSky: true, miniMap,

@@ -37,7 +37,7 @@ function resolveCore(p){
   }
   if(roomClamp) roomClamp(p);
   else { let zMax=29.5; for(const a of walkAreas) if(p.x>=a.x0&&p.x<=a.x1) zMax=Math.max(zMax,a.zMax);
-    p.x=Math.max(-265,Math.min(195,p.x)); p.z=Math.max(-230,Math.min(zMax,p.z)); }
+    p.x=Math.max(-265,Math.min(212,p.x)); p.z=Math.max(-242,Math.min(zMax,p.z)); }
 }
 
 export { addWalkArea, boxC, circC, colliders, obbC, resolve, setActiveColliders, setRoomClamp };

@@ -6,4 +6,4 @@
 
 ## 筆記
 
-三個檔案：exterior.js 外觀（正面屋頂是平的）、corridor.js 與行政大樓之間的廊道、interior.js 可走進去的禮堂（放在 x=IX=300 的獨立空間，進出時切換燈光）。
+三個檔案：exterior.js 外觀（正面屋頂是平的）、corridor.js 與行政大樓之間的廊道（往南接 terrain/fengyu-corridor.js 的風雨走廊，一路通到渡賢橋）、interior.js 可走進去的禮堂（放在 x=IX=300 的獨立空間，進出時切換燈光）。

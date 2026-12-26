@@ -13,6 +13,7 @@ import { createStreet, signGeometry } from './model.js';
 import { H_COLS, H_ROWS, cellUV, signSheet } from './signs.js';
 import { SOUTH, S_ARCADE, S_DEPTH, FACE, southCollisionBoxes, southNameAt, worldZ } from './south.js';
 import { buildStreetscape } from './streetscape.js';
+import { buildBraised } from './braised.js';
 
 const WHEEL = new THREE.CylinderGeometry(0.22, 0.22, 0.12, 10);
 const BOLLARD = new THREE.CylinderGeometry(0.13, 0.17, 0.7, 8);
@@ -66,9 +67,10 @@ function build() {
     if (u.kind === 'road') {
       for (let x = u.x0 + 0.7; x < u.x1 - 0.3; x += 1.1) flat(0.55, 2.6, '#f4f4ee', x, 0.034, 35.2);
       for (let z = 40; z < 70; z += 4) flat(0.14, 2, '#f2d36b', u.x, 0.034, z);
-    } else flat(0.12, 30, '#c2453f', u.x0 + 0.15, 0.034, 53);
+    } else flat(0.12, 30, '#c2453f', u.braised ? u.x1 - 0.15 : u.x0 + 0.15, 0.034, 53);
   }
   collisionBoxes().forEach(c => boxC(...c));
+  buildBraised(PLACED.find(u => u.braised), PLACED.find(u => u.no === '149'));
   addWalkArea(X0, X1, FRONT + ARCADE);
 
   // 人行道外側的機車，每三台空一段，不擋店門

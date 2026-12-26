@@ -9,6 +9,8 @@ import { clearArea } from './layout.js';
 clearArea('玫苑',112,7,12,7);
 clearArea('集英樓（原新聞館預定地）',114,-26,20,8);
 clearArea('大智樓',150,7,26,7);
-clearArea('大勇樓',148,-48,32,8);
+clearArea('新聞館',113.5,-37.2,20,7);
+clearArea('大勇樓',148,-60,32,7.4);
+clearArea('逸仙樓',-77.7,-28.2,9.8,17.4);
 clearArea('學思樓',-62,-2,14,12);
 // 法學院後方的照片街區由 law-education-route 模組提供實體建築與地圖。
