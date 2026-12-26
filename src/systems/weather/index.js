@@ -17,7 +17,8 @@ import { AU } from '../audio.js';
 import { SPH, mk, toon } from '../../render/kit.js';
 import { NPCS, cop } from '../../actors/npc.js';
 import { rig } from '../../actors/player.js';
-import { groundH, indoor, lerpA, pos, spots, vel, zoneOf } from '../../core/gameplay.js';
+import { groundH, indoor, lerpA, pos, sheltered, spots, vel, zoneOf } from '../../core/gameplay.js';
+import * as ROOMS from '../../core/rooms.js';
 import { dlg, openDialog, toast } from '../../ui/dialog.js';
 import { openChoice } from '../../ui/choice.js';
 import { showEnding } from '../../ui/ending.js';
@@ -38,7 +39,7 @@ const rainGeo = new THREE.BufferGeometry(), rp = new Float32Array(N * 6);
 for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * BOX, y = Math.random() * TOP, z = (Math.random() - 0.5) * BOX; rp.set([x, y, z, x + 0.06, y - 0.7, z + 0.03], i * 6); }
 rainGeo.setAttribute('position', new THREE.BufferAttribute(rp, 3));
 const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#dfeaf5', transparent: true, opacity: 0, depthWrite: false }));
-rain.frustumCulled = false; rain.visible = false; rain.userData.noOcc = true; scene.add(rain);
+rain.frustumCulled = false; rain.visible = false; rain.userData.noOcc = true; scene.add(rain); ROOMS.carry(rain);   // 山上校區也會下雨
 
 // 天色變暗：天空的 gloom 參數在 world/environment/sky.js
 const base = { hemi: hemi.intensity, sun: sun.intensity, fog: scene.fog.color.clone(), near: scene.fog.near, far: scene.fog.far };
@@ -103,7 +104,7 @@ function startRain() {
   toast(W.rain.start);
   // 眼前出現一把雨傘
   storyClock.after(() => {
-    if (!raining || holding) return;
+    if (!raining || holding || indoor()) return;   // 傘和警察的劇情只在山下
     const a = state.yaw;
     const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
     const x = pos.x + fx * 3, z = pos.z + fz * 3;
@@ -127,6 +128,7 @@ function takeUmbrella() {
 function sendCop() {
   if (festivalStoriesPaused(state)) return;
   if (!holding || over || !cop) return;
+  if (ROOMS.outdoorRoom(state.room)) { storyClock.after(sendCop, 3000); return; }   // 人在山上，等下山再追
   // 從主角背後不遠的地方衝過來
   const bx = Math.sin(state.yaw), bz = Math.cos(state.yaw);
   const p = cop.g.position; p.x = pos.x + bx * 14; p.z = pos.z + bz * 14;
@@ -228,7 +230,7 @@ function tick() {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!state.started) return;
   if (!paused) storyClock.flush();
-  state.holdUmbrella = holding && held.visible && !indoor();
+  state.holdUmbrella = holding && held.visible && !sheltered();
   if (!npcUmbrellas.length) giveNpcUmbrellas();
   const open = gloom > 0.35; npcUmbrellas.forEach(u => { u.visible = open; });
   if (!paused) updateLion(storyDt);
@@ -237,11 +239,11 @@ function tick() {
   // 天色漸變
   gloom += ((raining ? 1 : 0) - gloom) * (1 - Math.exp(-dt * 0.8));
   // 四維堂室內有自己的燈光，室內時不動燈光和色調
-  if (!indoor()) applyGloom(gloom); else skyU.gloom.value = gloom;
-  tint.style.opacity = indoor() ? 0 : (0.3 * gloom).toFixed(3);
-  rain.material.opacity = 0.75 * gloom; rain.visible = gloom > 0.02 && !indoor();
+  if (!indoor() || ROOMS.current?.def?.sharedSky) applyGloom(gloom); else skyU.gloom.value = gloom;
+  tint.style.opacity = sheltered() ? 0 : (0.3 * gloom).toFixed(3);
+  rain.material.opacity = 0.75 * gloom; rain.visible = gloom > 0.02 && !sheltered();
   if (rain.visible) {
-    rain.position.set(pos.x, 0, pos.z);
+    rain.position.set(pos.x, indoor() ? pos.y - 2 : 0, pos.z);
     const a = rainGeo.attributes.position.array;
     for (let i = 0; i < N; i++) {
       const j = i * 6; let y = a[j + 1] - 24 * dt;
@@ -261,9 +263,9 @@ function tick() {
   }
   if (!raining) return;
   rainT -= storyDt; if (rainT <= 0) { stopRain(); return; }
-  rainTick -= storyDt; if (rainTick <= 0) { rainTick = 0.38; if (!indoor()) AU.sfx('rain'); }
+  rainTick -= storyDt; if (rainTick <= 0) { rainTick = 0.38; if (!sheltered()) AU.sfx('rain'); }
   const free = dlg.hidden && !state.busy && !state.driving;
-  // 淋雨扣體力
+  // 淋雨扣體力。只在山下：傘在山下，人在山上撿不到
   if (free && !holding && !indoor()) { setHP(hp - W.rain.drainPerSecond * storyDt); if (hp <= 0) gameOver(W.rain.soaked); }
   // 四維道踩到噴水磁磚
   tileT -= storyDt;

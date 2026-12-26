@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { MOBILE, renderer, scene } from '../../core/engine.js';
 import { noiseTexture, paintClouds } from './clouds.js';
+import { registerSky } from '../../core/rooms.js';
 
 /* ---------- sky, light, clouds ---------- */
 const SUN=new THREE.Vector3(0.72,0.6,0.34).normalize();
@@ -88,5 +89,6 @@ sun.shadow.bias=-0.0006;
 sun.shadow.normalBias=0.04;
 scene.add(sun);
 scene.add(sun.target);
+registerSky([sky,hemi,sun,sun.target]);   // 借給山上校區教學區用（core/rooms.js）
 
 export { SUN, hemi, sky, skyU, sun };

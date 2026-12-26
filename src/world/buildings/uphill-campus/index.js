@@ -49,7 +49,7 @@ function enterUphill() {
 
 export default defineBuilding({
   id: 'uphill-campus',
-  name: '山上校區',
+  name: '山上校區宿舍區',
   // 山下校園裡沒有要蓋的東西（乘車處在行政大樓）
   build() {},
   interior: [{
@@ -62,8 +62,9 @@ export default defineBuilding({
     onEnter() { enterUphill(); updateMap(state.time); },
     onExit() { if (timeButton) timeButton.hidden = true; },
     // 搭公車的轉場畫面與小地圖文字（見 core/gameplay.js、systems/feel.js）
-    ride: { up: '搭乘校園公車「一路」前往山上校區', down: '搭乘校園公車「一路」返回山下校區' },
+    ride: { up: '搭乘校園公車「一路」前往山上校區宿舍區', down: '搭乘校園公車「一路」返回山下校區' },
     miniSub: '公車站在南邊',
+    outdoor: true,   // 另一張戶外地圖：會下雨、記得站在哪裡（core/rooms.js）；天空與日夜仍用這裡自己的
     entrance: { x: BOARD.x, z: BOARD.z, r: 3, label: '搭公車上山' },
     spawn: { ...SPAWN, pitch: 0.28 },
     exit: { x: STOP.x, z: STOP.z - 0.8, r: 3, label: '搭公車下山' },

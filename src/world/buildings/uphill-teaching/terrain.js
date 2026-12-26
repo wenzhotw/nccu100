@@ -1,0 +1,105 @@
+/**
+ * 教學區的地面高度與可走範圍（純計算，可在 Node 測試）。
+ *
+ * 底圖是等高線內插的真實地形（data/terrain.json）。蓋房子的地方整平、路和樓梯照中心線的高度切出來，
+ * 旁邊慢慢接回山坡。第一次上山時算好 1.5 公尺一格的表，之後只查表。
+ */
+import data from './data/terrain.json' with { type: 'json' };
+import { BOUND, DISCS, FOOT, PADS, PATHS, RIVERS, ROADS, STATUE, W, Y } from './layout.js';
+
+export const CELL = 1.5;
+export const NX = Math.round((BOUND.x1 - BOUND.x0) / CELL) + 1, NZ = Math.round((BOUND.z1 - BOUND.z0) / CELL) + 1;
+const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+
+/** 真實地形的海拔（地圖座標，雙線性內插） */
+export function rawElevation(x, z) {
+  const { x0, z0, cell, nx, nz, h } = data;
+  const a = Math.min(nx - 1.001, Math.max(0, (x - x0) / cell)), b = Math.min(nz - 1.001, Math.max(0, (z - z0) / cell)), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * nx + i;
+  return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + nx] * (1 - u) + h[k + nx + 1] * u) * v;
+}
+export function insidePoly(p, x, z) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
+/** 點到線段：回傳 [距離, 線段上的比例] */
+function toSegment(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return [Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; }
+export function polyDistance(p, x, z) { if (insidePoly(p, x, z)) return 0; let d = 1e9; for (let i = 0, j = p.length - 1; i < p.length; j = i++) d = Math.min(d, toSegment(x, z, p[j], p[i])[0]); return d; }
+/** 最近的路中心線：距離與那一點的海拔。兩段接頭附近取平均，轉彎處高度才不會跳 */
+export function onLine(line, x, z) {
+  let best = 1e9, e = 0;
+  for (let i = 1; i < line.pts.length; i++) { const a = line.pts[i - 1], b = line.pts[i], [d, t] = toSegment(x, z, a, b); if (d < best) { best = d; e = a[2] + (b[2] - a[2]) * t; } }
+  return [best, e];
+}
+const box = (pts, m) => pts.reduce((b, p) => [Math.min(b[0], p[0] - m), Math.max(b[1], p[0] + m), Math.min(b[2], p[1] - m), Math.max(b[3], p[1] + m)], [1e9, -1e9, 1e9, -1e9]);
+const LINES = [...ROADS, ...PATHS].map(l => ({ ...l, src: l, box: box(l.pts, l.flat + 9), blend: l.blend ?? (l.step ? 1.2 : PATHS.includes(l) ? 2 : 7) }));
+const CREEKS = RIVERS.map(l => ({ ...l, box: box(l.pts, l.flat + l.blend + 2) }));
+const FLATS = PADS.map(p => ({ ...p, box: box(p.poly, p.m + 2) }));
+const inBox = (b, x, z) => x > b[0] && x < b[1] && z > b[2] && z < b[3];
+
+/** 某一點的海拔與可不可以走 */
+export function sample(x, z) {
+  let e = rawElevation(x, z), walk = false, hard = false, safe = false, pad = null, road = false;
+  for (const l of CREEKS) if (inBox(l.box, x, z)) { const [d, le] = onLine(l, x, z); if (d < l.flat + l.blend) e += (Math.min(e, le - l.dig) - e) * (1 - smooth((d - l.flat) / l.blend)); }
+  for (const p of FLATS) if (inBox(p.box, x, z)) { const d = polyDistance(p.poly, x, z); if (d < p.m) e += (p.e - e) * (1 - smooth(d / p.m)); if (p.walk && d < 0.8) walk = hard = true; if (d === 0) pad = p; else if (p.id === '傳播學院' && d < 9 && x < 98 && z < -76) e = Math.min(e, p.e - 0.5 - d * 0.18); }
+  for (const l of LINES) if (inBox(l.box, x, z)) { const [d, le] = onLine(l, x, z); const isPath = PATHS.includes(l.src); if (isPath && road) continue;   // 步道接到路面時，以路面為準
+    if (!isPath && d < l.hw + 0.5) road = true;
+    if (l.step && !pad && d < l.flat + 3) e = Math.min(e, le - 0.25 + Math.max(0, d - l.flat) * 0.5);   // 樓梯兩旁的土不能高過踏面 
+    // 平臺裡面以平臺為準：路肩只留一點點，中間的高低差交給擋土牆，鋪面才不會被扯破
+    const flat = pad && l.blend === 7 ? l.hw + 0.9 : l.flat, blend = pad && l.blend === 7 ? 1.2 : l.blend;
+    if (d < flat + blend) e += (le - e) * (1 - smooth((d - flat) / blend)); if (d < l.hw + 0.2) safe = true;
+     if (d < l.flat + 0.4) walk = hard = true; else if (d < l.flat + 3.5) walk = true; }
+  return { e, walk, hard, safe };
+}
+
+let field = null;
+export function getField() {
+  if (field) return field;
+  const h = new Float32Array(NX * NZ), walk = new Uint8Array(NX * NZ), hard = new Uint8Array(NX * NZ), safe = new Uint8Array(NX * NZ);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const s = sample(BOUND.x0 + i * CELL, BOUND.z0 + j * CELL), k = j * NX + i; h[k] = Y(s.e); walk[k] = s.walk ? 1 : 0; hard[k] = s.hard ? 1 : 0; safe[k] = s.safe ? 1 : 0; }
+  // 草坡太陡就不能走（爬不上去，也不會掉下擋土牆）
+  for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i; if (walk[k] && !safe[k] && Math.max(Math.abs(h[k + 1] - h[k - 1]), Math.abs(h[k + NX] - h[k - NX])) / (2 * CELL) > 0.75) walk[k] = 0; }
+  return field = { h, walk, hard };
+}
+/** 遊戲座標（x 向西、z 向北）的地面高度 */
+export function heightAt(gx, gz) {
+  // 銅像的圓形臺階
+  for (const s of ROUND) { const dx = gx + s.x, dz = gz + s.z; if (Math.abs(dx) < s.r && Math.abs(dz) < s.r) { const d = Math.hypot(dx, dz); if (d < s.r) return Y(s.y) + Math.min(s.n, 1 + Math.floor((s.r - d) / s.run)) * s.rise; } }
+  return fieldHeight(gx, gz);
+}
+const ROUND = [STATUE, ...DISCS];
+function fieldHeight(gx, gz) {
+  const { h } = getField(), a = Math.min(NX - 1.001, Math.max(0, (-gx - BOUND.x0) / CELL)), b = Math.min(NZ - 1.001, Math.max(0, (-gz - BOUND.z0) / CELL)), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i;
+  // 跟地面網格同一條對角線切成兩個三角形，腳和鋪面才會貼著看得到的地
+  return u + v <= 1 ? h[k] + (h[k + 1] - h[k]) * u + (h[k + NX] - h[k]) * v : h[k + NX + 1] + (h[k + NX] - h[k + NX + 1]) * (1 - u) + (h[k + 1] - h[k + NX + 1]) * (1 - v);
+}
+export function walkable(gx, gz) {
+  const i = Math.round((-gx - BOUND.x0) / CELL), j = Math.round((-gz - BOUND.z0) / CELL);
+  return i > 1 && j > 1 && i < NX - 2 && j < NZ - 2 && getField().walk[j * NX + i] === 1;
+}
+const WALLS = Object.values(FOOT).map(p => p.map(W)).map(p => ({ p, box: box(p, 0.5) }));
+/** 建築外牆：離牆 0.4 公尺以內不能站 */
+export const blocked = (x, z) => WALLS.some(w => inBox(w.box, x, z) && polyDistance(w.p, x, z) < 0.4);
+/** 限制主角：正前方走不過去就往旁邊試，沿著牆或邊坡滑過去。跟上一個位置差太遠代表是瞬間移動，直接接受 */
+let last = null;
+const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.5, -1.5];
+export function clampWalk(p) {
+  if (last) {
+    const dx = p.x - last.x, dz = p.z - last.z, len = Math.hypot(dx, dz);
+    if (len > 1e-6 && len < 3) {
+      const h0 = heightAt(last.x, last.z);
+      let done = false;
+      for (const a of TURNS) { const k = Math.cos(a), s = Math.sin(a), x = last.x + (dx * k - dz * s) * k, z = last.z + (dx * s + dz * k) * k; if (walkable(x, z) && !blocked(x, z) && heightAt(x, z) - h0 < 0.5) { p.x = x; p.z = z; done = true; break; } }
+      if (!done) { p.x = last.x; p.z = last.z; }
+    }
+  }
+  last = { x: p.x, z: p.z };
+}
+/** 沿路取樣：每隔 step 公尺一點，回傳遊戲座標的位置、方向與高度 */
+export function along(line, step = 1.5) {
+  const out = []; let s = 0;
+  for (let i = 1; i < line.pts.length; i++) {
+    const a = line.pts[i - 1], b = line.pts[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / step));
+    for (let k = i === 1 ? 0 : 1; k <= n; k++) { const t = k / n; out.push({ x: -(a[0] + (b[0] - a[0]) * t), z: -(a[1] + (b[1] - a[1]) * t), y: Y(a[2] + (b[2] - a[2]) * t), s: s + len * t }); }
+    s += len;
+  }
+  // 方向取前後兩點，轉彎才平順
+  out.forEach((p, i) => { const a = out[Math.max(0, i - 1)], b = out[Math.min(out.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; p.tx = (b.x - a.x) / l; p.tz = (b.z - a.z) / l; });
+  return out;
+}
