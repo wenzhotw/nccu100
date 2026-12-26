@@ -14,13 +14,30 @@ const {createCapybara,getCapybaraAssembly}=await import('../../src/actors/capyba
 // v2.02 加運動學程代表 bz26-pg-P05（Claude，經 wenzhotw 核可）：多 1 個角色根、36 個節點、28 個網格、3 種材質、2 張貼圖；geometries 與 attributeBytes 仍沿用原基線比大小。
 const baseline={roots:111,nodes:5965,meshes:4765,geometries:1522,materials:616,textures:248,attributeBytes:19774624};
 const roots=new Set(),geometries=new Set(),materials=new Set(),textures=new Set();
-const routed=[],exceptions=[],ids=[];let nodes=0,meshes=0;
+const routed=[],exceptions=[],ids=[];let nodes=0,meshes=0,untouchedTextSlots=0,humanFaces=0;
+const faceKeys=new Map();
 const hook=Symbol.for('nccu100.all-npc-resource-audit');
 globalThis[hook]=(id,root,npc)=>{
  if(npc){assert.ok(npc.assembly);assert.equal(npc.assembly.root,npc.g);assert.equal(npc.assembly.body,npc.rig);assert.equal(npc.assembly.joints,npc.P);assert.equal(npc.assembly.headCenter,npc.P.head);assert.equal(npc.assembly.kind,id==='biz-tsai'?'capybara':'humanoid');assert.ok(npc.assembly.parts);assert.ok(npc.assembly.limbParts);}
  ids.push(id);
  if(roots.has(root))return;
  roots.add(root);
+ if(npc){
+  for(const sprite of [npc.sp,npc.tag].filter(Boolean)){
+   assert.equal(sprite.material.map,null,`${id}: unvisited NPC must not allocate text texture`);
+   assert.equal(sprite.visible,false,`${id}: unvisited text is hidden`);
+   untouchedTextSlots++;
+  }
+  if(npc.assembly.kind==='humanoid'){
+   const brow=npc.look?.brow||npc.look?.hair||'#2a2220';
+   humanFaces++;
+   for(const key of ['fA','fB','fC']){
+    const texture=npc.P[key], pair=JSON.stringify([brow,key]);
+    if(faceKeys.has(pair)) assert.equal(texture,faceKeys.get(pair),`${id}: identical ${key} shared`);
+    else faceKeys.set(pair,texture);
+   }
+  }
+ }
  const assembly=getHumanoidAssembly(root);
  if(id==='biz-tsai'){assert.equal(assembly,undefined,'capybara must not become a humanoid');const animal=getCapybaraAssembly(root);assert.ok(animal,'explicit nonhuman factory provenance');assert.equal(animal.body.parent,root);exceptions.push(id);}
  else{
@@ -62,7 +79,16 @@ test('whole-corpus retained geometry/buffer bytes improve without adding meshes,
  for(const geometry of geometries){for(const attribute of Object.values(geometry.attributes))attributeBytes+=attribute.array.byteLength;if(geometry.index)attributeBytes+=geometry.index.array.byteLength;}
  const actual={roots:roots.size,nodes,meshes,geometries:geometries.size,materials:materials.size,textures:textures.size,attributeBytes};
  t.diagnostic(JSON.stringify({baseline,actual,scope:'retained references and vertex/index array bytes; not peak heap, GPU memory, build CPU, draw calls or FPS'}));
- for(const key of ['roots','nodes','meshes','materials','textures'])assert.equal(actual[key],baseline[key],key);
+ for(const key of ['roots','nodes','meshes','materials'])assert.equal(actual[key],baseline[key],key);
+ // This corpus has 110 speech sprites, 19 name tags and 109 humanoid faces
+ // with 38 exact brow colors. The legacy audit counted only the displayed open map.
+ assert.equal(untouchedTextSlots,129);
+ assert.equal(humanFaces,109);
+ assert.equal(faceKeys.size,38*3);
+ assert.equal(new Set(faceKeys.values()).size,faceKeys.size,'different face keys must not alias');
+ const expectedTextures=baseline.textures-untouchedTextSlots-(humanFaces-faceKeys.size/3);
+ assert.equal(expectedTextures,48);
+ assert.equal(actual.textures,expectedTextures,'exact expected reduction, not a relaxed ceiling');
  assert.ok(actual.geometries<baseline.geometries,'canonical geometry must actually be reused');
  assert.ok(actual.attributeBytes<baseline.attributeBytes,'retained vertex/index bytes must actually decrease');
 });

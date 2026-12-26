@@ -116,6 +116,11 @@ const byId = new Map(NPCS.map(n => [n.id, n]));
 const out = [];
 export const POSE_SNAPSHOTS = [];
 const add = (id, root) => {
+  // 快照驗證的是原本完整外觀，不是開場尚未接近時的貼圖配置。
+  // 依原有 Sprite 畫法建立測試所需的名牌與空白泡泡，保留既有外觀基準。
+  const npc = NPCS.find(n => n.g === root);
+  if (npc?.tag) { npc.tag.ensureTexture(); npc.tag.visible = true; }
+  npc?.sp.ensureTexture();
   const parts = serialize(root), world = worldList(root);
   out.push({ id, fingerprint: hash(parts), worldFingerprint: hash(world), ...summarize(parts), parts, world });
   // 必須在泳裝／雄鷹轉換前，從真正的角色根節點和關節擷取；不可從序列化資料重建。

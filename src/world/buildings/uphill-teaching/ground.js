@@ -6,7 +6,7 @@ import { circC } from '../../../core/collision.js';
 import { solidEdge, railCrossesRoad } from './collision-edges.js';
 import { Batch, ccw, wall } from './batch.js';
 import { BOUND, DISCS, FOOT, PADS, PATHS, RIVERS, ROADS, W, Y } from './layout.js';
-import { CELL, NX, NZ, along, getField, heightAt, insidePoly, onLine, polyDistance, walkable } from './terrain.js';
+import { CELL, NX, NZ, along, getField, heightAt, insidePoly, onLine, polyDistance, walkable, ribbonQuads, bridgeJoinQuad, stepSpec, pathSegmentVisible } from './terrain.js';
 
 export const roadById = id => ROADS.find(r => r.id === id);
 const noise = (x, z) => Math.sin(x * 0.31 + Math.sin(z * 0.17) * 2) * Math.sin(z * 0.27 + Math.sin(x * 0.13) * 2);
@@ -36,9 +36,7 @@ function hills() {
 
 /** 沿路鋪一條帶子：o0、o1 是離中心線的左右位置（右正左負），貼著地面 */
 export function ribbon(b, pts, o0, o1, col, lift = 0.05, i0 = 0, i1 = pts.length - 1) {
-  const n = Math.max(1, Math.ceil((o1 - o0) / 1.6));
-  const at = (p, o) => { const x = p.x - p.tz * o, z = p.z + p.tx * o; return [x, Math.max(heightAt(x, z), Math.abs(o) < 3.4 ? p.y - 0.06 : -99) + lift, z]; };
-  for (let i = i0; i < i1; i++) for (let k = 0; k < n; k++) { const a = o0 + (o1 - o0) * k / n, c = o0 + (o1 - o0) * (k + 1) / n; b.quad(at(pts[i], c), at(pts[i + 1], c), at(pts[i + 1], a), at(pts[i], a), typeof col === 'function' ? col(i, k) : col); }
+  for (const {i,k,quad} of ribbonQuads(pts,o0,o1,lift,i0,i1)) b.quad(...quad, typeof col === 'function' ? col(i,k) : col);
 }
 /** 路上某點往旁邊 o 公尺 */
 export const side = (p, o) => [p.x - p.tz * o, p.z + p.tx * o];
@@ -61,10 +59,10 @@ function roads() {
     }
   }
   // 橋和環山一道轉折處補一塊路面，兩段鋪面之間不露草地
-  { const p = along(roadById('環山一道'), 1.5)[0], e = (o, u) => { const [x, z] = side(p, o); return [x + p.tx * u, p.y + 0.085 + u * 0.13, z + p.tz * u]; }; b.quad(e(3.3, -0.9), e(3.3, 0.5), e(-3.3, 0.5), e(-3.3, -0.9), '#7a7d86'); }
+  b.quad(...bridgeJoinQuad(), '#7a7d86');
   // 路面大字「慢」與斑馬線
   const main = along(roadById('環山一道'), 1.5);
-  for (const s0 of [66, 132, 200]) { const i = main.findIndex(p => p.s > s0); for (let k = -4; k <= 4; k++) { const p = main[i], c = [p.x + p.tx * 0, p.z]; const o = k * 0.7; const A = side(p, o - 0.2), B = side(p, o + 0.2), y = heightAt(p.x, p.z) + 0.15, e = 1.1; const q = main[i + 1]; const A2 = side(q, o - 0.2), B2 = side(q, o + 0.2), y2 = heightAt(q.x, q.z) + 0.15; line.quad([B[0], y, B[1]], [B2[0], y2, B2[1]], [A2[0], y2, A2[1]], [A[0], y, A[1]], '#f7f3e8'); void c; void e; } }
+  for (const s0 of [66, 132, 200]) { const i = main.findIndex(p => p.s > s0); for (let k = -4; k <= 4; k++) ribbon(line, main, k * 0.7 - 0.2, k * 0.7 + 0.2, '#f7f3e8', 0.15, i, i + 1); }
   b.build('道路', { shadow: false }); line.build('標線', { shadow: false });
 }
 
@@ -127,9 +125,9 @@ function paths() {
   for (const p of PATHS) {
     if (p.id === '銅像臺階') continue;
     const pts = along(p, p.step ? 0.36 : 1);
-    if (!p.step) { for (let i = 0; i + 1 < pts.length; i++) if (!DISCS.some(q => [pts[i], pts[i + 1]].some(k => Math.hypot(k.x + q.x, k.z + q.z) < q.r - 0.3))) ribbon(b, pts, -p.hw, p.hw, i % 4 ? '#c5bdad' : '#b5ab99', 0.07, i, i + 1); continue; }
+    if (!p.step) { for (let i = 0; i + 1 < pts.length; i++) if (pathSegmentVisible(pts,i)) ribbon(b, pts, -p.hw, p.hw, i % 4 ? '#c5bdad' : '#b5ab99', 0.07, i, i + 1); continue; }
     for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], c = pts[i + 1], up = c.y > a.y, y = Math.max(a.y, c.y), l = Math.hypot(c.x - a.x, c.z - a.z); if (Math.abs(c.y - a.y) < 0.02) { ribbon(b, pts, -p.hw, p.hw, '#c9c3b7', 0.06, i, i + 1); continue; }
-      const t = [-a.tz, a.tx]; b.box([(a.x + c.x) / 2, y - 0.1, (a.z + c.z) / 2], t, p.hw * 2 + 0.3, 0.44, l + 0.03, i % 2 ? '#c9c3b7' : '#c1baac', 0); b.box([(up ? a.x : c.x), y + 0.125, (up ? a.z : c.z)], t, p.hw * 2, 0.03, 0.07, '#8f8a80', 0); }
+      const {center,t,sx,sy,sz}=stepSpec(a,c,p.hw); b.box(center,t,sx,sy,sz, i % 2 ? '#c9c3b7' : '#c1baac', 0); b.box([(up ? a.x : c.x), y + 0.125, (up ? a.z : c.z)], t, p.hw * 2, 0.03, 0.07, '#8f8a80', 0); }
     // 傳播學院階梯靠山側：跟著往上斜的混凝土矮牆與花臺
     if (p.id === '傳播學院階梯') for (let i = 9; i + 3 < pts.length; i += 3) { const a = pts[i], c = pts[i + 3], q = side(a, 2.75), w = side(c, 2.75), h = 0.95; solidEdge(q, w, 0.5, Math.max(a.y, c.y) + h + 0.23); b.beam([q[0], a.y + h / 2 - 0.4, q[1]], [w[0], c.y + h / 2 - 0.4, w[1]], 0.34, h + 1, i % 2 ? '#aca698' : '#b4aea0', 0); b.beam([q[0], a.y + h + 0.16, q[1]], [w[0], c.y + h + 0.16, w[1]], 0.5, 0.14, '#cfc9ba', 0.03); const e = side(a, 3.5); if (i % 2) b.cyl(e[0], e[1], a.y + 0.6, a.y + 1.95, 0.72, 0.36, i % 4 === 1 ? '#5d9450' : '#76a85a', 7, 0.04); }
     // 兩側石砌邊與扶手

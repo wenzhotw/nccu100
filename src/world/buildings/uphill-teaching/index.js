@@ -8,7 +8,7 @@ import { hemi, sun } from '../../environment/sky.js';
 import { defineBuilding } from '../../registry.js';
 import { DUXIAN } from '../../layout.js';
 import { BOUND, FOOT, GATE, PADS, PATHS, RIVERS, ROADS, SPAWN, STATUE, STOP, W } from './layout.js';
-import { clampWalk, validateWalk, getField, heightAt, onLine, polyDistance } from './terrain.js';
+import { clampWalk, validateWalk, getField, heightAt, walkHeightAt, onLine, polyDistance } from './terrain.js';
 import { Batch } from './batch.js';
 import { buildGround } from './ground.js';
 import { buildCorridor } from './corridor.js';
@@ -78,7 +78,7 @@ export default defineBuilding({
   map: [{ draw(g, mx, my) { const x = mx(62), y = my(-203); g.save(); g.font = '700 15px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const t = '過橋往山上校區', w = g.measureText(t).width + 18; g.fillStyle = '#d2584a'; g.fillRect(x - w / 2, y - 12, w, 24); g.beginPath(); g.moveTo(x - w / 2, y - 7); g.lineTo(x - w / 2, y + 7); g.lineTo(x - w / 2 - 10, y); g.fill();   // 橋在左邊（西邊）
     g.fillStyle = '#fff'; g.fillText(t, x, y); g.restore(); } }],
   interior: {
-    build, heightAt, zone, spawn, ride,
+    build, heightAt: walkHeightAt, zone, spawn, ride,
     outdoor: true, sharedSky: true, miniMap,
     // 山坡上大面積的平牆容易出現自己擋自己的細條紋：影子往外推一點；地面反光偏暖，背光面才不會死灰
     onEnter() { light.bias ??= sun.shadow.normalBias; light.ground ??= hemi.groundColor.getHex(); sun.shadow.normalBias = 0.16; hemi.groundColor.set('#e0c79c'); },
