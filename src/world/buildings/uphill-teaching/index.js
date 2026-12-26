@@ -73,6 +73,8 @@ export default defineBuilding({
   id: 'uphill-teaching',
   name: '山上校區教學區',
   build() {},   // 山下沒有要蓋的東西，渡賢橋在 terrain/river.js
+  // 山下地圖上標出從哪裡上山
+  map: [{ draw(g, mx, my) { const x = mx(19.3), y = my(-168); g.save(); g.font = '700 15px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const t = '過橋往山上校區', w = g.measureText(t).width + 18; g.fillStyle = '#d2584a'; g.fillRect(x - w / 2, y - 12, w, 24); g.beginPath(); g.moveTo(x - 7, y + (my(-178) > y ? 12 : -12)); g.lineTo(x + 7, y + (my(-178) > y ? 12 : -12)); g.lineTo(x, y + (my(-178) > y ? 21 : -21)); g.fill(); g.fillStyle = '#fff'; g.fillText(t, x, y); g.restore(); } }],
   interior: {
     build, heightAt, zone, spawn, ride,
     outdoor: true, sharedSky: true, miniMap,
