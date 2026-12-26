@@ -95,11 +95,13 @@ function helpCard() {
 
 const visibleIds = () => new Set([...dialog.querySelectorAll('.j-slot > *')].filter(n => !n.hidden).map(n => n.id));
 let seen = new Set(), ready = false;
+/** 值不同才寫，避免沒意義的畫面更新 */
+const setHidden = (node, on) => { if (node.hidden !== on) node.hidden = on; };
 function adopt() {
   // 校園故事數字與支線文字由手帳自己顯示，原本的小牌子留在收起來的欄位裡，系統照常更新
   for (const node of [...dock.children]) if (node.tagName === 'BUTTON' || SLOT_OF[node.id]) slots[SLOT_OF[node.id] || 'other'].append(node);
-  for (const [id, card] of Object.entries(slotCards)) card.hidden = id !== 'items' && ![...slots[id].children].some(n => !n.hidden);
-  emptyItems.hidden = [...slots.items.children].some(n => !n.hidden);
+  for (const [id, card] of Object.entries(slotCards)) setHidden(card, id !== 'items' && ![...slots[id].children].some(n => !n.hidden));
+  setHidden(emptyItems, [...slots.items.children].some(n => !n.hidden));
 }
 function sync() {
   adopt();
@@ -200,9 +202,11 @@ function renderMap(j) {
 /* ---------- 開始收納（所有頁面的格子都建好之後） ---------- */
 slots.sound.append($('snd'), $('sndSettings'));
 $('snd').append(el('span', 'snd-label', '音樂與音效開關'));
-const watcher = new MutationObserver(sync);
+// 有些系統每一幀都會重設同一個 hidden 值，那不算變化，直接略過
+const changed = r => r.type === 'childList' || (r.oldValue === null) === r.target.hasAttribute('hidden');
+const watcher = new MutationObserver(records => { if (records.some(changed)) sync(); });
 watcher.observe(dock, { childList: true });
-for (const s of Object.values(slots)) watcher.observe(s, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+for (const s of Object.values(slots)) watcher.observe(s, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden'] });
 adopt(); seen = visibleIds();
 // 按下開始時各系統會把存檔裡的道具補顯示出來，那些不是新東西，等一下再開始亮紅點
 $('go').addEventListener('click', () => setTimeout(() => { sync(); ready = true; }, 1200));
@@ -257,7 +261,7 @@ function refreshGoal() {
   if (hadMap === false && j.main.haveMap && !j.festival) hintMap = true;   // 這次遊玩剛拿到地圖，提示一次
   hadMap = j.main.haveMap;
   if (hintMap && (j.festival || j.main.found)) hintMap = false;
-  mapHint.hidden = !hintMap; quickMap.classList.toggle('new', hintMap);
+  setHidden(mapHint, !hintMap); quickMap.classList.toggle('new', hintMap);
   if (now === signature) return;
   signature = now;
   goalCard.hidden = !j.goal;
