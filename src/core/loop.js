@@ -172,6 +172,24 @@ function simulate(frame){
 let shadowTick=0, shadowScene=null;
 if(MOBILE) renderer.shadowMap.autoUpdate=false;
 function shadowTurn(s){ if(!MOBILE) return; if(s!==shadowScene){ shadowScene=s; shadowTick=0; } renderer.shadowMap.needsUpdate=shadowTick++%2===0; }
+// 對話、小遊戲、護照等全畫面介面打開時，3D 場景被蓋住，不必每幀重畫。
+// 模擬仍繼續跑，關掉介面後下一幀恢復繪製。開始畫面第一幀畫完後也暫停，避免 SwiftShader／手機主執行緒被長幀卡住，開始鈕才能穩定點到。
+const COVER_IDS=['choice','bz-matching','bz-stage','bz-passport-overlay','bz-activity-map','quiz','shoot','gymGift','ending','installHelp'];
+function overlayVisible(id){ const el=document.getElementById(id); return !!(el&&!el.hidden); }
+function sceneCoveredByUi(){
+  // ?perf 要在開始畫面持續量到真實渲染幀，所以效能量測開啟時不暫停標題畫面。
+  if(!state.started) return !performanceMonitor.enabled;
+  // 原生 dialog 關閉後要再畫一幀，close 事件才會解鎖；全角色面板等開著時不能停畫。
+  if(state.bzBoothBrowsing||document.querySelector('dialog[open]')) return false;
+  if(!dlg.hidden||state.busy||state.recoveryOpen) return true;
+  if(!$('mapw').hidden) return true;
+  const audio=$('audioSettings'); if(audio&&!audio.hidden) return true;
+  if(document.getElementById('achv')?.classList.contains('on')) return true;
+  if(document.querySelector('.bz-browser:not([hidden])')) return true;
+  for(const id of COVER_IDS) if(overlayVisible(id)) return true;
+  return false;
+}
+let painted=false;
 function loop(){
   // 3D 畫面不可用時不讓角色在看不見的狀態繼續移動；回復首幀不污染畫質量測。
   if(contextRecovery.lost){
@@ -186,7 +204,12 @@ function loop(){
   shadowTurn(s);
   performanceMonitor.beginRender(renderer);
   late.actorPartsRefresh?.(); // 動作完成後同步已裝配原生部件，沒有設定時是空集合
-  try { if(POST) POST.render(s,camera,state.time,sheltered()); else renderer.render(s,camera); }
+  try {
+    if(!painted||!sceneCoveredByUi()){
+      if(POST) POST.render(s,camera,state.time,sheltered()); else renderer.render(s,camera);
+      painted=true;
+    }
+  }
   finally { performanceMonitor.endFrame(); }
   requestAnimationFrame(loop);
 }
