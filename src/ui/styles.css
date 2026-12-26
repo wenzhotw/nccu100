@@ -232,3 +232,14 @@ body.title #stick,body.title #jump{opacity:0;pointer-events:none}
   /* 活動按鈕原本各有樣式，放進選單後統一成同一種長條 */
   #hud .col.r #bz-activity-button,#hud .col.r #bz-exploration-button{border:0;border-radius:999px;background:var(--paper);color:var(--ink);font:700 14px var(--sans);text-align:left;padding:6px 16px}
 }
+
+/* 音量設定使用現有紙色、圓角和配色，不影響 3D 畫面。 */
+#audioSettings{position:fixed;inset:0;z-index:75;display:grid;place-items:center;background:rgba(35,42,77,.55);padding:18px;box-sizing:border-box}
+#audioSettings .sheet{width:min(100%,360px);max-height:100%;overflow:auto;box-sizing:border-box;border-radius:22px;background:var(--paper);color:var(--ink);padding:22px;box-shadow:var(--lift);display:grid;gap:12px}
+#audioSettings h2{font:900 22px var(--round);margin:0 0 5px}
+#audioSettings label{font-weight:700}
+#audioSettings input{width:100%;min-height:30px;accent-color:var(--gold2);touch-action:pan-x}
+#audioClose{background:var(--gold);border:0;border-radius:999px;padding:10px;font:900 15px var(--sans);box-shadow:0 4px 0 var(--gold2);margin-top:8px}
+body.title #sndSettings{pointer-events:none}
+
+#audioSettings[hidden]{display:none!important}

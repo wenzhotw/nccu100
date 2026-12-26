@@ -12,7 +12,7 @@ import { advance, banner, dlg } from '../ui/dialog.js';
 const keys={};
 state.stickV={x:0,y:0}; state.yaw=0; state.pitch=0.3; state.dist=6; state.started=false; state.busy=false;
 addEventListener('keydown',e=>{
-  if(state.bzBoothBrowsing) return;
+  if(state.bzBoothBrowsing || !$('audioSettings').hidden) return;
   keys[e.code]=true; if(!state.started||state.busy) return;
   if(e.code==='Space'){ e.preventDefault(); if(!dlg.hidden) advance(); else late.jump(); }
   if(e.code==='KeyE'||e.code==='KeyF'||e.code==='Enter'){ if(!dlg.hidden) advance(); else late.interact(); }
@@ -46,7 +46,19 @@ jumpBtn.addEventListener('pointercancel',jumpEnd);
 jumpBtn.addEventListener('pointerleave',jumpEnd);
 $('act').addEventListener('click',()=>late.interact());
 $('act2').addEventListener('click',()=>late.interactAlt());
-$('snd').addEventListener('click',()=>{ AU.init(); const m=AU.toggle(); $('snd').classList.toggle('off',m); });
+const snd=$('snd'), audioSettings=$('audioSettings'), sndSettings=$('sndSettings');
+function reflectAudio(){
+  const p=AU.preferences;snd.classList.toggle('off',p.muted);snd.setAttribute('aria-pressed',String(p.muted));
+  $('musicVolume').value=String(Math.round(100*p.music));$('sfxVolume').value=String(Math.round(100*p.sfx));
+}
+function setAudioPanel(open){audioSettings.hidden=!open;sndSettings.setAttribute('aria-expanded',String(open));if(open){resetHeldInput();reflectAudio();$('musicVolume').focus();}else (matchMedia('(pointer: coarse)').matches?$('hudMenu'):sndSettings).focus();}
+snd.addEventListener('click',()=>{AU.init();AU.toggle();reflectAudio();});
+sndSettings.addEventListener('click',()=>{AU.init();setAudioPanel(true);});
+$('audioClose').addEventListener('click',()=>setAudioPanel(false));
+audioSettings.addEventListener('click',e=>{if(e.target===audioSettings)setAudioPanel(false);});
+audioSettings.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setAudioPanel(false);}});
+for(const [id,which] of [['musicVolume','music'],['sfxVolume','sfx']])$(id).addEventListener('input',e=>AU.setVolume(which,Number(e.target.value)/100));
+reflectAudio();
 $('go').addEventListener('click',()=>{ AU.init(); document.body.classList.remove('title'); late.camT.set(late.pos.x,late.pos.y+0.9,late.pos.z); state.camD=state.dist; $('intro').classList.add('gone'); state.started=true; setTimeout(()=>banner('政大正門'),500); });
 
 /** Clear held controls when entering/leaving the booth information modal. */
