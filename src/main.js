@@ -27,6 +27,11 @@ import './world/terrain/back-road.js';
 import './world/terrain/bade-road.js';
 import './world/terrain/river.js';
 import './world/terrain/creek-road.js';
+import './world/terrain/levee.js';
+import './world/terrain/west-parking.js';
+import './world/terrain/riverside.js';
+import './world/terrain/side-gate.js';
+import './world/terrain/closures.js';
 import './world/environment/mountains.js';
 import './world/environment/maokong-gondola.js'; // 貓空纜車、指南宮、山上校區宿舍群（遠景）
 import './world/buildings/index.js'; // 自動載入 world/buildings/ 底下每一棟建築
@@ -56,6 +61,7 @@ import './systems/naiwa/index.js'; // 奶蛙立牌：校園流動迷因，會自
 import './systems/wenz/index.js'; // 遊戲製作人 Wenz：好玩嗎？破壞死光、Instagram
 import './systems/eagle/index.js'; // 雄鷹吉祥物：收集三個故事後校長的任務，永久變身、飛行、四維堂頂樓躲 Wenz
 import './systems/gym/index.js'; // 體育館：打球的人、雄鷹隊長的投籃挑戰、送毛巾、找雄鷹吉祥物支線
+import './systems/closures/index.js'; // 濟賢橋、道南橋頭擋路的 NPC
 import './systems/baozhong/index.js'; // 包種茶節（T065）：邀請人、40 頂帳篷、系攤集章、學院關主、大會考
 import './systems/baozhong/festival-arch.js'; // 會場開時四維堂前的氣球拱門
 import './systems/baozhong/entry-radio.js'; // v1.69：邀請人泡泡、開始畫面「參加包種茶節」、政大之聲電台棚

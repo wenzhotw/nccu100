@@ -1,12 +1,15 @@
 /**
- * 四維道紅磚帶（行政大樓到環山一道）、兩側延伸的步道，與八德道。
+ * 四維道：紅磚帶（行政大樓到側門那條路）、行政大樓前庭、往西的柏油車道，以及八德道。
  */
 import * as THREE from 'three';
 import { scene } from '../../core/engine.js';
 import { GRAD, canvasTex, flat, mk, toon } from '../../render/kit.js';
 import { circC, colliders } from '../../core/collision.js';
-import { SIWEI, bdZ, swZ } from '../layout.js';
-import { stoneMat } from '../props.js';
+import { SIWEI, WEST_LANE, bdZ, swZ } from '../layout.js';
+import { Batch } from '../batch.js';
+import { CAR_COLORS, parkCar } from '../parked-cars.js';
+import { tree } from '../vegetation.js';
+import { Strips, at, point, smooth } from './ribbon.js';
 
 /* ---------- 四維道：四維堂、圖書館、行政大樓前的東西向紅磚帶 ---------- */
 const diaTex=canvasTex(256,256,(g,w,h)=>{ g.fillStyle='#c26a55'; g.fillRect(0,0,w,h);
@@ -20,12 +23,11 @@ function alongSw(x0,x1,w,mat,y,edge){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(len,w),mat); m.rotation.x=-Math.PI/2; m.position.y=y; m.receiveShadow=true; g.add(m);
   if(edge) [-w/2-0.1,w/2+0.1].forEach(dz=>{ const e=new THREE.Mesh(new THREE.PlaneGeometry(len,0.35),toon(edge)); e.rotation.x=-Math.PI/2; e.position.set(0,y+0.002,dz); g.add(e); });
 }
-// 紅磚段：行政大樓西側到環山一道（照片上實際的四維道範圍）
-{ const t=diaTex.clone(); t.repeat.set((SIWEI.x1-SIWEI.x0)/9,1.1); t.needsUpdate=true;
-  alongSw(SIWEI.x0,SIWEI.x1,10,new THREE.MeshToonMaterial({map:t,gradientMap:GRAD}),0.016,'#9c5446'); }
-// 紅磚段以外：一般灰色步道，往西接到最西側道路、往東接到指南路轉彎
-alongSw(SIWEI.x1,176,4.6,stoneMat(30,1),0.015,'#9d9c96');
-alongSw(-238,SIWEI.x0,4.6,stoneMat(36,1),0.015,'#9d9c96');
+// 紅磚段：行政大樓西側到側門那條路（照片上實際的四維道範圍），東端收在人行道邊，不壓到馬路
+{ const t=diaTex.clone(); t.repeat.set((SIWEI.x1+85.4)/9,1.1); t.needsUpdate=true;
+  alongSw(-85.4,SIWEI.x1,10,new THREE.MeshToonMaterial({map:t,gradientMap:GRAD}),0.016);
+  // 收邊：北緣整條，南緣只到行政大樓前庭之前，前庭和四維道是同一片磚
+  const e=new Strips('四維道收邊'), l=smooth([[-85.4,swZ(-85.4)],[SIWEI.x1,swZ(SIWEI.x1)]],4), k=l.at(-1).s*(27.6+85.4)/(SIWEI.x1+85.4); e.band(l,4.93,5.28,0.018,'#9c5446'); e.band(l,-5.28,-4.93,0.018,'#9c5446',0,k); e.build(); }
 /* 八德道：校門內東西向車道 */
 function roadSeg(x0,x1,zf,w,plain){ const z0=zf(x0), z1=zf(x1), len=Math.hypot(x1-x0,z1-z0), g=new THREE.Group(); g.position.set((x0+x1)/2,0,(z0+z1)/2); g.rotation.y=-Math.atan2(z1-z0,x1-x0); scene.add(g);
   const r=new THREE.Mesh(new THREE.PlaneGeometry(len,w),toon('#5b6270')); r.rotation.x=-Math.PI/2; r.position.y=0.021; r.receiveShadow=true; g.add(r);
@@ -37,7 +39,41 @@ roadSeg(-86,0,bdZ,4.4,true);
 roadSeg(0,12,bdZ,4.4,true);
 roadSeg(12,92.5,bdZ,4.4,true);
 for(let x=-4.5;x<=4.6;x+=1) flat(0.5,3.6,'#f4f4ee',x,0.026,bdZ(x));
-{ const t=diaTex.clone(); t.repeat.set(4,1); t.needsUpdate=true; flat(34,8,new THREE.MeshToonMaterial({map:t,gradientMap:GRAD}),45,0.017,-62); }
+/* 行政大樓前庭：和四維道同一種紅磚、同一組菱形，中間不留草地縫。北緣貼著四維道，南緣到大樓門口 */
+{ const x0=27.6, x1=66, z1=-68.6, N=x=>swZ(x)-4.9, W=9*Math.hypot(1,.18), p=[], uv=[], n=24;
+  // 貼圖方向跟著四維道的斜度，菱形才接得起來
+  const c=Math.cos(Math.atan(.18)), k=Math.sin(Math.atan(.18)), UV=(x,z)=>{ const dx=x+85.4, dz=z-swZ(-85.4); uv.push((dx*c+dz*k)/W, .55-(dz*c-dx*k)/(10/1.1)); };
+  for(let i=0;i<n;i++){ const a=x0+(x1-x0)*i/n, b=x0+(x1-x0)*(i+1)/n; for(const [x,z] of [[a,N(a)],[b,z1],[a,z1],[a,N(a)],[b,N(b)],[b,z1]]){ p.push(x,0.0165,z); UV(x,z); } }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.computeVertexNormals();
+  const t=diaTex.clone(); t.repeat.set(1,1); t.needsUpdate=true; const m=new THREE.Mesh(g,new THREE.MeshToonMaterial({map:t,gradientMap:GRAD,side:THREE.DoubleSide})); m.receiveShadow=true; m.name='行政大樓前庭'; scene.add(m);
+  // 收邊：西緣一條石材，東緣就是車道的路緣石
+  flat(0.35,swZ(x1)+5-z1,'#9c5446',x1,0.018,(swZ(x1)+5+z1)/2); }
+/* ---------- 四維道西段：柏油車道，兩側紅磚人行道、大樹、黃線停車格（依街景） ---------- */
+{ const line=smooth(WEST_LANE), L=line.at(-1).s, HW=2.7, s=new Strips('四維道西段'), b=new Batch(), S=x=>line.reduce((q,p)=>Math.abs(p.x-x)<Math.abs(q.x-x)?p:q).s;
+  s.band(line,-HW,HW,0.0235,'#5b6270',0,L); 
+  // 往西走，左手邊（正）是北。停車格：新聞館前、大勇樓前
+  const PARK=[[-1,S(71),S(91)],[1,S(104.5),S(109.7)],[1,S(117.5),S(127.6)],[-1,S(134),S(143)],[-1,S(153),S(163)]];
+  for(const [k,a,c] of PARK){ const d=[k*HW,k*(HW+2.3)].sort((m,n)=>m-n); s.band(line,d[0],d[1],0.0232,'#666d7a',a,c); for(let q=a;q<=c+.1;q+=5) s.seg(line,q-.06,q+.06,d[0],d[1],0.028,'#f2c84b'); s.band(line,k*(HW+2.24)-.06,k*(HW+2.24)+.06,0.028,'#f2c84b',a,c);
+    let i=0; for(let q=a+2.5;q<c;q+=5,i++){ if((i+k+4)%4===1) continue; const p=point(line,q), [x,z]=at(p,k*(HW+1.15)); parkCar(b,x,z,Math.atan2(-p.nx,p.nz)+(k>0?Math.PI:0),CAR_COLORS[(i*3+(k>0?1:5))%8]); } }
+  // 人行道：車道外 2.5 公尺起，讓出停車格
+  const walk=(k,a,c)=>{ const d=(m,n)=>[k*m,k*n].sort((x,y)=>x-y); s.band(line,...d(HW+2.45,HW+4.1),0.0232,'#b46f5f',a,c); s.band(line,...d(HW+2.3,HW+2.45),0.04,'#cfcabd',a,c); for(let q=a+1.6;q<c;q+=1.6) s.seg(line,q,q+.06,...d(HW+2.45,HW+4.1),0.027,'#a35443'); };
+  walk(1,S(104),L-5); walk(1,S(70.5),S(89.5)); walk(-1,S(70.5),L-5);
+  // 路緣草帶：沒停車的地方，車道到人行道之間
+  for(const [k,a,c] of [[1,S(128),L-5],[1,S(110),S(117)],[-1,S(92),S(133)]]) s.band(line,Math.min(k*HW,k*(HW+2.3)),Math.max(k*HW,k*(HW+2.3)),0.0205,'#7d9550',a,c);
+  // 斑馬線：紅磚段的西端、校內道路口、大勇樓門口、西側道路口
+  const zebra=q=>{ for(let d=-HW+.3;d<HW-.4;d+=.95) s.seg(line,q,q+2.2,d,d+.5,0.0285,'#f4f4ee'); }; [1.2,S(91),S(103),L-6.5].forEach(zebra);
+  // 新聞館門口鋪到車道邊
+  s.rect(111,116,-44.35,-40.6,0.0236,'#d8cdb9');
+  // 大勇樓門口：黃網線，對面一條紅白地磚步道往北（街景）
+  { const a=S(145), c=S(151); for(const q of [a,c-.14]) s.seg(line,q,q+.14,-HW,HW,0.0285,'#f2c84b'); for(const d of [-HW,HW-.14]) s.seg(line,a,c,d,d+.14,0.0285,'#f2c84b');
+    for(let i=0;i<6;i++){ const P=(u,v)=>at(point(line,a+u),-HW+v), w=.14, x=(u0,v0,u1,v1)=>{ const l=Math.hypot(u1-u0,v1-v0), nu=-(v1-v0)/l*w/2, nv=(u1-u0)/l*w/2; s.patch([P(u0+nu,v0+nv),P(u1+nu,v1+nv),P(u1-nu,v1-nv),P(u0-nu,v0-nv)],0.0285,'#f2c84b'); }; if(i<3){ const u=i*2, e=Math.min(6-u,5.4); x(u,0,u+e,e); x(u,5.4,u+e,5.4-e); } } }
+  // 羅馬廣場旁的步道原本是斷頭路，往西南接到田徑場外圈
+  s.patch([[69,-84.6],[65.4,-88],[73.4,-94],[76.6,-92]],0.0212,'#d9d8d2');
+  s.build(); b.build('四維道西段停車');
+  // 大樹：街景是連成綠色隧道的老樹
+  for(const x of [74,81.5,105,122.5,129.5,137,155,163]) tree(x,-40.2,1.2+(x%3)*.08);
+  for(const x of [72,79.5,87,95,110,118,126,136.5,143,163]) tree(x,-54.6,1.15+(x%4)*.07);
+}
 /**
  * 四維道旁的陽傘桌。v2.02 起收進具名 Group（userData.noOcc，不參與靜態烘焙），並登記在 UMBRELLAS，
  * 讓包種茶節會場把壓在帳篷底下的那幾張暫時收起（同 FOLIAGE 的 setVisible／collider 介面），離場再放回來。

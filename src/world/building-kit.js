@@ -23,6 +23,15 @@ export function mbox(x, y, z, sx, sy, sz, front, right, left, out) {
   return m;
 }
 
+/**
+ * 鏡頭防穿牆用的隱形量體：用 Batch（world/batch.js）合併的建築，鏡頭看不到單獨的牆，要另外放這個。
+ * poly 是平面 [x, z] 頂點，從 y0 到 y1。
+ */
+export function cameraWall(poly, y1, y0 = 0) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: y1 - y0, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.name = 'camera-wall'; m.visible = false; m.position.y = y0; scene.add(m); return m;
+}
+
 /** 四坡屋頂幾何（長 L、寬 W、高 H，ridge 為屋脊半長） */
 export function hipRoof(L, W, H, ridge) {
   const r = ridge !== undefined ? ridge : Math.max(0.01, (L - W) / 2), a = [-L / 2, 0, -W / 2], b = [L / 2, 0, -W / 2], c = [L / 2, 0, W / 2], d = [-L / 2, 0, W / 2], e = [-r, H, 0], f = [r, H, 0];

@@ -16,3 +16,9 @@
 
 使用者比對照片後，法學院和游泳館改回原本的 `law-school`、`swimming-hall` 模組。`district.json` 不動，由 `index.js` 的 `SKIP_GROUPS` 略過 `LawCollege`、`SwimmingPool` 兩個群組（模型、招牌、坡道、預定地，以及落在它們範圍內的碰撞）；`photo-district.js` 的 `replacedBuildings` 改成空集合。鳳凰林原本落在原版法學院東端裡面，整組往北挪 15 公尺，放在法學院和四維道步道之間。其他建築照舊。
 
+
+## v2.20 調整（在 index.js 過濾，district.json 沒有改）
+
+- 側門直通濟賢橋的路改由 `terrain/outer-roads.js` 畫，街區原本錯開的南北向路與整片萊姆綠草地不畫。
+- 莊敬九舍往南挪 17.4 公尺，不再壓在馬路上；東西兩面重疊的窗戶只留一組，窗框改淺色。
+- 宿舍牆外懸空的橘色水管（轉檔殘留）不畫；樹改用全校共用的 `tree()`。

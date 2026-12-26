@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { scene } from '../../../core/engine.js';
 import { toon } from '../../../render/kit.js';
 import { colliders } from '../../../core/collision.js';
+import { tree } from '../../vegetation.js';
 import { LOTS } from '../../layout.js';
 import { defineBuilding } from '../../registry.js';
 import raw from './district.json';
@@ -25,15 +26,56 @@ const inSkip = (x, z) => skipBoxes.some(b => x > b.x0 && x < b.x1 && z > b.z0 &&
 const PHOENIX = { x0: -106, x1: -89, z0: -108, z1: -96, dz: 15 };
 const inPhoenix = (x, z) => x > PHOENIX.x0 && x < PHOENIX.x1 && z > PHOENIX.z0 && z < PHOENIX.z1;
 const movedMatrix = m => (inPhoenix(m[12], m[14]) ? m.map((v, i) => (i === 14 ? v + PHOENIX.dz : v)) : m);
+/*
+ * 側門直通濟賢橋的路改由 terrain/outer-roads.js 畫（x = -88，見 layout.js 的 SIDE_ROAD），街區原本那條錯開的路（x = -79）拿掉：
+ * - 整片萊姆綠草地不畫，直接用校園的草地，就不會有一條筆直的接縫；
+ * - 東西向道路與人行道往東收到 x < -85.4（車道）、-90.9（人行道），剛好接上側門那條路；
+ * - 落在馬路上的樹、路牌往東挪到人行道外。
+ * 莊敬九舍原本壓在東西向道路上，整棟往南挪到路邊。
+ */
+/** 不畫：宿舍牆外懸空的橘色水管（轉檔殘留）；樹改用全校共用的 tree()，造型和描邊才一致 */
+const DROP = new Set(['DormitoryCourtyard_fins_cylinder', 'LawEducationWalk_leaf_sphere', 'LawEducationWalk_bark_cylinder']);
+const TREES = [[-156, -73], [-171, -68], [-180, -89], [-154, -87.5], [-218, -78], [-219, -98], [-95.5, -66.5], [-150, -112], [-146, -45], [-221, -35], [-108, -66.5], [-122, -66.5], [-136, -66.5], [-153, -66.5], [-178, -66.5], [-100, -70.5], [-113, -72], [-161, -78], [-165, -89.5], [-186, -44], [-196, -40], [-208, -44], [-232, -60], [-236, -74], [-140, -118], [-158, -115], [-164, -121], [-106, -112], [-98, -114]];
+const WALK = 'LawEducationWalk', NINE = 'DormitoryNine', NINE_DZ = -17.4, EDGE = { road: -85.4, paving: -90.9, stone: -90.9 };
+const roadside = (x, z) => x > -91.4 && x < -73 && z < -20;
+/** 處理一個街區矩陣：回傳新的矩陣，或 null（不要這個） */
+function fix(b, m) {
+  const g = groupOf(b), kind = b.name.split('_')[1];
+  if (g === NINE) {
+    // 東西兩面的窗戶在原始資料裡有兩組，錯開 0.7 公尺疊在一起，看起來像破掉：只留比較大的那一組
+    if ((kind === 'frame' || kind === 'glass') && Math.abs(m[12] + 199) > 11.2 && (Math.abs(m[5] - 1.6) < 0.01 || Math.abs(m[5] - 1.4) < 0.01)) return null;
+    return m.map((v, i) => (i === 14 ? v + NINE_DZ : v));
+  }
+  if (g !== WALK) return m;
+  const sx = Math.hypot(m[0], m[2]), len = Math.hypot(m[8], m[10]);
+  if (kind === 'lawn') return null;
+  if (EDGE[kind] && m[13] < 0.2) {
+    if (Math.abs(m[12] + 79) < 1 && len > 50) return null;                          // 舊的南北向路
+    if (Math.abs(m[12] + 228) < 1 && len > 50) { const k = 36 / len; return m.map((v, i) => (i === 14 ? -75 : i >= 8 && i <= 10 ? v * k : v)); }   // 通往社資中心的路，收在大樓前面，不鑽進牆裡
+    if (Math.abs(m[8]) > 20 && Math.abs(m[10]) < 1) {                               // 東西向長條：東端不動，西端收到路口
+      const x0 = m[12] - Math.abs(m[8]) / 2, x1 = Math.min(EDGE[kind], m[12] + Math.abs(m[8]) / 2), k = (x1 - x0) / Math.abs(m[8]);
+      return m.map((v, i) => (i === 12 ? (x0 + x1) / 2 : i >= 8 && i <= 10 ? v * k : v));
+    }
+  }
+  if (!roadside(m[12], m[14])) return m;
+  if (m[13] < 0.2 || sx > 4.6) return null;                                          // 舊路上的標線
+  return m.map((v, i) => (i === 12 ? v - 11.4 : v));                                 // 樹、路牌
+}
+const fixBox = c => { const x = (c.x0 + c.x1) / 2, z = (c.z0 + c.z1) / 2;
+  if (x > -211.5 && x < -186.5 && z > -69 && z < -46.5) return { ...c, z0: c.z0 + NINE_DZ, z1: c.z1 + NINE_DZ };
+  return roadside(x, z) ? { ...c, x0: c.x0 - 11.4, x1: c.x1 - 11.4 } : c; };
+const fixLabel = l => { const m = l.matrix; if (m[12] > -211.5 && m[12] < -186.5 && m[14] > -70 && m[14] < -46.5) return { ...l, matrix: m.map((v, i) => (i === 14 ? v + NINE_DZ : v)) };
+  return roadside(m[12], m[14]) && !/LAW/.test(l.text) ? { ...l, matrix: m.map((v, i) => (i === 12 ? v - 11.4 : v)) } : l; };
+const fixLot = l => (l.name === '莊敬九舍' ? { ...l, z: l.z + NINE_DZ, entry: [l.entry[0], l.entry[1] + NINE_DZ] } : l);
 const data = {
   ...raw,
-  batches: raw.batches.filter(b => !SKIP_GROUPS.has(groupOf(b))).map(b => ({ ...b, matrices: b.matrices.map(movedMatrix) })),
-  labels: raw.labels.filter(l => !inSkip(l.matrix[12], l.matrix[14])).map(l => ({ ...l, matrix: movedMatrix(l.matrix) })),
+  batches: raw.batches.filter(b => !SKIP_GROUPS.has(groupOf(b)) && !DROP.has(b.name)).map(b => ({ ...b, matrices: b.matrices.map(movedMatrix).map(m => fix(b, m)).filter(Boolean) })).filter(b => b.matrices.length),
+  labels: raw.labels.filter(l => !inSkip(l.matrix[12], l.matrix[14])).map(l => fixLabel({ ...l, matrix: movedMatrix(l.matrix) })),
   ramps: raw.ramps.filter(r => !inSkip(r.matrix[12], r.matrix[14])),
   lots: raw.lots.filter(l => !SKIP_LOTS.has(l.name)).map(l => (inPhoenix(l.x, l.z)
-    ? { ...l, z: l.z + PHOENIX.dz, entry: l.entry && [l.entry[0], l.entry[1] + PHOENIX.dz] } : l)),
+    ? { ...l, z: l.z + PHOENIX.dz, entry: l.entry && [l.entry[0], l.entry[1] + PHOENIX.dz] } : l)).map(fixLot),
   colliders: raw.colliders.filter(c => !inSkip((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2)).map(c => (inPhoenix((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2)
-    ? { ...c, z0: c.z0 + PHOENIX.dz, z1: c.z1 + PHOENIX.dz } : c)),
+    ? { ...c, z0: c.z0 + PHOENIX.dz, z1: c.z1 + PHOENIX.dz } : c)).map(fixBox),
 };
 
 const matrix = new THREE.Matrix4();
@@ -55,6 +97,7 @@ const palette = {
 };
 const playgroundSphere = new THREE.SphereGeometry(.5, 12, 6);
 function material(batch) {
+  if (batch.name.startsWith('DormitoryNine_frame')) return toon('#efe9dc');   // 窗框原本跟玻璃幾乎同色，左右兩扇看起來像破掉
   return toon(palette[batch.name.split('_')[1]] || batch.color);
 }
 
@@ -109,6 +152,7 @@ function build() {
     mesh.receiveShadow = ['road','paving','brick','lawn','soil'].includes(surface);
     group.add(mesh);
   }
+  TREES.forEach(([x, z], i) => tree(x, z, 1.05 + (i % 4) * 0.08, true));
   for (const label of data.labels) addLabel(label, group);
   colliders.push(...data.colliders.map(c => ({ ...c })));
   LOTS.push(...data.lots.map(l => ({ ...l })));

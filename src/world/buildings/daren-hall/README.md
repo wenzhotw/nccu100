@@ -44,3 +44,5 @@ npm run smoke
 
 冒煙測試需要先安裝 Chromium：`npx playwright install chromium`。
 開發模式可用 `__game.teleport(150, -2)` 到階梯前。
+
+2026-12（v2.20）：整棟由 (150, -13) 往南挪到 (150, -24)，大階梯正對四維道西段，外觀沒有改。

@@ -7,7 +7,7 @@ import { late } from '../core/late.js';
 import { $ } from '../core/dom.js';
 import { AU } from './audio.js';
 import { basic, canvasTex } from '../render/kit.js';
-import { CREEK_ROAD, SIWEI, bdZ, swZ, MAP_BOUNDS } from '../world/layout.js';
+import { CREEK_ROAD, JINGMEI, SIWEI, WEST_LANE, WEST_ROAD, bdZ, swZ, MAP_BOUNDS } from '../world/layout.js';
 import { FZ } from '../world/terrain/fountain.js';
 import { world } from '../world/registry.js';
 import { registerAction } from '../content/index.js';
@@ -23,7 +23,7 @@ import { createMapCache } from './map-cache.js';
 state.haveMap=false;
 // silent：讀取存檔時用，只恢復狀態與畫面，不播音效、不跳提示
 function giveMap(silent){ state.haveMap=true; $('quest').hidden=false; $('mapItem').hidden=false; if(silent===true) return; AU.sfx('gem'); toast('獲得道具：百年秘寶地圖（按 M 打開）'); }
-const mapPainter=createMapPainter({ MAP_BOUNDS, RIV, SIWEI, bdZ, swZ, CREEK_ROAD, FZ });
+const mapPainter=createMapPainter({ MAP_BOUNDS, RIV, SIWEI, bdZ, swZ, CREEK_ROAD, WEST_ROAD, WEST_LANE, JINGMEI, FZ });
 const miniMapCache=createMapCache({ createCanvas:()=>document.createElement('canvas'), ...mapPainter });
 let mapFontRevision=0;
 if(document.fonts){

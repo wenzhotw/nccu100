@@ -90,8 +90,9 @@ for(const s of [-1,1]){
 }
 shadeTree(23.5,12,11.9);
 
-function tree(x,z,s){
-  if(inPhotoDistrict(x,z)) return;
+/** force：照片街區裡面也要種（側門那條路的行道樹） */
+function tree(x,z,s,force){
+  if(!force&&inPhotoDistrict(x,z)) return;
   if(inLot(x,z)) return;
   // 樹、椰子樹、榕樹都是預製物件（world/prefabs）：同款一次畫完；擋視線時用 setFade 淡掉樹冠
   s=s||1; const parts=[];

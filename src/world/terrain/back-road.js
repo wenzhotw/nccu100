@@ -14,7 +14,6 @@ import { scene } from '../../core/engine.js';
 import { GRAD, SPH, basic, block, canvasTex, flat, hText, mk, plane, toon } from '../../render/kit.js';
 import { boxC, circC } from '../../core/collision.js';
 import { palm, tree } from '../vegetation.js';
-import { swZ } from '../layout.js';
 import { asPrefab } from '../prefabs/index.js';
 
 const X = 96;                 // 道路中心線
@@ -22,7 +21,7 @@ const HW = 3.5;               // 半個路寬（兩線道）
 const SW = 2.6;               // 人行道寬
 const BZ = -1.5, BHW = 2.2;   // 往西彎進集英樓前面那條路：中心 z、半寬
 const ZN = BZ + BHW;          // 路口北緣，再往北是行人廣場
-const ZS = swZ(X) + 2.3;      // 南端接四維道延伸的步道
+const ZS = -44.4;             // 南端接四維道西段的柏油路
 const ZG = 12.6;              // 指南路人行道南緣
 const RED = '#d9566a', WHITE = '#f4f4ee', YELLOW = '#f2c84b', ASPHALT = '#5b6270';
 
@@ -94,7 +93,7 @@ const slowTex = hText('慢', WHITE, '900 150px "Noto Sans TC",sans-serif', 160, 
 
 /* ---------- 往西彎進集英樓前面的路（接到最西側的南北向道路） ---------- */
 {
-  const x0 = X + HW, x1 = 178.5, len = x1 - x0, c = (x0 + x1) / 2;
+  const x0 = X + HW, x1 = 173.6, len = x1 - x0, c = (x0 + x1) / 2;
   flat(len, BHW * 2, ASPHALT, c, 0.0215, BZ);
   // 路口方塊（主路和八德道、這條路交會的地方）
   flat(HW * 2, BHW * 2, ASPHALT, X, 0.0212, BZ);

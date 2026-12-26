@@ -21,7 +21,7 @@ function build() {
   scene.add(trackG);
   function tflat(shape,col,y){ const m=new THREE.Mesh(new THREE.ShapeGeometry(shape,32),typeof col==='string'?toon(col):col); m.rotation.x=-Math.PI/2; m.position.y=y; m.receiveShadow=true; trackG.add(m); return m; }
   /* 依照片：外圈淺灰水泥地 → 8 道藍色跑道 → 自然草皮內場（不畫足球線） */
-  tflat(stadiumShape(30,21.6),'#c9cbc6',0.02);
+  tflat(stadiumShape(30,21.6),'#a4a9ac',0.02);
   tflat(stadiumRing(30,12.5,19),'#4a86d0',0.03);
   tflat(stadiumShape(30,12.5),'#5aa64a',0.032);
   // 很淡的割草條紋
@@ -47,7 +47,7 @@ function build() {
     fl(7.5,4.4,cx,cz,toon('#c3c5c0'));
     const tarp=new THREE.Mesh(new THREE.PlaneGeometry(5.2,2.4),toon('#2f5d8a')); tarp.rotation.x=-Math.PI/2; tarp.position.set(cx,0.06,cz); trackG.add(tarp);
     for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; mk(new THREE.SphereGeometry(0.22,8,6),toon('#3e6f9e'),cx+Math.cos(a)*2.5,0.12,cz+Math.sin(a)*1.15,{parent:trackG}).scale.set(1.3,0.6,1); } }
-  [[-24,-17],[24,-17],[-24,17],[24,17]].forEach(([x,z])=>{
+  [[-26,-19.6],[26,-19.6],[-26,19.6],[26,19.6]].forEach(([x,z])=>{
     mk(new THREE.CylinderGeometry(0.18,0.25,16,8),toon('#b9bec4'),x,8,z,{parent:trackG,out:0.03});
     block(x,16.4,z,2.4,1.4,0.5,toon('#f4f2e8',{emissive:'#fff2c0',emissiveIntensity:0.6}),0.03,trackG);
     const w=toW(TRK,x,z); circC(w[0],w[1],0.35);
@@ -79,7 +79,7 @@ export default defineBuilding({
   map: [{
     draw(g, mx, my) {
       g.save(); g.translate(mx(TRK.x), my(TRK.z)); g.rotate(-TRK.th);
-      g.fillStyle = '#8fbf72'; g.strokeStyle = '#c1734f'; g.lineWidth = 8; g.beginPath(); g.ellipse(0, 0, 46, 30, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+      g.fillStyle = '#8fbf72'; g.strokeStyle = '#5f97d0'; g.lineWidth = 8; g.beginPath(); g.ellipse(0, 0, 46, 30, 0, 0, 7); g.fill(); g.stroke(); g.restore();
       g.fillStyle = '#4a3520'; g.font = '700 22px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.fillText('田徑場', mx(TRK.x), my(TRK.z) + 7);
     },
   }],

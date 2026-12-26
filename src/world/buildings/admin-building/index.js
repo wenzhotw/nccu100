@@ -142,11 +142,9 @@ function build() {
     flat(12,ST.d,slab,45,h+.009,z);
     block(45,h-.039,z+.38,12,.075,.124,'#bbb7ac');
   });
-  const plaza=brick.clone();plaza.repeat.set(4.5,1.5);plaza.needsUpdate=true;
-  flat(21.6,6.65,tm(plaza),45,.031,-60.275);
+  // 門前地坪用四維道同一片紅磚（terrain/campus-roads.js 的行政大樓前庭），這裡不再另外鋪一塊
   flat(12,.22,'#9f9687',45,.042,-63.35);
   flat(12,.065,'#565c5e',45,.044,-63.19);
-  for(const x of [34.12,55.88])block(x,.015,-60.3,.16,.077,6.6,'#98836c');
   [ST.x0-0.2,ST.x1+0.2].forEach(x=>{
     const s=new THREE.Shape(); s.moveTo(0,0); s.lineTo(0,WALK.top+0.5); s.lineTo(ST.d*3,0.5); s.lineTo(ST.d*3,0); s.lineTo(0,0);
     const g=new THREE.ExtrudeGeometry(s,{depth:0.4,bevelEnabled:false}); g.rotateY(-Math.PI/2);

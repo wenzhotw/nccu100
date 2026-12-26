@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { MOBILE, scene } from '../../core/engine.js';
 import { GRAD, canvasTex } from '../../render/kit.js';
+import { JINGMEI, RIV, onLine } from '../layout.js';
 import { DATA, HEIGHTS } from './mountains-data.js';
 
 /**
@@ -113,6 +114,7 @@ n = 0;
 for (let k = 0; k < HOUSES * 30 && n < HOUSES; k++) {
   const i = rnd() * (cols - 1), p = sample(i, 4 + rnd() * (rows - 16)), deg = az[Math.floor(i)] % 360;
   if (p.y > 3.2 || p.r < 270 || !(deg > 205 || deg < 62)) continue;   // 南邊與東邊是山，不放房子
+  if (Math.min(onLine(JINGMEI, p.x, p.z)[0], onLine(RIV, p.x, p.z)[0]) < 32 || (p.x < 232 && p.z < 10 && p.z > -330)) continue;   // 景美溪、指南溪和河濱公園裡沒有房子
   o.position.set(p.x, p.y - 0.6, p.z); o.rotation.set(0, -0.2 + Math.floor(rnd() * 2) * Math.PI / 2, 0); o.scale.set(9 + rnd() * 13, 6 + Math.pow(rnd(), 2) * 14, 9 + rnd() * 10); o.updateMatrix();
   town.setMatrixAt(n, o.matrix); town.setColorAt(n, WALLS[Math.floor(rnd() * WALLS.length)]); n++;
 }

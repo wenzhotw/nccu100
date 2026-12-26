@@ -1,59 +1,44 @@
 /**
- * 新聞館（集英樓北邊，隔著四維道延伸步道）。
- * 依 OpenNCCU 3D 模型放在集英樓北側、羅馬廣場和大勇樓之間：中心 (117, -48.5)，20 × 8 公尺，正面朝步道（+z）。
- * （原本的預定地 (114, -26) 依模型是集英樓的位置。）
- * 外觀參考 OpenNCCU 3D 模型：3 層樓、白牆；左右兩翼是褐紅色的低緩四坡屋頂，
- * 中間是平頂的入口量體，一樓內縮、紅磚色牆面配白色柱子，前面一道長雨遮。
+ * 新聞館：四維道西段北側、集英樓南邊。
+ * 2026-12 依空拍與 Google 街景（2025 年 11 月）改位置與外觀：原本誤放在馬路南側。
+ * 街景：二層樓的白色老建築，每層一長排窗、窗上是綠色遮陽棚，屋簷是磚紅色；門前草地、灌木和老樹，再過去是紅磚人行道。
  */
-import { block, flat, mk, toon } from '../../../render/kit.js';
+import { flat } from '../../../render/kit.js';
 import { boxC, circC } from '../../../core/collision.js';
 import { defineBuilding } from '../../registry.js';
-import { hipRoof, nameSign, windowBlock } from '../../building-kit.js';
+import { cameraWall, nameSign } from '../../building-kit.js';
+import { Batch, wall } from '../../batch.js';
 
-const X = 117, Z = -48.5, W = 20, D = 8;
-const S = 1;                                     // 正面朝 +z（步道那側）；往外是 +S、往裡是 -S
-const X0 = X - W / 2, X1 = X + W / 2, ZF = Z + S * D / 2, ZB = Z - S * D / 2;
-const zr = (a, b) => [Math.min(a, b), Math.max(a, b)];
-const GF = 3.6, FL = 3.2, H3 = GF + FL * 2;     // 三層樓高
-const CW = 7;                                    // 中間入口量體寬
-const C = { wall: '#ecebe6', band: '#d9d4ca', glass: '#7f9fb4', roof: '#b9735c', red: '#cf8670', col: '#f4f4ee' };
-const WING = { style: 'band', wall: C.wall, glass: C.glass, frame: '#e2ddd3', sill: C.band };
-const MID = { style: 'strip', wall: C.wall, glass: C.glass, frame: '#e2ddd3', sill: C.band };
+const X = 113.5, X0 = 103.5, X1 = 123.5, Z0 = -40.6, Z1 = -33.8, FL = 3.5, H = FL * 2 + 0.5;
+const C = { wall: '#efece2', wallD: '#ddd8ca', green: '#3f8a66', greenL: '#5aa57f', eave: '#a9563f', win: '#6f8f98', winL: '#a5c0c4', frame: '#f7f5ee' };
 
 function build() {
-  const xa = X - CW / 2, xb = X + CW / 2;
-  /* 兩翼：三層帶窗、四坡屋頂 */
-  [[X0, xa], [xb, X1]].forEach(([x0, x1]) => {
-    windowBlock(x0, x1, 0, H3, ...zr(ZF, ZB), WING, 3.3, 3);
-    block((x0 + x1) / 2, H3 + 0.12, Z, x1 - x0 + 0.4, 0.24, D + 0.4, C.band, 0.03);
-    mk(hipRoof(x1 - x0 + 0.8, D + 0.8, 1.7), toon(C.roof), (x0 + x1) / 2, H3 + 0.24, Z, { out: 0.05 });
-  });
-  /* 中間入口量體：平頂、稍高，一樓內縮成門廊 */
-  windowBlock(xa, xb, GF, H3 + 0.8, ...zr(ZF + S * 0.4, ZB), MID, 2.4, 2);
-  windowBlock(xa, xb, 0, GF, ...zr(ZF - S * 1.2, ZB), { ...MID, wall: C.red, sill: '#b86f5b' }, 2.4, 1);
-  block(X, H3 + 1.0, Z + S * 0.2, CW + 0.3, 0.4, D + 0.7, C.band, 0.03);       // 女兒牆
-  block(X + 1.6, H3 + 1.6, Z - S * 1.2, 1.8, 1.2, 1.8, '#d6d2c8', 0.03);         // 屋頂機房
-  // 門廊白柱
-  [xa + 0.4, X - 1.2, X + 1.2, xb - 0.4].forEach(x => { block(x, GF / 2, ZF + S * 0.2, 0.45, GF, 0.45, C.col, 0.02); circC(x, ZF + S * 0.2, 0.3); });
-  // 入口玻璃門與門框
-  block(X, 1.25, ZF - S * 1.16, 3.2, 2.5, 0.08, '#4f6370', 0.01);
-  block(X, 1.25, ZF - S * 1.1, 0.08, 2.5, 0.06, C.col, 0);
-  /* 長雨遮與招牌 */
-  block(X, GF + 0.1, ZF + S * 1.0, CW + 4, 0.22, 2.0, '#e2ddd3', 0.04);
-  nameSign('新聞館', X, GF + 1.25, ZF + S * 0.43, '+z', { w: 3.4, h: 0.95, color: '#5b3b2f' });
-  nameSign('傳播學院', X, GF - 0.45, ZF - S * 1.14, '+z', { w: 2.6, h: 0.5, color: '#f4f4ee', font: '"Noto Sans TC",sans-serif' });
-  /* 門前地坪與兩側矮灌木 */
-  flat(CW + 2, 2.4, '#cfc8bb', X, 0.03, ZF + S * 1.1);
-  [[X0 + 3, ZF + S * 0.7], [X1 - 3, ZF + S * 0.7]].forEach(([x, z]) => { block(x, 0.35, z, 5, 0.7, 1, '#5cb150', 0.03); boxC(x - 2.5, x + 2.5, z - 0.5, z + 0.5); });
-  /* 碰撞：兩翼整棟擋住，中間只擋內縮後的一樓牆面（門廊可以走進去） */
-  boxC(X0, xa, ...zr(ZF, ZB)); boxC(xb, X1, ...zr(ZF, ZB));
-  boxC(xa, xb, ...zr(ZF - S * 1.2, ZB));
+  const b = new Batch(), rect = [[X1, Z1], [X1, Z0], [X0, Z0], [X0, Z1]];
+  b.prism(rect, 0, H, C.wall, { top: '#d9d5ca', out: 0.06 }); b.prism([[X1 + 0.5, Z1 + 0.5], [X1 + 0.5, Z0 - 0.5], [X0 - 0.5, Z0 - 0.5], [X0 - 0.5, Z1 + 0.5]], H, H + 0.4, C.eave, { top: '#e4e1d8', out: 0.04 });
+  const So = wall(b, [X1, Z0], [X0, Z0]), No = wall(b, [X0, Z1], [X1, Z1]), E = wall(b, [X0, Z0], [X0, Z1]), W = wall(b, [X1, Z1], [X1, Z0]);
+  for (const f of [So, No, E, W]) {
+    f.box(0, f.len, 0, 0.7, 0, 0.1, '#8f5a48', 0.015);                                    // 磚紅色牆腳
+    const n = Math.max(2, Math.round(f.len / 2.5)), p = f.len / n;
+    for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = i * p + 0.24, c = (i + 1) * p - 0.24, y = k * FL + 1.05; if (f === So && k === 0 && Math.abs(i + 0.5 - n / 2) < 1.1) continue;
+      f.pane(a, c, y, y + 1.6, 0.03, C.win); f.pane(a, c, y + 1.15, y + 1.6, 0.04, C.winL); for (let q = 1; q < 4; q++) f.pane(a + (c - a) * q / 4 - 0.04, a + (c - a) * q / 4 + 0.04, y, y + 1.6, 0.055, C.frame); f.pane(a, c, y + 1.1, y + 1.17, 0.055, C.frame); f.box(a - 0.06, c + 0.06, y - 0.14, y, 0, 0.12, C.wallD, 0.01); }
+    // 綠色遮陽棚：每層一長條，往外斜
+    for (let k = 0; k < 2; k++) { const y = k * FL + 2.98, P = (u, h, d) => { const [x, z] = f.P(u, d); return [x, h, z]; }; b.quad(P(0.1, y - 0.42, 0.95), P(f.len - 0.1, y - 0.42, 0.95), P(f.len - 0.1, y, 0.02), P(0.1, y, 0.02), C.green); b.quad(P(f.len - 0.1, y - 0.44, 0.95), P(0.1, y - 0.44, 0.95), P(0.1, y - 0.02, 0.02), P(f.len - 0.1, y - 0.02, 0.02), '#2f6a4e'); f.box(0.1, f.len - 0.1, y - 0.56, y - 0.4, 0.9, 0.98, C.greenL, 0.012); }
+  }
+  // 正面（朝南、面向馬路）入口：雨遮、白柱、玻璃門、兩階
+  const m = So.len / 2; So.box(m - 2.1, m + 2.1, 0, 2.6, 0.02, 0.12, '#46585f', 0.02); for (const u of [-1.05, 0, 1.05]) So.pane(m + u - 0.05, m + u + 0.05, 0, 2.6, 0.15, C.frame);
+  So.box(m - 3, m + 3, 3.02, 3.34, 0, 2.1, C.wall, 0.04); for (const u of [-2.6, 2.6]) { So.box(m + u - 0.17, m + u + 0.17, 0, 3.02, 1.6, 1.94, C.frame, 0.02); const [x, z] = So.P(m + u, 1.77); circC(x, z, 0.22); }
+  So.box(m - 2.4, m + 2.4, 0, 0.14, 0, 1.4, '#cfc8bb', 0.02);
+  // 牆邊灌木
+  for (const u of [2.2, 5.4, 14.8, 18]) { const [x, z] = So.P(u, 0.62); for (const e of [-0.8, 0, 0.8]) b.cyl(x + e, z, 0, 0.75, 0.5, 0.34, e ? '#5f9a48' : '#73ad56', 7, 0.03); boxC(x - 1.3, x + 1.3, z - 0.4, z + 0.4); }
+  b.build('新聞館'); nameSign('新聞館', X, 3.92, Z0 - 0.5, '-z', { w: 3, h: 0.86, color: '#4a3226' });
+  flat(5, 2.4, '#d8cdb9', X, 0.021, Z0 - 1.2);
+  boxC(X0, X1, Z0, Z1); cameraWall([[X0, Z0], [X1, Z0], [X1, Z1], [X0, Z1]], H);
 }
 
 export default defineBuilding({
   id: 'journalism-hall',
   name: '新聞館',
   build,
-  zones: [{ priority: 77, test: p => (Math.abs(p.x - X) < W / 2 && Math.abs(p.z - (Z + S * 1.5)) < D / 2 + 1.5) ? '新聞館' : null }],
-  map: [{ x: X, z: Z, w: W, d: D, color: '#ecebe6', label: '新聞館' }],
+  zones: [{ priority: 77, test: p => (Math.abs(p.x - X) < 10.5 && p.z < Z1 + 0.5 && p.z > Z0 - 2 ? '新聞館' : null) }],
+  map: [{ x: X, z: (Z0 + Z1) / 2, w: X1 - X0, d: Z1 - Z0, color: '#ecebe6', label: '新聞館' }],
 });

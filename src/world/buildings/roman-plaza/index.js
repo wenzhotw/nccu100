@@ -24,7 +24,7 @@ const tangentYaw = a => a + Math.PI / 2;
 const polar = (x, z) => ({ r: Math.hypot(x - C.x, z - C.z), a: Math.atan2(C.z - z, x - C.x) });
 
 // 南北向步道（行政大樓與羅馬廣場之間，照片：一排樹、木椅）
-const WALK = { x0: 65, x1: 69, z1: -88 };
+const WALK = { x0: 65, x1: 69, z1: -88 };   // 南端轉進田徑場的斜步道在 terrain/campus-roads.js
 
 const CONCRETE = '#9c9e99', CONCRETE_D = '#7f817c', STEEL = '#3f3a36', WOOD = '#8a6a42', VINE = '#5e8c3a', VINE2 = '#6f9c46';
 
