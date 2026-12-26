@@ -13,6 +13,7 @@ import { WV, waterU } from '../../render/water.js';
 import { registerHeight, registerZone } from '../registry.js';
 import { DUXIAN, JIXIAN, RIV, onLine } from '../layout.js';
 import { Batch } from '../batch.js';
+import { TOP } from './creek-rise.js';
 import { Strips, at, smooth } from './ribbon.js';
 import { BANK, HW, JBANK, JW, WATER, big, small } from './river-shape.js';
 
@@ -54,32 +55,36 @@ const BR={x:-45,z:-158}, BD={x:0.973,z:-0.233}, BN={x:0.233,z:0.973};
  * 往正南過溪的車行橋（濟賢橋、渡賢橋）。欄杆依街景是白色、中間一格一格鏤空的水泥欄杆。
  * z0 北端接沿溪道路，z1 南端。
  */
-const RAIL = '#eeece4', DECK = 0.4, RAMP = 1.7;
-function carBridge({ x, z0, z1 }, name) {
+const RAIL = '#eeece4';
+/** DECK：橋面高度；RAMP：北端小斜坡的長度（渡賢橋的路已經爬到橋面高度，不用） */
+function carBridge({ x, z0, z1 }, name, DECK = 0.4, RAMP = 1.7) {
+  const K = DECK - 0.4;
   const len = z0 - z1, c = (z0 + z1) / 2, b = new Batch();
-  b.box([x, 0.02, c], [1, 0], 6.8, 0.74, len, '#cfcabd', 0);
-  b.box([x, 0.395, c], [1, 0], 5.2, 0.03, len, '#5b6270', 0);
-  for (const s of [-0.14, 0.14]) b.box([x + s, 0.415, c], [1, 0], 0.1, 0.02, len, '#f2c84b', 0);
+  b.box([x, K + 0.02, c], [1, 0], 6.8, 0.74, len, '#cfcabd', 0);
+  b.box([x, K + 0.395, c], [1, 0], 5.2, 0.03, len, '#5b6270', 0);
+  // 渡賢橋照街景：單條黃虛線，靠東紅線、靠西白線；濟賢橋是雙黃線
+  if (K) { for (let z = z1 + 0.6; z < z0 - 1.5; z += 4) b.box([x, 0.415 + K, z + 1], [1, 0], 0.14, 0.02, 2, '#f2c84b', 0); for (const [d, col] of [[-2.36, '#d0524a'], [2.36, '#f4f4ee']]) b.box([x + d, 0.415 + K, c], [1, 0], 0.14, 0.02, len, col, 0); }
+  else for (const s of [-0.14, 0.14]) b.box([x + s, 0.415, c], [1, 0], 0.1, 0.02, len, '#f2c84b', 0);
   // 橋墩：站在水裡
-  for (const z of [c - len * 0.22, c + len * 0.22]) b.box([x, -0.4, z], [1, 0], 6, 0.6, 0.9, '#a8a498', 0);
+  for (const z of [c - len * 0.22, c + len * 0.22]) b.box([x, K / 2 - 0.4, z], [1, 0], 6, 0.6 + K, 0.9, '#a8a498', 0);
   for (const s of [-1, 1]) { const u = x + s * 3.1;
-    b.box([u, 0.55, c], [1, 0], 0.34, 0.3, len, RAIL, 0.02); b.box([u, 1.3, c], [1, 0], 0.4, 0.18, len + 0.1, RAIL, 0.02);
-    const n = Math.round(len / 1.5); for (let i = 0; i <= n; i++) b.box([u, 0.95, z1 + len * i / n], [1, 0], 0.3, 0.6, i % n ? 0.28 : 0.5, RAIL, 0.02);
+    b.box([u, K + 0.55, c], [1, 0], 0.34, 0.3, len, RAIL, 0.02); b.box([u, K + 1.3, c], [1, 0], 0.4, 0.18, len + 0.1, RAIL, 0.02);
+    const n = Math.round(len / 1.5); for (let i = 0; i <= n; i++) b.box([u, K + 0.95, z1 + len * i / n], [1, 0], 0.3, 0.6, i % n ? 0.28 : 0.5, RAIL, 0.02);
     boxC(u - 0.25, u + 0.25, z1, z0); }
   b.build(name);
   // 橋名柱：北端兩側
   const t = hText(name, '#3e3a32', '900 110px "Noto Serif TC","Noto Sans TC",serif', 420, 150, 70);
-  for (const s of [-1, 1]) { block(x + s * 3.1, 0.85, z0 + 0.35, 1.3, 1.7, 0.6, '#d8d3c6', 0.03); circC(x + s * 3.1, z0 + 0.35, 0.6);
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.43), basic({ map: t, transparent: true })); p.position.set(x + s * 3.1, 1.15, z0 + 0.66); scene.add(p); }
+  for (const s of [-1, 1]) { block(x + s * 3.1, K + 0.85, z0 + 0.35, 1.3, 1.7, 0.6, '#d8d3c6', 0.03); circC(x + s * 3.1, z0 + 0.35, 0.6);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.43), basic({ map: t, transparent: true })); p.position.set(x + s * 3.1, K + 1.15, z0 + 0.66); scene.add(p); }
   // 橋頭的小斜坡，車道從路面順著接上橋面
-  { const s = new Strips(name + '引道'), q = (za, ya, zb, yb, w, c, e) => s.quad([x - w, ya + e, za], [x + w, ya + e, za], [x + w, yb + e, zb], [x - w, yb + e, zb], c); q(z0 + RAMP, 0.03, z0 - 0.02, DECK + 0.012, 2.6, '#5b6270', 0);
+  if (RAMP) { const s = new Strips(name + '引道'), q = (za, ya, zb, yb, w, c, e) => s.quad([x - w, ya + e, za], [x + w, ya + e, za], [x + w, yb + e, zb], [x - w, yb + e, zb], c); q(z0 + RAMP, 0.03, z0 - 0.02, DECK + 0.012, 2.6, '#5b6270', 0);
     for (const k of [-1, 1]) s.quad([x + k * 2.6, 0.02, z0 + RAMP], [x + k * 2.6, 0.02, z0], [x + k * 2.6, DECK, z0], [x + k * 2.6, 0.03, z0 + RAMP], '#a8a498'); s.build(); }
-  registerHeight((px, pz) => (Math.abs(px - x) > 2.75 || pz < z1 || pz > z0 + RAMP ? null : pz < z0 ? DECK : DECK * (1 - (pz - z0) / RAMP)));
+  registerHeight((px, pz) => (Math.abs(px - x) > 2.75 || pz < z1 || pz > z0 + RAMP ? null : pz <= z0 ? DECK : DECK * (1 - (pz - z0) / RAMP)));
 }
 carBridge(JIXIAN, '濟賢橋');
-carBridge(DUXIAN, '渡賢橋');
+carBridge(DUXIAN, '渡賢橋', TOP, 0);
 // 過橋之後轉彎進山腳樹林，看不到盡頭
-{ const s = new Strips('過橋後的路'); for (const p of [[[-88, -154], [-88, -166], [-93, -182], [-106, -199], [-126, -214], [-150, -226]], [[88, -212.5], [88, -222], [92, -236], [104, -251], [124, -264], [150, -274]]]) { const l = smooth(p); s.band(l, -2.6, 2.6, 0.02, '#5b6270'); for (const d of [-0.2, 0.08]) s.band(l, d, d + 0.12, 0.026, '#f2c84b'); for (const k of [-1, 1]) s.band(l, k * 2.4 - 0.06, k * 2.4 + 0.06, 0.026, '#f4f4ee'); } s.build(); }
+{ const s = new Strips('過橋後的路'); for (const p of [[[-88, -154], [-88, -166], [-93, -182], [-106, -199], [-126, -214], [-150, -226]]]) { const l = smooth(p); s.band(l, -2.6, 2.6, 0.02, '#5b6270'); for (const d of [-0.2, 0.08]) s.band(l, d, d + 0.12, 0.026, '#f2c84b'); for (const k of [-1, 1]) s.band(l, k * 2.4 - 0.06, k * 2.4 + 0.06, 0.026, '#f4f4ee'); } s.build(); }
 
 /* 道南橋：指南路過景美溪。街景是深灰水泥欄杆、紅磚人行道、路緣紅線 */
 const DAONAN = { x0: 204, x1: 244, z: 25 };

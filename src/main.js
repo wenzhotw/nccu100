@@ -27,6 +27,7 @@ import './world/terrain/back-road.js';
 import './world/terrain/bade-road.js';
 import './world/terrain/river.js';
 import './world/terrain/creek-road.js';
+import './world/terrain/fengyu-corridor.js';
 import './world/terrain/levee.js';
 import './world/terrain/west-parking.js';
 import './world/terrain/riverside.js';

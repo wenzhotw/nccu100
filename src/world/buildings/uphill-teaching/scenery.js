@@ -116,11 +116,12 @@ function busStop(b, mx, mz, face, name) {
 }
 
 /** 木牌告示 */
-function board(b, mx, mz, face, lines, { w = 3, bg = '#6b4a34', fg = '#fff3d6' } = {}) {
+function board(b, mx, mz, face, lines, { w = 3, bg = '#6b4a34', fg = '#fff3d6', back = false } = {}) {
   const [x, z] = W([mx, mz]), y = heightAt(x, z), t = [Math.cos(face), -Math.sin(face)], n = [Math.sin(face), Math.cos(face)], h = 0.46 * lines.length + 0.3;
   for (const s of [-1, 1]) b.box([x + t[0] * s * (w / 2 - 0.2), y + 0.8, z + t[1] * s * (w / 2 - 0.2)], t, 0.14, 1.9, 0.08, '#4d3527', 0.015); b.box([x, y + 1.1 + h / 2, z], t, w, h, 0.12, bg, 0.04); obbC(x, z, w / 2, 0.2, face);
   const tex = canvasTex(Math.round(w * 160), Math.round(h * 160), (g, W0, H0) => { g.fillStyle = bg; g.fillRect(0, 0, W0, H0); g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(10, 10, W0 - 20, H0 - 20); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => { g.font = `900 ${i ? 42 : 56}px "Noto Sans TC",sans-serif`; g.fillText(l, W0 / 2, H0 * (i + 0.62) / (lines.length + 0.24), W0 - 50); }); });
   sign(tex, w - 0.06, h - 0.06, x + n[0] * 0.075, y + 1.1 + h / 2, z + n[1] * 0.075, face);
+  if (back) sign(tex, w - 0.06, h - 0.06, x - n[0] * 0.075, y + 1.1 + h / 2, z - n[1] * 0.075, face + Math.PI);
 }
 
 /** 地圖外圍的山：a 是方位（0 南、π/2 東），d 是離地圖邊緣多遠。第一圈貼著邊緣，高度跟裡面的山坡接起來 */
@@ -163,7 +164,7 @@ export function buildScenery(set) {
   board(b, -180.4, 97.6, 0.35, ['山上校區宿舍區', '還有一段陡坡', '請搭校園公車'], { w: 3.8 });
   board(b, -19.4, -0.6, -2.36, ['藝文大禮堂', '藝文中心　水岸電梯'], { w: 3, bg: '#f4f1e8', fg: '#3b5a55' });
   board(b, -214.6, 113.4, Math.PI / 2 + 0.2, ['前方道路', '下次再來探索'], { w: 3 });
-  board(b, 99.2, -134.8, 2.1, ['山上校區教學區', '風雨走廊　傳播學院', '道藩樓　百年樓', '季陶樓　國際大樓', '藝文中心'], { w: 3.4, bg: '#2f5b58' });
+  board(b, 99.2, -134.8, 2.1, ['山上校區教學區', '風雩走廊　傳播學院', '道藩樓　百年樓', '季陶樓　國際大樓', '藝文中心'], { w: 3.4, bg: '#2f5b58', back: true });
   board(b, 41.6, -51.6, 0.1, ['往百年樓', '往季陶樓', '直走上坡'], { w: 2.2, bg: '#2f5b58' });
   b.build('山上街道家具'); backdrop(); void hText; void STOP;
 }

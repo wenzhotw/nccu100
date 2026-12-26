@@ -11,6 +11,7 @@ import { tree } from '../vegetation.js';
 import { Batch } from '../batch.js';
 import { CAR_COLORS, parkCar } from '../parked-cars.js';
 import { JIXIAN, SIDE_ROAD, WEST_ROAD, onLine } from '../layout.js';
+import { lift } from './creek-rise.js';
 import { Strips, at, point, smooth } from './ribbon.js';
 
 const ASPHALT = '#5b6270', WHITE = '#f4f4ee', RED = '#d0524a', YELLOW = '#f2c84b', BRICK = '#b46f5f', KERB = '#cfcabd';
@@ -49,13 +50,13 @@ function ARROW() { return ARROW.t ??= canvasTex(64, 256, (g, w) => { g.fillStyle
 
 /* ---------- 西側道路：貼著綜合院館、體育館外圍轉彎，接到渡賢橋 ---------- */
 { const line = smooth(WEST_ROAD), HW = 2.6, S = z => { let b = line[0], d = 1e9; for (const p of line) if (Math.abs(p.z - z) < d && p.x > 124) { d = Math.abs(p.z - z); b = p; } return b.s; }, L = line.at(-1).s;
-  s.band(line, -HW, HW, 0.024, ASPHALT, 0, L); s.rect(176 - HW, 176 + HW, 14.8, 18.2, 0.027, ASPHALT);
+  s.band(line, -HW, HW, lift(0.024), ASPHALT, 0, L); s.rect(176 - HW, 176 + HW, 14.8, 18.2, 0.027, ASPHALT);
   // 路邊停車：綜合院館、停車場這一段兩側都有
   const p0 = S(-128), p1 = S(-54);
   s.band(line, HW, HW + 2.2, 0.023, '#666d7a', p0, p1); s.band(line, -HW - 2.2, -HW, 0.023, '#666d7a', p0, p1);
   for (const k of [-1, 1]) { s.band(line, k * HW - 0.06, k * HW + 0.06, 0.029, WHITE, p0, p1); for (let q = p0 + 1; q < p1; q += 5) s.seg(line, q, q + 0.12, Math.min(k * HW, k * (HW + 2.1)), Math.max(k * HW, k * (HW + 2.1)), 0.029, WHITE);
-    for (const [a, c] of k > 0 ? [[14, p0 - 1], [p1 + 1, S(-51)], [S(-43), S(-4)], [S(1), L]] : [[14, p0 - 1], [p1 + 1, L]]) s.band(line, k * (HW - 0.2) - 0.09, k * (HW - 0.2) + 0.09, 0.029, RED, a, c); }
-  s.dash(line, 0, 0.12, 0.029, WHITE, 2, 2.4, 4, L - 6);
+    for (const [a, c] of k > 0 ? [[14, p0 - 1], [p1 + 1, S(-51)], [S(-43), S(-4)], [S(1), L]] : [[14, p0 - 1], [p1 + 1, L]]) s.band(line, k * (HW - 0.2) - 0.09, k * (HW - 0.2) + 0.09, lift(0.029), RED, a, c); }
+  s.dash(line, 0, 0.12, lift(0.029), WHITE, 2, 2.4, 4, L - 6);
   // 人行道：內側
   s.band(line, HW + 0.24, HW + 1.9, 0.0235, BRICK, S(-41), S(-5.5)); s.band(line, HW, HW + 0.24, 0.04, KERB, S(-41), S(-5.5)); s.band(line, HW + 0.24, HW + 1.9, 0.0235, BRICK, S(1.5), L); s.band(line, HW, HW + 0.24, 0.04, KERB, S(1.5), L);
   let i = 0; for (let q = p0 + 3.5; q < p1 - 1; q += 5, i++) for (const k of [-1, 1]) { if ((i * 7 + k + 9) % 5 === 0) continue; const p = point(line, q), [x, z] = at(p, k * (HW + 1.1)); parkCar(cars, x, z, Math.atan2(-p.nx, p.nz) + (k > 0 ? Math.PI : 0), CAR_COLORS[(i * 3 + (k > 0 ? 0 : 4)) % CAR_COLORS.length]); }

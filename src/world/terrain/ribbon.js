@@ -29,7 +29,7 @@ export class Strips {
   }
   /** 虛線：每段 on 公尺、空 off 公尺 */
   dash(line, d, w, y, col, on = 2, off = 2, from = 0, to = 1e9) { for (let s = from + 0.5; s < Math.min(to, line.at(-1).s) - on; s += on + off) this.seg(line, s, s + on, d - w / 2, d + w / 2, y, col); }
-  seg(line, s0, s1, d0, d1, y, col) { const p = point(line, s0), q = point(line, s1), a = at(p, d0), b = at(p, d1), c = at(q, d1), d = at(q, d0); this.quad([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [d[0], y, d[1]], col); }
+  seg(line, s0, s1, d0, d1, y, col) { const p = point(line, s0), q = point(line, s1), a = at(p, d0), b = at(p, d1), c = at(q, d1), d = at(q, d0), y0 = typeof y === 'function' ? y(p) : y, y1 = typeof y === 'function' ? y(q) : y; this.quad([a[0], y0, a[1]], [b[0], y0, b[1]], [c[0], y1, c[1]], [d[0], y1, d[1]], col); }
   /** 任意四邊形鋪面 [x, z] */
   patch(p, y, col) { const [a, b, c, d] = p.map(q => [q[0], y, q[1]]); this.quad(a, b, c, d || c, col); }
   rect(x0, x1, z0, z1, y, col) { this.patch([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y, col); }

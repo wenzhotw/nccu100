@@ -25,3 +25,9 @@ test('擋路的 NPC 站在橋頭，台詞齊全', () => {
   const j = guards.find(g => g.id === 'jixian-guard'); assert.ok(Math.abs(j.home.x - JIXIAN.x) < 1 && Math.abs(j.home.z - JIXIAN.z0) < 3);
   for (const g of guards) assert.ok(g.dialog[0].lines.length >= 2);
 });
+test('風雨走廊從四維堂連到渡賢橋，路爬到橋面一樣高', () => {
+  const read = f => readFileSync(new URL('../src/world/terrain/' + f, import.meta.url), 'utf8');
+  assert.match(read('fengyu-corridor.js'), /\[17, -104\.4\], \[17, -161\.4\]/);          // 接在 siwei-hall/corridor.js 的南端（z = -104）
+  assert.match(read('river.js'), /carBridge\(DUXIAN, '渡賢橋', TOP, 0\)/);             // 橋面高度和坡頂是同一個值
+  assert.ok(onLine(RIV, 35, -174.7)[0] > 11, '走廊和溪岸之間要留得下路堤');
+});

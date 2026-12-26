@@ -10,7 +10,7 @@ import { Strips, at, point, smooth } from './ribbon.js';
 
 const road = smooth(WEST_ROAD), OFF = -9.4, TOP = 0.95, BASE = 4, H = 2;
 /** 堤頂中心線：南端在體育館西南角之前收掉，北端到指南路人行道前收掉 */
-export const crest = smooth(road.filter(p => p.s > 37 && p.z < 9).filter((_, i) => i % 5 === 0).map(p => at(p, OFF)));
+export const crest = smooth(road.filter(p => p.s > 47 && p.z < 9).filter((_, i) => i % 5 === 0).map(p => at(p, OFF)));
 const L = crest.at(-1).s, taper = s => Math.min(1, s / 7, (L - s) / 6);
 const rise = (p, d) => { const a = Math.abs(d); return H * taper(p.s) * (a <= TOP ? 1 : Math.max(0, (BASE - a) / (BASE - TOP))); };
 export function leveeHeight(x, z) {
