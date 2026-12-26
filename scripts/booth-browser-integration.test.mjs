@@ -21,7 +21,7 @@ function clearance(p, c) {
   return Math.hypot(Math.max(Math.abs(dx * c.cs - dz * c.sn) - c.hx, 0), Math.max(Math.abs(dx * c.sn + dz * c.cs) - c.hz, 0));
 }
 class Target {
-  constructor() { this.listeners = new Map(); this.dataset = {}; this.style = {}; this.captured = new Set(); }
+  constructor() { this.listeners = new Map(); this.dataset = {}; this.style = {}; this.captured = new Set(); this.classList = { toggle() {} }; }
   addEventListener(type, fn) { const list = this.listeners.get(type) || []; list.push(fn); this.listeners.set(type, list); }
   removeEventListener(type, fn) { this.listeners.set(type, (this.listeners.get(type) || []).filter(x => x !== fn)); }
   emit(type, event = {}) { for (const fn of this.listeners.get(type) || []) fn({ type, preventDefault() {}, stopImmediatePropagation() {}, ...event }); }
@@ -96,13 +96,17 @@ test('room, driving, title or other-dialog transition closes active browsing and
 
 test('real input handlers clear keyboard/mobile/camera capture and prevent game actions while reading', () => {
   const state = {}, window = new Target(), canvas = new Target(), elements = new Map();
-  const $ = id => { if (!elements.has(id)) elements.set(id, new Target()); return elements.get(id); };
+  const $ = id => { if (!elements.has(id)) { const element = new Target(); if (id === 'audioSettings') element.hidden = true; elements.set(id, element); } return elements.get(id); };
   let actions = 0; const late = new Proxy({}, { get: () => () => actions++ });
-  const ctx = { state, renderer: { domElement: canvas }, $, late, dlg: { hidden: true }, advance: () => actions++, AU: {}, addEventListener: window.addEventListener.bind(window) };
+  const ctx = { state, renderer: { domElement: canvas }, $, late, dlg: { hidden: true }, advance: () => actions++, AU: { preferences: { music: 1, sfx: 1, muted: false } }, addEventListener: window.addEventListener.bind(window) };
   vm.runInNewContext(read('../src/core/input.js').replace(/^import .*;\n/gm, '').replace(/export \{[^}]*\};/, '') + '\nthis.reset = resetHeldInput; this.held = keys;', ctx);
   state.started = true; window.emit('keydown', { code: 'KeyW' }); $('stick').emit('pointerdown', { pointerId: 1, clientX: 90, clientY: 50 }); canvas.emit('pointerdown', { pointerId: 2, clientX: 0, clientY: 0 });
   assert.equal(ctx.held.KeyW, true); assert.equal(state.stickV.x > 0, true); ctx.reset();
   assert.equal(ctx.held.KeyW, false); assert.equal(state.stickV.x, 0); assert.equal(state.camPtr, null); assert.equal(canvas.captured.size, 0); assert.equal($('stick').captured.size, 0);
+  $('audioSettings').hidden = false;
+  for (const code of ['KeyW', 'Space', 'KeyE', 'KeyQ', 'KeyM', 'Escape']) window.emit('keydown', { code });
+  assert.equal(ctx.held.KeyW, false); assert.equal(actions, 0);
+  $('audioSettings').hidden = true;
   state.bzBoothBrowsing = true; const yaw = state.yaw, dist = state.dist;
   for (const code of ['KeyW', 'Space', 'KeyE', 'KeyQ', 'KeyM', 'Escape']) window.emit('keydown', { code });
   $('stick').emit('pointerdown', { pointerId: 3, clientX: 90, clientY: 50 }); $('jump').emit('pointerdown'); canvas.emit('wheel', { deltaY: 100 });
