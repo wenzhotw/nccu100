@@ -9,15 +9,22 @@ import { AU } from '../systems/audio.js';
 /* ---------- UI ---------- */
 const dlg=$('dlg'), dname=$('dname'), dtext=$('dtext');
 let dlgLines=[], dlgI=0, typing=null, dlgEnd=null, typedFull='';
+// 只給冒煙測試：網址加 ?smoke 時一次顯示整句，再點一下就結束整段對話。正式遊玩沒有這個參數，行為不變。
+const smokeFast=typeof location!=='undefined'&&new URLSearchParams(location.search).has('smoke');
 function openDialog(name,lines,onEnd){ dlgLines=lines; dlgI=0; dlgEnd=onEnd||null; dname.textContent=name; dlg.hidden=false; document.body.classList.add('talk'); AU.sfx('open'); $('act').hidden=true; typeLine(); }
 function typeLine(){
-  typedFull=dlgLines[dlgI]; let k=0; dtext.textContent=''; clearInterval(typing);
+  typedFull=dlgLines[dlgI]; let k=0; dtext.textContent=''; clearInterval(typing); typing=null;
+  if(smokeFast){ dtext.textContent=typedFull; return; }
   typing=setInterval(()=>{ k++; if(k%2===1) AU.sfx('blip'); dtext.textContent=typedFull.slice(0,k); if(k>=typedFull.length){clearInterval(typing);typing=null;} },32);
+}
+function closeDialog(){
+  dlg.hidden=true; document.body.classList.remove('talk'); state.talkFocus=null; const f=dlgEnd; dlgEnd=null; if(f) f();
 }
 function advance(){
   if(dlg.hidden) return;
+  if(smokeFast){ closeDialog(); return; }
   if(typing){ clearInterval(typing); typing=null; dtext.textContent=typedFull; return; }
-  dlgI++; if(dlgI<dlgLines.length) typeLine(); else { dlg.hidden=true; document.body.classList.remove('talk'); state.talkFocus=null; const f=dlgEnd; dlgEnd=null; if(f) f(); }
+  dlgI++; if(dlgI<dlgLines.length) typeLine(); else closeDialog();
 }
 dlg.addEventListener('click',advance);
 let toastT=0;

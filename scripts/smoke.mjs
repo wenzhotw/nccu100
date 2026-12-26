@@ -327,7 +327,7 @@ try {
   if (await page.locator('#performance').count()) errors.push('正式版預設建立了效能面板');
   nextPhase('桌機核心');
   await page.goto(`http://localhost:${port}/?debug`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__game, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__game && !document.body.classList.contains('loading'), null, { timeout: 60000 });
   await waitGameTime();
   if (!await page.evaluate(() => window.__game.perf?.enabled === false && window.__game.perf.snapshot() === null)) errors.push('?debug 預設啟用了效能量測');
   if (await page.locator('#performance').count()) errors.push('?debug 預設建立了效能面板');
@@ -433,8 +433,9 @@ try {
     localStorage.setItem('nccu100-save',JSON.stringify({v:1,haveMap:true,haveBadge:true,stories:[],flags:['missionaryMet'],spot:{x:0,z:0,yaw:0,room:'removed-room'}}));
   });
   await mobile.goto(`http://localhost:${port}/?debug`,{waitUntil:'domcontentloaded',timeout:120000});
-  await mobile.waitForFunction(()=>window.__game,null,{timeout:120000});
+  await mobile.waitForFunction(()=>window.__game&&!document.body.classList.contains('loading'),null,{timeout:120000});
   await mobile.tap('#go');
+  await mobile.waitForFunction(()=>window.__game.state.started,null,{timeout:60000});
   await mobile.waitForTimeout(1000);
   const restoredProgress=await mobile.evaluate(()=>({x:__game.pos.x,z:__game.pos.z,room:__game.state.room,haveMap:__game.state.haveMap,haveBadge:__game.state.haveBadge,flag:__game.state.missionaryMet}));
   if(restoredProgress.room!==null||Math.hypot(restoredProgress.x+2,restoredProgress.z-21)>.1||!restoredProgress.haveMap||!restoredProgress.haveBadge||!restoredProgress.flag) errors.push('無效地圖存檔未在保留進度的情況下回到正門');

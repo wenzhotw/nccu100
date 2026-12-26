@@ -29,13 +29,13 @@ const nextPhase = name => {
 };
 try {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: 1100, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
   page.setDefaultTimeout(60000);
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  const url = `http://127.0.0.1:${server.address().port}/?debug`;
+  const url = `http://127.0.0.1:${server.address().port}/?debug&smoke`;
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__game && window.__bz26 && window.__bz26arch);
+  await page.waitForFunction(() => window.__game && window.__bz26 && window.__bz26arch && !document.body.classList.contains('loading'));
   await page.click('#go');
   await page.waitForFunction(() => window.__game.state.started);
   const initial = await page.evaluate(() => window.__bz26.counts());
@@ -227,7 +227,7 @@ try {
     return saved?.flags.includes('bz26_active') && saved.flags.includes('bz26_st_D26');
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__bz26?.counts().active && window.__bz26.flags().has('bz26_st_D26'));
+  await page.waitForFunction(() => window.__bz26?.counts().active && window.__bz26.flags().has('bz26_st_D26') && !document.body.classList.contains('loading'));
   await page.click('#go');
   await page.waitForFunction(() => window.__bz26arch.arch.active && window.__bz26.counts().decorRoots === 4 && [...window.__bz26.tents.tents.values()].filter(t => t.parts.smallProp?.length).length === 37);
   assert.equal(await page.locator('#bz-passport-button').count(), 1);
@@ -244,7 +244,7 @@ try {
     await fresh.goto(url, { waitUntil: 'domcontentloaded' });
     await fresh.evaluate(() => localStorage.removeItem('nccu100-save'));
     await fresh.reload({ waitUntil: 'domcontentloaded' });
-    await fresh.waitForFunction(() => window.__game && window.__bz26 && window.__bz26radio);
+    await fresh.waitForFunction(() => window.__game && window.__bz26 && window.__bz26radio && !document.body.classList.contains('loading'));
     await fresh.screenshot({ path: path.join(root, 'test-results/baozhong-title-join-button.png') });
     await fresh.click('#bzGo');
     await fresh.waitForFunction(() => window.__game.state.started && window.__bz26.counts().active);
