@@ -76,20 +76,21 @@ export function walkable(gx, gz) {
 const WALLS = Object.values(FOOT).map(p => p.map(W)).map(p => ({ p, box: box(p, 0.5) }));
 /** 建築外牆：離牆 0.4 公尺以內不能站 */
 export const blocked = (x, z) => WALLS.some(w => inBox(w.box, x, z) && polyDistance(w.p, x, z) < 0.4);
-/** 限制主角：正前方走不過去就往旁邊試，沿著牆或邊坡滑過去。跟上一個位置差太遠代表是瞬間移動，直接接受 */
-let last = null;
+/** 純站立驗證：同時供走路、脫困與讀檔使用。 */
+export const validateWalk = p => walkable(p.x, p.z) && !blocked(p.x, p.z);
+/** 限制主角：正前方走不過去就往旁邊試，只接受同時符合地形與碰撞的點。 */
 const TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.5, -1.5];
-export function clampWalk(p) {
-  if (last) {
-    const dx = p.x - last.x, dz = p.z - last.z, len = Math.hypot(dx, dz);
-    if (len > 1e-6 && len < 3) {
-      const h0 = heightAt(last.x, last.z);
-      let done = false;
-      for (const a of TURNS) { const k = Math.cos(a), s = Math.sin(a), x = last.x + (dx * k - dz * s) * k, z = last.z + (dx * s + dz * k) * k; if (walkable(x, z) && !blocked(x, z) && heightAt(x, z) - h0 < 0.5) { p.x = x; p.z = z; done = true; break; } }
-      if (!done) { p.x = last.x; p.z = last.z; }
-    }
+export function clampWalk(p, { previous = null, clear = validateWalk } = {}) {
+  if (!previous || !validateWalk(previous)) return;
+  const dx = p.x - previous.x, dz = p.z - previous.z, len = Math.hypot(dx, dz);
+  if (len < 1e-6) return;
+  const h0 = heightAt(previous.x, previous.z);
+  // 若碰撞推開後距離太遠，也不能把角色當作瞬間移動而放行。
+  if (len < 3) for (const a of TURNS) {
+    const k = Math.cos(a), s = Math.sin(a), x = previous.x + (dx * k - dz * s) * k, z = previous.z + (dx * s + dz * k) * k;
+    if (validateWalk({ x, z }) && heightAt(x, z) - h0 < 0.5 && clear({ x, y: p.y, z })) { p.x = x; p.z = z; return; }
   }
-  last = { x: p.x, z: p.z };
+  p.x = previous.x; p.z = previous.z;
 }
 /** 沿路取樣：每隔 step 公尺一點，回傳遊戲座標的位置、方向與高度 */
 export function along(line, step = 1.5) {

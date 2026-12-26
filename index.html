@@ -29,6 +29,7 @@
     <button id="snd" type="button" class="chip" aria-label="全域靜音" aria-pressed="false"><span class="ico gold">♪</span></button>
   </div>
   <div class="col r">
+    <button id="rescueOpen" type="button" class="chip" aria-haspopup="dialog" aria-expanded="false" aria-controls="recoveryDialog"><span class="ico teal">↪</span>脫困救援</button>
     <button id="sndSettings" type="button" class="chip" aria-expanded="false" aria-controls="audioSettings"><span class="ico gold">♪</span>音量設定</button>
     <div class="chip"><span class="ico teal">◆</span>校園故事 <b id="fragn">0</b><span class="of">／3</span></div>
     <div class="chip" id="quest" hidden><span class="tag">MAIN QUEST．主線任務</span><span class="q">收集校園故事，尋找政大百年寶藏</span></div>
@@ -47,6 +48,14 @@
 <div id="toast"></div>
 <div id="mapw" hidden><div class="sheet"><button class="close" id="mapClose" type="button" aria-label="關閉地圖">×</button><h2>百年秘寶地圖</h2><div class="sub">政大創校一百週年．收集校園故事，寶藏就會現身</div><canvas id="mapc" width="1040" height="800"></canvas><div class="legend"><span>◆ 校園故事（未找到）</span><span>✔ 已收集</span><span>？ 百年寶藏</span><span>● 你的位置</span></div></div></div>
 <div id="audioSettings" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="audioTitle"><h2 id="audioTitle">音量設定</h2><label for="musicVolume">背景音樂</label><input id="musicVolume" type="range" min="0" max="100" value="100"><label for="sfxVolume">遊戲音效</label><input id="sfxVolume" type="range" min="0" max="100" value="100"><button id="audioClose" type="button">完成</button></section></div>
+<dialog id="recoveryDialog" aria-labelledby="rescueTitle" aria-describedby="rescueDesc">
+  <h2 id="rescueTitle">脫困救援</h2>
+  <p id="rescueDesc">卡在牆壁、地形或物件時，可以回到安全入口。已收集的故事、道具和任務進度都會保留。</p>
+  <button type="button" id="rescueNearby">返回區域入口</button>
+  <button type="button" id="rescueGate">返回政大正門</button>
+  <button type="button" id="rescueCancel" autofocus>取消</button>
+  <p role="status" id="rescueStatus"></p>
+</dialog>
 <div id="fade"></div>
 <div id="ride" hidden><div class="r-road"><span class="r-bus"></span></div><div class="r-text"></div><div class="r-sub">公車行駛中…</div></div>
 <div id="intro">
@@ -60,7 +69,7 @@
     </div>
     <button id="go" type="button"><span class="ready">開始冒險</span><span class="wait">載入中</span><small>PRESS START</small></button>
     <div class="note">© 2026 GaiaCraft．依照片手工建模，建築比例與距離為示意</div>
-    <div class="ver">v2.22</div>
+    <div class="ver">v2.23</div>
   </div>
 </div>
 <script type="module" src="/src/main.js"></script>

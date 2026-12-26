@@ -243,3 +243,13 @@ body.title #stick,body.title #jump{opacity:0;pointer-events:none}
 body.title #sndSettings{pointer-events:none}
 
 #audioSettings[hidden]{display:none!important}
+
+/* 脫困救援：沿用紙卡色系，不增加 3D 物件。 */
+#recoveryDialog{width:min(calc(100% - 36px),370px);max-height:calc(100% - 32px);box-sizing:border-box;border:0;border-radius:22px;background:var(--paper);color:var(--ink);padding:20px;box-shadow:var(--lift);overflow:auto}
+#recoveryDialog::backdrop{background:rgba(35,42,77,.55)}
+#recoveryDialog h2{font:900 22px var(--round);margin:0 0 5px}
+#recoveryDialog p{font:500 14px var(--sans);margin:8px 0}
+#recoveryDialog button{display:block;width:100%;min-height:42px;margin:8px 0;border:0;border-radius:12px;font-weight:700;background:var(--paper2)}
+#recoveryDialog #rescueNearby{background:var(--teal)}
+#recoveryDialog #rescueStatus:empty{display:none}
+body.title #rescueOpen{pointer-events:none;visibility:hidden}

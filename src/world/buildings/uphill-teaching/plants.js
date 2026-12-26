@@ -4,7 +4,7 @@ import { scene } from '../../../core/engine.js';
 import { OUT, SPH, toon } from '../../../render/kit.js';
 import { circC } from '../../../core/collision.js';
 import { FOOT, PADS, PATHS, RIVERS, ROADS, W } from './layout.js';
-import { along, heightAt, onLine, polyDistance } from './terrain.js';
+import { along, heightAt, onLine, polyDistance, walkable, blocked } from './terrain.js';
 import { rng, roadById, side } from './ground.js';
 import { hillPoint } from './scenery.js';
 
@@ -31,7 +31,7 @@ export function free(mx, mz, r) {
   return !Object.values(FOOT).some(p => polyDistance(p, mx, mz) < r + 0.6);
 }
 export function plantAll() {
-  const R = rng(20271), list = [], put = (k, x, z, s = 1, solid = false) => { list.push({ k, x, z, s, a: R() * 6.28, c: KINDS[k].cols[Math.floor(R() * KINDS[k].cols.length)] }); if (solid) circC(x, z, 0.34); };
+  const R = rng(20271), list = [], put = (k, x, z, s = 1, solid = false) => { list.push({ k, x, z, s, a: R() * 6.28, c: KINDS[k].cols[Math.floor(R() * KINDS[k].cols.length)] }); if (solid || (KINDS[k].trunk && walkable(x, z) && !blocked(x, z))) circC(x, z, solid ? 0.34 : 0.204 * s); };
   // 環山道靠溪側的楓香，下坡段兩側都有
   const main = along(roadById('環山一道'), 1);
   for (let i = 5; i < main.length - 6; i += 6) { const p = main[i]; for (const s of p.s < 170 ? [1] : p.s < 235 ? [] : [1, -1]) { const [x, z] = side(p, s * (p.s < 170 ? 6.3 : 5.6)); if (Math.hypot(x - 195.6, z + 116.6) < 13 || (p.s > 205 && p.s < 262 && s > 0) || ROADS.slice(2).some(o => onLine(o, -x, -z)[0] < o.hw + 1.4) || PATHS.some(o => onLine(o, -x, -z)[0] < o.hw + 1.2) || Object.values(FOOT).some(q => polyDistance(q, -x, -z) < 2.6)) continue; { const red = (p.s > 58 && p.s < 118) || (p.s > 286 && p.s < 336); put(red ? (R() < 0.72 ? 'maple' : 'broad') : R() < 0.1 ? 'maple' : 'broad', x, z, 0.92 + R() * 0.24, true); } } }

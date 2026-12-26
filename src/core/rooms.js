@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three';
 import { scene } from './engine.js';
-import { colliders, setActiveColliders, setRoomClamp } from './collision.js';
+import { colliders, setActiveColliders, setRoomClamp, isPositionClear, resetCollisionHistory } from './collision.js';
 
 /** 所有房間：id → { id, def, scene, colliders, built } */
 export const rooms = {};
@@ -71,16 +71,29 @@ export function switchTo(id) {
   carried.forEach(o => target.add(o));
   moveSky(target, !!(r && r.def && r.def.sharedSky));
   setActiveColliders(r ? r.colliders : colliders);
-  setRoomClamp(r && r.def ? (p => clampToRoom(r.def, p)) : null);
+  setRoomClamp(r && r.def ? ((p,context) => clampToRoom(r.def,p,context)) : null, r && r.def ? (p => validateRoom(r.def,p)) : null, !!r?.def?.validatePosition);
+  resetCollisionHistory();
   current = r;
   return target;
 }
 
+/** 不改動當前場景的站立點驗證；只讀已建立房間的碰撞體。 */
+function validateRoom(d,p){
+  const b=d.bounds;
+  return (!b||(p.x>=b.x0&&p.x<=b.x1&&p.z>=b.z0&&p.z<=b.z1)) &&
+    (!d.validatePosition||d.validatePosition(p));
+}
+export function clearInRoom(id,p,rad=.4){
+  if(!id) return isPositionClear(p,rad,{colliders,validate:null});
+  const r=rooms[id];
+  return !!(r?.built&&r.def&&isPositionClear(p,rad,{colliders:r.colliders,validate:q=>validateRoom(r.def,q)}));
+}
+
 /** 房間範圍：主角不能走出 bounds，房間另外可以加 clamp（例如舞台前的牆） */
-function clampToRoom(d, p) {
+function clampToRoom(d, p, context) {
   const b = d.bounds;
   if (b) { p.x = Math.max(b.x0, Math.min(b.x1, p.x)); p.z = Math.max(b.z0, Math.min(b.z1, p.z)); }
-  if (d.clamp) d.clamp(p);
+  if (d.clamp) { if(d.validatePosition) d.clamp(p,context); else d.clamp(p); }
 }
 
 /**
