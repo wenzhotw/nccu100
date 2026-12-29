@@ -139,8 +139,8 @@ const spots=[
 ];
 // 每個登記的房間：戶外一個入口、房間裡一個出口（id 是「房間-enter」「房間-exit」）
 Object.values(rooms).forEach(r=>{ const d=r.def; if(!d) return;
-  if(d.entrance) spots.push({id:d.id+'-enter',x:d.entrance.x,z:d.entrance.z,r:d.entrance.r||2.8,label:d.entrance.label||('進入'+d.name),room:entranceRoom(d),auto:!!d.entrance.auto,ok:()=>!state.driving&&!state.holdPang,fn:()=>enterRoom(d.id)});
-  if(d.exit) spots.push({id:d.id+'-exit',x:d.exit.x,z:d.exit.z,r:d.exit.r||2.6,label:d.exit.label||('離開'+d.name),room:d.id,auto:!!d.exit.auto,ok:()=>d.canExit?.()??true,fn:exitRoom});
+  if(d.entrance) spots.push({id:d.id+'-enter',x:d.entrance.x,z:d.entrance.z,r:d.entrance.r||2.8,label:d.entrance.label||('進入'+d.name),room:entranceRoom(d),auto:!!d.entrance.auto,avoidGoal:d.avoidGoal,ok:()=>!state.driving&&!state.holdPang,fn:()=>enterRoom(d.id)});
+  if(d.exit) spots.push({id:d.id+'-exit',x:d.exit.x,z:d.exit.z,r:d.exit.r||2.6,label:d.exit.label||('離開'+d.name),room:d.id,auto:!!d.exit.auto,avoidGoal:d.avoidGoal,ok:()=>d.canExit?.()??true,fn:exitRoom});
 });
 crystals.forEach(c=>spots.push({x:c.g.position.x,z:c.g.position.z,room:c.room||null,r:2.1,label:'拾取',ok:()=>!c.got,fn:()=>{
   c.got=true; state.found++; $('fragn').textContent=state.found; AU.sfx('gem');

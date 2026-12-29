@@ -42,6 +42,9 @@ export function createBubble(rooms){
     top=Math.max(minY,py-h);
     if(top<199&&innerWidth>550)target=clamp(target,127,innerWidth-w-131);
     if(innerWidth<=550&&top<155)target=clamp(target,Math.min(90,innerWidth-w-3),innerWidth-w-3);
+    const goal=state.goalRect;
+    if(goal&&target+w>goal.left&&target<goal.right)
+      top=Math.max(top,Math.min(goal.bottom+2,innerHeight-h));
     left=target;
     const dotX=clamp(px-target,margin+4,w-margin-4);
     const pin=clamp(dotX+side*16,margin+26,w-margin-26);

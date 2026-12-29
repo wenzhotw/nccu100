@@ -56,6 +56,13 @@ function placePrompt(){
   let sx=(pV.x*0.5+0.5)*innerWidth, sy=(-pV.y*0.5+0.5)*innerHeight;
   if(pV.z>1){ sx=innerWidth/2; sy=innerHeight*0.45; }
   sx=Math.max(90,Math.min(innerWidth-90,sx)); sy=Math.max(state.hudBottom||150,Math.min(innerHeight-170,sy));   // hudBottom：直式手機的目標卡變高時，由手帳告訴這裡讓開多少
+  // 門口按鈕以底端為錨點，在任務卡下方留出按鈕、箭頭和間距。
+  if(state.near.avoidGoal){
+    const goal=state.goalRect, notice=$('toast');
+    if(goal&&sx+72>goal.left&&sx-72<goal.right) sy=Math.max(sy,goal.bottom+58);
+    // 快訊有滑入動畫，取它停好後的位置，提示就不會跟著動畫晃動。
+    if(notice.classList.contains('on')) sy=Math.max(sy,notice.offsetTop+notice.offsetHeight+58);
+  }
   promptEl.style.left=sx+'px'; promptEl.style.top=sy+'px';
 }
 /* ---------- 小地圖：怎麼畫在 ui/map/mini.js，這裡只把現在的狀態交給它 ---------- */

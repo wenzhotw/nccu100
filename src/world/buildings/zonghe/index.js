@@ -109,7 +109,7 @@ function build() {
 export default defineBuilding({
   id:'zonghe',name:'綜合院館',build,
   interior:{
-    id:'zonghe-library',name:'綜合院館圖書分館',
+    id:'zonghe-library',name:'綜合院館圖書分館',avoidGoal:true,
     entrance:{x:118.17,z:-95.42,r:1.8,label:'進入綜圖'},
     returnTo:{x:118.17,z:-93.35,face:0,yaw:Math.PI,pitch:.29},
     spawn:{x:21.95,z:-.694,face:-Math.PI/2+Math.atan(.092),yaw:Math.PI/2+Math.atan(.092),pitch:.37},
