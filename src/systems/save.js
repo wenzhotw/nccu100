@@ -49,7 +49,7 @@ function sanitize(d) {
   const list = a => (Array.isArray(a) ? a : []).filter(isName).slice(0, MAX_LIST);
   const s = d.spot;
   const spot = s && finite(s.x) && finite(s.z) && Math.abs(s.x) < 1000 && Math.abs(s.z) < 1000 && (s.room==null || isName(s.room))
-    ? { x: s.x, z: s.z, yaw: finite(s.yaw) ? s.yaw : 0, ...(isName(s.room) ? { room: s.room } : {}) } : null;   // 舊存檔沒有 room，就是山下
+    ? { x: s.x, z: s.z, ...(finite(s.y) && s.y>0 && s.y<100 ? {y:s.y} : {}), yaw: finite(s.yaw) ? s.yaw : 0, ...(isName(s.room) ? { room: s.room } : {}) } : null;   // 舊存檔沒有 room，就是山下
   return { ...d, flags: list(d.flags), stories: list(d.stories), spot };
 }
 let writeFailed = false;
@@ -80,7 +80,8 @@ let lastSpot = null, saveBlocked = false;
 function rememberSpot() {
   if (sheltered() || state.recoveryOpen || state.busy || !state.grounded || state.swimming || state.driving || state.racing) return;
   if (Math.abs(pos.y - groundH(pos.x, pos.z)) > 0.3) return;
-  const candidate = { x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), yaw: +(state.yaw || 0).toFixed(3), ...(state.room ? { room: state.room } : {}) };
+  const overpass = !state.room && pos.y>2.4 && groundH(pos.x,pos.z,null,0) < pos.y-.4;
+  const candidate = { ...(overpass ? {y:+pos.y.toFixed(3)} : {}), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), yaw: +(state.yaw || 0).toFixed(3), ...(state.room ? { room: state.room } : {}) };
   if (canStand(candidate)) lastSpot = candidate;
   else {
     // 四捨五入可能把恰好貼邊的合法站立點推入牆；保留原精度而不是丟棄這個安全位置。

@@ -1,5 +1,5 @@
 /**
- * 大仁樓。依兩張正立面照片建立簡化遊戲版，位置 (150, -24)，貼近四維道西段。入口朝南。
+ * 大仁樓。依兩張正立面照片建立簡化遊戲版，位置 (154, -29.5)，貼近四維道西段。入口朝南。
  */
 import { scene } from '../../../core/engine.js';
 import { toon } from '../../../render/kit.js';
@@ -34,6 +34,6 @@ export default defineBuilding({
   name: '大仁樓',
   build,
   heightAt(x, z) { return localHeightAt(...toLocal(x, z)); },
-  zones: [{ priority: 95, test: p => Math.abs(p.x - DAREN.x) < 14.0 && p.z < DAREN.z + 4.0 && p.z > DAREN.z - 10.8 ? '大仁樓前' : null }],
+  zones: [{ priority: 52, test: p => Math.abs(p.x - DAREN.x) < 14.0 && p.z < DAREN.z + 4.0 && p.z > DAREN.z - 12.1 ? '大仁樓前' : null }],
   map: [{ x: DAREN.x, z: DAREN.z, w: DAREN.width, d: DAREN.depth, color: '#aeb4aa', label: '大仁樓' }],
 });

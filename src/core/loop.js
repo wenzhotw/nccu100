@@ -33,6 +33,7 @@ import { NPCS, npcUpdate } from '../actors/npc.js';
 import { carSpot, exitCar, sirenB, sirenR, updateDrive } from '../systems/police-drive.js';
 import { OUT } from '../render/kit.js';
 import { buildOccluders, camDir, camRay } from '../systems/camera-occlusion.js';
+import { inWestCampus, keepTargetInSight, westCameraLimit, fitWestNear } from '../systems/west-camera.js';
 import { resolveCameraCollider, setCameraColliderScene, stepCameraColliders } from '../systems/camera-colliders.js';
 import {frameRoomCamera,roomOrbitDirection,roomCameraAtHeight} from '../systems/room-view.js';
 import { updateFoliage } from '../systems/foliage-fade.js';
@@ -153,9 +154,12 @@ function update(dt){
   camT.lerp(tf?new THREE.Vector3((pos.x+tf.x)/2,pos.y+1.05,(pos.z+tf.z)/2):new THREE.Vector3(pos.x,pos.y+(state.driving?1.5:0.9),pos.z),1-Math.exp(-dt*(tf?3:8)));
   const RC=roomCameraAtHeight(ROOMS.current&&ROOMS.current.def&&ROOMS.current.def.camera,pos.y);
   let dWant=indoor()?Math.min(state.dist,(RC&&RC.maxDist)||6.5):(state.driving?Math.max(state.dist,10):state.dist); if(tf) dWant=Math.min(dWant,4.6);
+  const west=!roofing&&!indoor()&&!state.viewCam&&!state.driving&&inWestCampus(pos);
+  if(west&&!tf) keepTargetInSight(camT,pos);
   roomOrbitDirection(camDir,state.yaw,state.pitch,camT,dWant,RC);
   stepCameraColliders(pos.x,pos.z,state.time);
-  if(!roofing) dWant=resolveCameraCollider(camT,camDir,dWant,dt,{indoor:indoor(),ceil:RC&&RC.ceil,fallbackOcc:state.OCC,raycaster:camRay});
+  if(!roofing) dWant=resolveCameraCollider(camT,camDir,dWant,dt,{limitPitch:west,indoor:indoor(),ceil:RC&&RC.ceil,fallbackOcc:state.OCC,raycaster:camRay});
+  if(west) dWant=westCameraLimit(camT,camDir,dWant,state.OCC,camRay);
   if(roofing) dWant=roofCamera(camT,camDir,dWant,dt);   // 飛行時改查真正的模型：OCC 沒有山上合併過的建築，站上屋頂又會落在擋鏡頭的隱形量體裡
   state.camD=dWant<state.camD?dWant:state.camD+(dWant-state.camD)*(1-Math.exp(-dt*3));
   camera.position.copy(camT).addScaledVector(camDir,state.camD);
@@ -163,6 +167,8 @@ function update(dt){
   if(RC){ camera.position.x=Math.max(RC.x0,Math.min(RC.x1,camera.position.x)); camera.position.z=Math.max(RC.z0,Math.min(RC.z1,camera.position.z)); if(RC.ceil) camera.position.y=Math.min(RC.ceil,camera.position.y); }
   if(RC&&RC.ground) camera.position.y=Math.max(camera.position.y,groundH(camera.position.x,camera.position.z)+RC.ground);   // 山坡上：鏡頭不能鑽進地裡
   frameRoomCamera(camera,camT,state.pitch,RC);
+  fitWestNear(camera,camT,west);
+  if(west) state.camD=camera.position.distanceTo(camT);
   hideHeroInsideHead();
   // 除錯用的自由視角（__game.view），平常不會用到
   if(state.viewCam){ const v=state.viewCam; camera.position.set(v[0],v[1],v[2]); camera.lookAt(v[3],v[4],v[5]); }

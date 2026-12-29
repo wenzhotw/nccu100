@@ -20,6 +20,7 @@ import { NPC_LIST, PANIC_LINES, STUDENTS, num, pickDialog, runAction } from '../
 import { outlineU, part } from './player.js';
 import { dlg, openDialog } from '../ui/dialog.js';
 import { groundH, indoor, lerpA, pos, spots } from '../core/gameplay.js';
+import { sameWalkLevel } from '../core/walk-level.js';
 
 /* ---------- NPC：校長、學務長、蔣學長、方同學、駐校警察、路人同學 ---------- */
 const NPCS=[];
@@ -146,7 +147,8 @@ function addNPC(o){
   if(o.tag){ n.tag=nameTag(o.tag,o.tagCol||'#e6c47d'); n.tag.position.y=o.kind==='capybara'?1.2:1.62; n.g.add(n.tag); }
   n.sp=speech(); n.sp.position.y=(o.tag?2.12:1.8)-(o.kind==='capybara'?0.45:0); n.g.add(n.sp);
   if(o.bubble){ n.sp.material.depthTest=false; n.sp.renderOrder=10; }   // 警告泡泡不被樹擋住
-  n.spot={x:o.home.x,z:o.home.z,r:2.4,label:'交談',ok:()=>!state.driving&&!state.holdPang&&n.fear<=0&&n.state!=='chase'&&n.state!=='chaseCar'&&(o.room||null)===(state.room||null),
+  n.sameLevel=()=>sameWalkLevel(n.g.position);
+  n.spot={x:o.home.x,z:o.home.z,r:2.4,label:'交談',ok:()=>!state.driving&&!state.holdPang&&n.fear<=0&&n.state!=='chase'&&n.state!=='chaseCar'&&(o.room||null)===(state.room||null)&&n.sameLevel(),
     fn:()=>{ const d=pickDialog(o.dialog); openDialog(o.title||o.tag||'同學',d.lines,()=>runAction(d.then)); }};
   installToyNpc(n,o,b.appearance);   // 公仔風造型：裝在同樣的關節上，舊網格留著但不畫（actors/toy）
   registerTrialNpc(n,b.limbParts,b.appearance);
@@ -157,7 +159,7 @@ const NPC_FAR=50;
 function npcUpdate(n,dt){
   // 不在主角所在的場景：不畫也不動（一般遊戲換場景後，其他場景的角色會暫停）
   if((n.room||null)!==(state.room||null)) return;
-  const p=n.g.position, dP=Math.hypot(pos.x-p.x,pos.z-p.z), sameSide=true;
+  const p=n.g.position, dP=Math.hypot(pos.x-p.x,pos.z-p.z), sameSide=n.sameLevel?.()??true;
   // 手機遠處只隱藏外觀，目的地、返回、劇情與互動座標仍照常更新。
   if(MOBILE){ const far=!n.after&&dP>NPC_FAR*(state.farSight||1)&&n.fear<=0&&n.state!=='chase'&&n.state!=='chaseCar'; n.rig.visible=!far; }
   // 暫停只停止行為，距離造成的外觀隱藏仍可恢復；不改動活動控制的父層 visible。
@@ -167,8 +169,8 @@ function npcUpdate(n,dt){
   if(state.driving&&!n.room&&n!==cop&&Math.abs(state.carSpeed)>1.5&&Math.hypot(police.position.x-p.x,police.position.z-p.z)<13){ if(n.fear<=0&&Math.random()<0.6) AU.sfx('scream'); n.fear=3.2; }
   if(n.fear>0){ n.fear-=dt; let ax=p.x-police.position.x, az=p.z-police.position.z; const l=Math.hypot(ax,az)||1; tx=p.x+ax/l*5; tz=p.z+az/l*5; spd=6.2; }
   else if(n.state==='chase'){ n.chaseT+=dt; tx=pos.x; tz=pos.z; spd=n.chaseSpd||9;
-    if(n.chaseT>14&&dP>12){ const bx=Math.sin(state.yaw), bz=Math.cos(state.yaw); p.x=pos.x+bx*7; p.z=pos.z+bz*7; n.chaseT=0; }
-    if(dP<2.1&&dlg.hidden&&!state.busy&&!state.driving){ n.state='talk'; const f=n.onCatch; n.onCatch=null; if(f) f(); } }
+    if(n.chaseT>14&&(dP>12||!sameSide)){ const bx=Math.sin(state.yaw), bz=Math.cos(state.yaw); p.x=pos.x+bx*7; p.z=pos.z+bz*7; n.chaseT=0; }
+    if(sameSide&&dP<2.1&&dlg.hidden&&!state.busy&&!state.driving){ n.state='talk'; const f=n.onCatch; n.onCatch=null; if(f) f(); } }
   else if(n.state==='chaseCar'){ tx=police.position.x; tz=police.position.z; spd=7; }
   else if(n.state==='return'){ tx=n.home.x; tz=n.home.z; spd=4.5; if(Math.hypot(tx-p.x,tz-p.z)<0.6){ n.state='idle'; n.g.rotation.y=n.face||0; } }
   else if(n.state==='talk'){ n.g.rotation.y=lerpA(n.g.rotation.y,Math.atan2(pos.x-p.x,pos.z-p.z),1-Math.exp(-dt*6)); }
@@ -176,9 +178,9 @@ function npcUpdate(n,dt){
   else if(n.path){ const w=n.path[n.pi]; if(Math.hypot(w[0]-p.x,w[1]-p.z)<0.5) n.pi=(n.pi+1)%n.path.length; else { tx=w[0]; tz=w[1]; spd=n.speed||1.3; } }
   let moving=false;
   if(tx!==null){ const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz);
-    if(d>0.08){ const st=Math.min(d,spd*dt); npcTmp.set(p.x+dx/d*st,0,p.z+dz/d*st); resolve(npcTmp,0.35); p.x=npcTmp.x; p.z=npcTmp.z;
+    if(d>0.08){ const st=Math.min(d,spd*dt); npcTmp.set(p.x+dx/d*st,n.room?0:p.y,p.z+dz/d*st); resolve(npcTmp,0.35); p.x=npcTmp.x; p.z=npcTmp.z;
       n.g.rotation.y=lerpA(n.g.rotation.y,Math.atan2(dx,dz),1-Math.exp(-dt*9)); moving=true; } }
-  p.y=groundH(p.x,p.z,n.room||null);
+  p.y=groundH(p.x,p.z,n.room||null,p.y);
   const P=n.P, a=moving?Math.min(1,spd/3):0; n.ph+=dt*(moving?4+spd*1.2:0); const s=Math.sin(n.ph);
   P.hipL.rotation.x=-s*0.8*a; P.hipR.rotation.x=s*0.8*a;
   const panic=n.fear>0;

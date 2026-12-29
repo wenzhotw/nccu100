@@ -51,13 +51,15 @@ let W = 0, H = 0, s = 1, min = 1, tx = 0, ty = 0, fly = null, dirty = true, fram
 let pick = null, hot = null, goalMark = null, hints = [], things = [], mine = null, waits = null;   // pick：正在選的；mine、waits：兩條路線（要走的、先等著的）
 
 const X0 = p => toX(shot, p.x), Y0 = p => toY(shot, p.z, p.y || 0), X = p => X0(p) * s + tx, Y = p => Y0(p) * s + ty;
-/** 某張地圖上某一點的地面高度；山上才有差 */
-const heightOf = id => { const { room } = SHOTS[id]; return !room ? null : room === (state.room || null) ? (x, z) => groundH(x, z) : rooms[room]?.def?.heightAt || null; };
+/** 點地面時固定查下層，不能因為玩家正站在橋上就把路過橋下的任務釘到橋面。 */
+const campusFloor = (x, z) => groundH(x, z, null, 0);
+const heightOf = id => { const { room } = SHOTS[id]; return !room ? campusFloor : room === (state.room || null) ? (x, z) => groundH(x, z) : rooms[room]?.def?.heightAt || null; };
 const lift = (id, p) => Number.isFinite(p.y) ? p.y : heightOf(id)?.(p.x, p.z) || 0;
 
 /** 主角在哪張地圖的哪裡。在室內就算在門口，inside 是那棟的名字 */
 function whereAmI() {
   let room = state.room || null, at = { x: pos.x, z: pos.z }, inside = '';
+  if (!room) at.y = groundH(pos.x, pos.z, null, pos.y);
   for (let k = 0; k < 4 && !mapOf(room); k++) { const def = rooms[room]?.def; if (!def) break; inside ||= def.name || '室內'; const out = exitDestination(def); room = out.room ?? entranceRoom(def); at = out.spawn || def.entrance || at; }
   const id = mapOf(room) || 'campus'; me = { map: id, room: SHOTS[id].room, x: at.x, z: at.z, y: lift(id, at), dir: state.driving ? state.carYaw : player.rotation.y, inside };
 }
@@ -83,7 +85,7 @@ planner().then(fn => { plan = fn; replan(); });
 /** 從主角到 place 的一段：在別張地圖就先到橋頭或公車站（via） */
 function leg(place) {
   const stop = stopFor(place, me.room); if (!stop) return null;
-  const from = { x: me.x, z: me.z }, to = { x: stop.x, z: stop.z }, way = plan?.(me.room, from, to) || { done: true, straight: true, meters: Math.max(1, Math.round(Math.hypot(to.x - from.x, to.z - from.z))), pts: [[from.x, from.z], [to.x, to.z]], at: to, step: () => true };
+  const from = { x: me.x, y: me.y, z: me.z }, to = { x: stop.x, z: stop.z }, way = plan?.(me.room, from, to) || { done: true, straight: true, meters: Math.max(1, Math.round(Math.hypot(to.x - from.x, to.z - from.z))), pts: [[from.x, from.z], [to.x, to.z]], at: to, step: () => true };
   return { way, to, via: stop.final ? '' : stop.leave ? stop.say || `先離開${stop.name}` : `先到${stop.name}` };
 }
 /** 帶路的是旗子、或正在選地方，任務的路線就變成小點 */
@@ -117,6 +119,12 @@ function frameUp(p, z = s) {
   glide(cx, cy, z);
 }
 const placeOf = (id, p) => ({ kind: 'place', id: p.id, map: id, room: SHOTS[id].room, name: p.n, x: p.d[0], z: p.d[1], y: p.y, box: p.box });
+const campusPlaces = Object.fromEntries(PLACES.campus.places.map(p => [p.id, p]));
+const steps = campusPlaces['dazhi-steps'], passage = campusPlaces['zonghe-passage'];
+const entrySteps = [campusPlaces['dazhi-hall'], campusPlaces['daren-hall'], campusPlaces['journalism-hall'], campusPlaces.meiyuan];
+const inBox = ([a, b, c, d], x, y) => x > a && x < c && y > b && y < d;
+const deckZ = toWorld(SHOTS.campus, 0, (steps.box[1] + steps.box[3]) / 2).z;
+const upper = x => groundH(x, deckZ, null, Infinity);
 /** 取消選擇；沒有在選的時候，把插著的旗收掉 */
 function drop() { if (pick) pick = null; else release(); replan(); }
 function start() {
@@ -131,6 +139,8 @@ let tags = [];
 function buildNames() {
   names.replaceChildren();
   tags = nameSpots(PLACES[map]).map(t => { if (t.kind) return { ...t, n: el('span', `cm-nm ${t.kind}`, t.n) }; const to = placeOf(map, t.place), b = button(`cm-nm r${t.r}`, t.n, () => choose(to)); b.dataset.place = to.id; return { ...t, n: b, to }; });
+  const bridge = tags.find(t => t.place === steps);
+  if (bridge) bridge.y = toY(shot, deckZ, upper(toWorld(shot, bridge.x, 0).x));
   names.append(...tags.map(t => t.n)); tags.forEach(t => { t.w = 0; });
 }
 /** 哪些名字放得下。只有縮放、換圖、選了別的地方才重算；拖曳時整層一起移動 */
@@ -187,9 +197,20 @@ function hit(px, py) {
   const pins = [goalMark, ...hints, ...things].filter(p => p?.map === map); let best = null, near = touch.matches ? 26 : 20;
   for (const p of pins) { const d = Math.hypot(X(p) - px, Y(p) - (p.kind === 'goal' || p.kind === 'hint' ? 16 : 0) - py); if (d < near) { near = d; best = p; } }
   if (best) return best.kind === 'hint' ? { ...best, name: '校園傳聞', goto: best.name, note: best.rumor } : best;
-  for (const t of tags) if (t.to && t.on && Math.abs(px - tx - t.x * s) < t.w / 2 + 8 && Math.abs(py - ty - t.y * s - t.dy) < t.h / 2 + 10) return t.to;
   const x = (px - tx) / s, y = (py - ty) / s, small = 22 / s; let size = Infinity;
-  for (const p of PLACES[map].places) { const [a, b, c, d] = p.box, area = (c - a) * (d - b); if (x > a && x < c && y > b && y < d && area < size) { best = p; size = area; } }
+  if (map === 'campus') {
+    // 連儂牆在綜院框裡；校舍的入口與玫苑門廊凸出屋頂投影。先辨認這些小範圍，縮小時才不會選到鄰棟。
+    if (inBox(passage.box, x, y)) return placeOf(map, passage);
+    for (const p of entrySteps) if (y >= p.box[3] && y < toY(shot, p.d[1], p.y) + 4 && Math.abs(x - toX(shot, p.d[0])) < 2.5 * Math.abs(shot.x[0])) return placeOf(map, p);
+    if (inBox(steps.box, x, y)) {
+      // 同一個框裡有連橋與車道。只有空拍上看得見的橋面、平台與階梯才選到樓梯。
+      const w = toWorld(shot, x, y), top = upper(w.x), bridge = w.z - shot.y / shot.z[0] * top;
+      if (top > campusFloor(w.x, deckZ) && !campusFloor(w.x, w.z) && !groundH(w.x, bridge, null, top)) return null;
+      return placeOf(map, steps);
+    }
+  }
+  for (const t of tags) if (t.to && t.on && Math.abs(px - tx - t.x * s) < t.w / 2 + 8 && Math.abs(py - ty - t.y * s - t.dy) < t.h / 2 + 10) return t.to;
+  for (const p of PLACES[map].places) { const [a, b, c, d] = p.box, area = (c - a) * (d - b); if (inBox(p.box, x, y) && area < size) { best = p; size = area; } }
   if (!best) for (const p of PLACES[map].places) { const [a, b, c, d] = p.box, away = Math.max(Math.abs(x - (a + c) / 2), Math.abs(y - (b + d) / 2)); if (away < small && away < size) { best = p; size = away; } }   // 圖上很小的東西，點在旁邊也算
   return best && placeOf(map, best);
 }
@@ -227,11 +248,18 @@ export function mapKey(e) {
 }
 
 /* ---------- 畫 ---------- */
-/** 路線在圖上的樣子。山坡上切細一點，才會跟著路面起伏；算一次就記住 */
+/** 路線沿著坡道與階梯。從上一點的腳底高度判斷現在走橋面或橋下，算一次就記住。 */
 function lineOf(l) {
   if (!l.line) {
-    const y = shot.room ? heightOf(map) : null; l.line = [];
-    l.way.pts.forEach(([x, z], i, all) => { const [a, b] = all[i - 1] || [x, z], n = y ? Math.max(1, Math.ceil(Math.hypot(x - a, z - b) / 4)) : 1; for (let k = i ? 1 : n; k <= n; k++) { const u = a + (x - a) * k / n, v = b + (z - b) * k / n; l.line.push([toX(shot, u), toY(shot, v, y?.(u, v) || 0)]); } });
+    const y = heightOf(map), step = shot.room ? 4 : 1; let level = me.y; l.line = [];
+    l.way.pts.forEach(([x, z], i, all) => {
+      const [a, b] = all[i - 1] || [x, z], n = y ? Math.max(1, Math.ceil(Math.hypot(x - a, z - b) / step)) : 1;
+      for (let k = i ? 1 : n; k <= n; k++) {
+        const u = a + (x - a) * k / n, v = b + (z - b) * k / n;
+        level = shot.room ? y?.(u, v) || 0 : groundH(u, v, null, level);
+        l.line.push([toX(shot, u), toY(shot, v, level)]);
+      }
+    });
   }
   return l.line.map(([x, y]) => [x * s + tx, y * s + ty]);
 }
@@ -280,4 +308,4 @@ export const focusStage = () => stage.focus({ preventScroll: true });
 /** 給測試看 */
 export const mapState = () => ({ map, me: { ...me }, s, min, W, H, tx, ty, pick: pick && { name: pick.name, kind: pick.kind, id: pick.id }, goal: goalMark && { x: goalMark.x, z: goalMark.z, map: goalMark.map, title: goalMark.title }, hints: hints.map(h => h.id), things: things.map(p => p.kind), photo: photo.classList.contains('on'),
   mine: mine && { done: mine.way.done, none: !!mine.way.none, straight: !!mine.way.straight, meters: mine.way.meters, via: mine.via, pts: mine.way.pts.length }, waits: waits && { done: waits.way.done, meters: waits.way.meters },
-  at: (x, z) => { const y = heightOf(map)?.(x, z) || 0; return [toX(shot, x) * s + tx, toY(shot, z, y) * s + ty]; } });
+  at: (x, z, y = heightOf(map)?.(x, z) || 0) => [toX(shot, x) * s + tx, toY(shot, z, y) * s + ty] });

@@ -211,6 +211,6 @@ export default defineBuilding({
     if (x > 39 && x < 51) { if (z > -66 && z <= -65.2) return 0.9; if (z > -65.2 && z <= -64.4) return 0.6; if (z > -64.4 && z <= -63.6) return 0.3; }
     return walkH(x, z);
   },
-  zones: [{ priority: 170, test: p => (p.x > 27.3 && p.z < swZ(p.x)) ? '行政大樓前' : null }],
+  zones: [{ priority: 170, test: p => (p.x > 27.3 && p.x < 66 && p.z < swZ(p.x)) ? '行政大樓前' : null }],
   map: [{ x: 45, z: -90, w: 34, d: 26, color: '#b9bcbf', label: '行政大樓' }],
 });

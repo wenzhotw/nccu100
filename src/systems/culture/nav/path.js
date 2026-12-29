@@ -43,7 +43,7 @@ export function createPath(grid, flow) {
   }
 
   /** 從玩家的位置走到目標 (gx, gz)；cell 是玩家所在、已經算定的格子。走不到回傳 false */
-  function trace(x, z, cell, gx, gz) {
+  function trace(x, z, cell, gx, gz, start = null) {
     path.n = 0; path.length = 0;
     if (dist[cell] >= FAR) return false;
     let count = 1; steps[0] = cell; tight[0] = 0;
@@ -51,6 +51,7 @@ export function createPath(grid, flow) {
       const n = next(c), d = Math.abs(n - c); if (n < 0 || count >= LONGEST) return false;
       steps[count] = n; tight[count] = tight[count - 1] + (cells[c] & NEAR ? (d === 1 || d === w ? 1 : 1.4) : 0);
     }
+    if (start) add(start.x, start.z);
     let ax = x, az = z, at = 0; add(x, z);
     while (at < count - 1) {
       // 先四格四格往前看，看不到了再退回來一格一格找

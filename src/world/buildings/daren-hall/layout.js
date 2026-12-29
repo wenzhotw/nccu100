@@ -3,7 +3,7 @@
  * 2026-12：往南挪到貼近四維道西段（空拍與街景都是大階梯正對馬路）。公尺尺寸依預定地及照片比例估計，並非實測圖面。
  */
 export const DAREN = Object.freeze({
-  x: 150, z: -24, width: 26, depth: 7, height: 13.9,
+  x: 154, z: -29.5, width: 26, depth: 7, height: 13.9,
   stairWidth: 5.8, stairStart: 10.25, stairEnd: 4.75,
   stairCount: 9, landingHeight: 3.1, landingBack: 2.68,
 });

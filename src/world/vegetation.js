@@ -58,10 +58,10 @@ const foliageMaterial=toon('#f4f4ee',{vertexColors:true});
 const FOLIAGE=[];
 // 加大行道樹的上層樹冠。樹幹僅位於原有的花台、綠籬裡，沿用其碰撞。
 // 不呼叫 tree()，避免再建立樹幹碰撞或更動遊戲的亂數序列。
-function shadeTree(x,z,h){
+function shadeTree(x,z,h,reachZ=0){
   const parts=[];
   const pf=asPrefab(()=>{
-    const trunk=mk(TRUNK,toon('#635044'),x,h*.34,z);
+    const trunk=mk(TRUNK,toon('#635044'),x,h*.34,z,{out:reachZ ? .03 : 0});
     trunk.scale.set(1.2,h*.68/2.6,1.2);
     const rand=sequence(Math.round(100*x+67*z));
     // 正門左側往校內伸展，留出看校名碑的視線。
@@ -69,12 +69,15 @@ function shadeTree(x,z,h){
     for(let k=0;k<13;k++){
       const a=k*2.4+rand()*.66, d=(k<8?.23+.12*rand():.14*rand())*h;
       const u=Math.cos(a), v=Math.sin(a);
-      const dx=u*d+lean,dz=v*d-lean*.43;
+      // 臨校舍的行道樹向馬路展枝，靠牆面的一側收短。
+      const dx=u*d+lean, dz=reachZ ? reachZ+v*d*(v*reachZ<0 ? .4 : 1) : v*d-lean*.43;
       const y=h*((k<8?.74:.98)+.2*rand());
       if(k<8){
-        const branch=new THREE.Vector3(dx,y-.46*h,dz);
-        const b=mk(TRUNK,toon('#635044'),x+dx*.5,h*.46+branch.y*.5,z+dz*.5);
-        b.scale.set(.46,branch.length()/2.6,.46);
+        const fork=h*(reachZ ? .32+.035*(k%4) : .46);
+        const branch=new THREE.Vector3(dx,y-fork,dz);
+        const b=mk(TRUNK,toon('#635044'),x+dx*.5,fork+branch.y*.5,z+dz*.5);
+        const width=reachZ ? .67 : .46;
+        b.scale.set(width,branch.length()/2.6,width);
         b.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),branch.normalize());
       }
       const m=mk(CROWN,foliageMaterial,x+dx,y,z+dz);
@@ -82,7 +85,9 @@ function shadeTree(x,z,h){
       m.scale.set((.19+.12*rand())*h,(.16+.1*rand())*h,(.15+.13*rand())*h); parts.push(m);
     }
   },{fade:()=>parts});
-  FOLIAGE.push({x,z,r:.67*h,y0:.46*h,y1:1.47*h,parts,setFade:pf.setFade,setVisible:pf.setVisible,isVisible:pf.isVisible});
+  const crown={x,z:z+reachZ,r:.67*h,y0:.46*h,y1:1.47*h,parts,setFade:pf.setFade,setVisible:pf.setVisible,isVisible:pf.isVisible};
+  FOLIAGE.push(crown);
+  return crown;
 }
 for(const s of [-1,1]){
   shadeTree(s*11.5,-68,10.4+s*.84);
@@ -201,4 +206,4 @@ queueMicrotask(()=>{
   }
 });
 
-export { FOLIAGE, banyan, palm, palms, tree };
+export { FOLIAGE, banyan, palm, palms, tree, shadeTree };
