@@ -5,7 +5,7 @@ import { CORRIDOR_SIGN, DORM_BLOCKS, FRAME, PLACE, ROOMS, allowed, dormBlock, do
 import { createFarView } from '../src/world/far/view.js';
 import { DUXIAN } from '../src/world/layout.js';
 import { ROADS, STATUE } from '../src/world/buildings/uphill-teaching/layout.js';
-import { heightAt as teachH, along, validateWalk } from '../src/world/buildings/uphill-teaching/terrain.js';
+import { heightAt as teachH, along, triangleHeight, validateWalk } from '../src/world/buildings/uphill-teaching/terrain.js';
 import { ANCHORS } from '../src/world/buildings/uphill-campus/layout.js';
 import { heightAt as dormH } from '../src/world/buildings/uphill-campus/terrain.js';
 import { contents, stale } from './far/stamp.mjs';
@@ -85,6 +85,38 @@ test('接合路段：不伸進走得到的範圍、坡度走得上去、路面�
 
 /* ---------- 真的檔案 ---------- */
 const files = Object.fromEntries(MAPS.map(m => { const f = path.join(root, 'public/far', m + '.bin'); return [m, { size: fs.statSync(f).size, bytes: new Uint8Array(zlib.gunzipSync(fs.readFileSync(f))) }]; }));
+test('環山二道銅像後方與渡賢橋北端：量化後的遠景草坡低於路尾柏油', () => {
+  const { bytes } = files.downhill, { head } = readHead(bytes), g = decode(bytes, 'teaching');
+  const count = parts => parts.filter(p => p.to.includes('teaching')).reduce((n, p) => n + p.i, 0);
+  const start = count(head.solids), end = start + count(head.lands);
+  const vertex = i => {
+    const j = g.index[i] * 4;
+    return toViewer('teaching', 'downhill', [g.position[j] * UNIT, g.position[j + 1] * UNIT, g.position[j + 2] * UNIT]);
+  };
+  for (const [x, z] of [[200.92, -146.02], [198.90, -147.99], [-109.456, 147.956]]) {
+    let top = -Infinity;
+    for (let i = start; i < end; i += 3) {
+      top = Math.max(top, triangleHeight(vertex(i), vertex(i + 1), vertex(i + 2), x, z));
+    }
+    assert.ok(Number.isFinite(top) && top < teachH(x, z) + 0.06, `路尾 (${x}, ${z}) 的遠景高度 ${top}`);
+  }
+});
+test('環山路的遠景接合面延伸到近景路尾，斜看也不露草地', () => {
+  const { position, index } = decode(files.dorm.bytes, 'teaching');
+  const at = i => toViewer('teaching', 'dorm', [position[i * 4] * UNIT, position[i * 4 + 1] * UNIT, position[i * 4 + 2] * UNIT]);
+  for (const { id, line: [p], hw0 } of LANES.teaching) {
+    const side = new Set([-1, 0, 1]);
+    for (let i = 0; i < index.length && side.size; i += 3) {
+      const a = at(index[i]), b = at(index[i + 1]), c = at(index[i + 2]);
+      for (const k of side) {
+        const o = k * (hw0 - 0.2);
+        const x = p.x - p.tz * o - p.tx * 0.1, z = p.z + p.tx * o - p.tz * 0.1;
+        if (Math.abs(triangleHeight(a, b, c, x, z) - p.y) < 0.06) side.delete(k);
+      }
+    }
+    assert.equal(side.size, 0, id + ' 遠景接縫沒有補滿');
+  }
+});
 test('下載量：教學區、山下 350 KB 以內，宿舍區 200 KB 以內', () => { for (const [m, max] of [['downhill', 350], ['teaching', 350], ['dorm', 200]]) assert.ok(files[m].size <= max * 1024, `${m} ${(files[m].size / 1024).toFixed(0)} KB`); });
 test('每張地圖看到的三角形有上限', () => { for (const [v, max] of [['downhill', 90000], ['teaching', 90000], ['dorm', 75000]]) { const n = Object.keys(PLACE[v]).reduce((s, m) => s + decode(files[m].bytes, v).index.length / 3, 0), lite = Object.keys(PLACE[v]).reduce((s, m) => s + decode(files[m].bytes, v, { lite: true }).index.length / 3, 0); assert.ok(n > 15000 && n < max, `${v} ${n}`); assert.ok(lite < n, '手機版比較省'); } });
 test('不伸進走得到的範圍：框內只能有藏在地面底下的地形', () => {

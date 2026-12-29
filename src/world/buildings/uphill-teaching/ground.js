@@ -6,7 +6,7 @@ import { circC } from '../../../core/collision.js';
 import { solidEdge, railCrossesRoad } from './collision-edges.js';
 import { Batch, ccw, wall } from './batch.js';
 import { BOUND, DISCS, FOOT, PADS, PATHS, RIVERS, ROADS, W, Y } from './layout.js';
-import { CELL, NX, NZ, along, getField, heightAt, insidePoly, onLine, polyDistance, walkable, ribbonQuads, bridgeJoinQuad, stepSpec, pathSegmentVisible } from './terrain.js';
+import { CELL, NX, NZ, along, getField, heightAt, insidePoly, onLine, polyDistance, walkable, roadSurface, ribbonQuads, bridgeJoinQuads, stepSpec, pathSegmentVisible } from './terrain.js';
 
 export const roadById = id => ROADS.find(r => r.id === id);
 const noise = (x, z) => Math.sin(x * 0.31 + Math.sin(z * 0.17) * 2) * Math.sin(z * 0.27 + Math.sin(x * 0.13) * 2);
@@ -14,9 +14,10 @@ export const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 21474836
 
 /** 山坡：近路 1.5 公尺一格，遠處 3 公尺；切成小塊讓鏡頭外的不用畫 */
 function hills() {
-  const { h, hard } = getField(), hv = Float32Array.from(h), S = 2, B = 8, bx = Math.floor((NX - 1) / B), bz = Math.floor((NZ - 1) / B);
+  const { h, hard } = getField(), hv = Float32Array.from(h), S = 2, B = 8, bx = Math.ceil((NX - 1) / B), bz = Math.ceil((NZ - 1) / B);
+  // 地圖邊界最後不足一塊的部分也要畫。殘塊用細格，避免粗格跨出高度表。
   const fine = (i, j) => { for (let b = Math.max(0, j * B - 3); b <= Math.min(NZ - 1, j * B + B + 3); b++) for (let a = Math.max(0, i * B - 3); a <= Math.min(NX - 1, i * B + B + 3); a++) if (hard[b * NX + a]) return true; return false; };
-  const F = []; for (let j = 0; j < bz; j++) for (let i = 0; i < bx; i++) F.push(fine(i, j));
+  const F = []; for (let j = 0; j < bz; j++) for (let i = 0; i < bx; i++) F.push((i + 1) * B >= NX || (j + 1) * B >= NZ || fine(i, j));
   // 粗塊的邊上，中間那個點壓到兩端的平均，跟細塊才不會有縫
   F.forEach((f, n) => { if (f) return; const i0 = (n % bx) * B, j0 = (n / bx | 0) * B; for (let a = 1; a < B; a += 2) for (const [p, q, r] of [[j0 * NX + i0 + a, -1, 1], [(j0 + B) * NX + i0 + a, -1, 1], [(j0 + a) * NX + i0, -NX, NX], [(j0 + a) * NX + i0 + B, -NX, NX]]) hv[p] = (h[p + q] + h[p + r]) / 2; });
   const C = ['#86b061', '#7aa659', '#92b96c', '#5c8a50', '#4d7a49', '#5f8350'].map(c => new THREE.Color(c)), mat = toon('#ffffff', { vertexColors: true });
@@ -24,11 +25,28 @@ function hills() {
   const PAD = new THREE.Color('#a8a298'), onPad = (x, z) => PADS.some(p => PAVE[p.id] && insidePoly(p.poly, -x, -z));
   const tint = (k, x, z, sl) => { if (hard[k] && onPad(x, z)) return PAD; if (hard[k]) return C[0]; if (sl > 1.1) return C[4]; const n = noise(x * 1.7, z * 1.7); return sl > 0.55 || (F2(x, z) && n > -0.5) ? (n > 0 ? C[3] : C[4]) : n > 0.35 ? C[2] : n < -0.35 ? C[1] : C[0]; };
   const BIG = 4;
+  // 兩端道路在可走邊界外仍看得到，將最外圈坡面延伸到路尾，不擴大角色可走範圍。
   for (let J = 0; J < bz; J += BIG) for (let I = 0; I < bx; I += BIG) {
     const pos = [], nor = [], col = [], idx = [], map = new Map();
-    const vert = (i, j) => { const k = j * NX + i; if (map.has(k)) return map.get(k); const x = -(BOUND.x0 + i * CELL), z = -(BOUND.z0 + j * CELL), gx = (h[Math.min(k + 1, h.length - 1)] - h[Math.max(0, k - 1)]) / (2 * CELL), gz = (h[Math.min(k + NX, h.length - 1)] - h[Math.max(0, k - NX)]) / (2 * CELL), l = Math.hypot(gx, 1, gz);
-      pos.push(x, hv[k], z); nor.push(gx / l, 1 / l, gz / l); const c = tint(k, x, z, Math.hypot(gx, gz)), v = 0.96 + 0.05 * noise(x * 5, z * 5); col.push(c.r * v, c.g * v, c.b * v); map.set(k, pos.length / 3 - 1); return pos.length / 3 - 1; };
-    for (let j = J; j < Math.min(bz, J + BIG); j++) for (let i = I; i < Math.min(bx, I + BIG); i++) { const s = F[j * bx + i] ? 1 : S; for (let b = 0; b < B; b += s) for (let a = 0; a < B; a += s) { const p = vert(i * B + a, j * B + b), q = vert(i * B + a + s, j * B + b), r = vert(i * B + a, j * B + b + s), t = vert(i * B + a + s, j * B + b + s); idx.push(p, r, q, q, r, t); } }
+    const vert = (i, j) => {
+      const id = j * (NX + 3) + i;
+      if (map.has(id)) return map.get(id);
+      const colIndex = Math.max(i, 0), rowIndex = Math.min(j, NZ - 1), k = rowIndex * NX + colIndex;
+      const x = -(BOUND.x0 + i * CELL), z = -(BOUND.z0 + j * CELL);
+      const gx = (h[k + (colIndex < NX - 1 ? 1 : 0)] - h[k - (colIndex > 0 ? 1 : 0)]) / (2 * CELL);
+      const gz = (h[k + (rowIndex < NZ - 1 ? NX : 0)] - h[k - (rowIndex > 0 ? NX : 0)]) / (2 * CELL);
+      const l = Math.hypot(gx, 1, gz);
+      pos.push(x, hv[k], z); nor.push(gx / l, 1 / l, gz / l); const c = tint(k, x, z, Math.hypot(gx, gz)), v = 0.96 + 0.05 * noise(x * 5, z * 5); col.push(c.r * v, c.g * v, c.b * v); map.set(id, pos.length / 3 - 1); return pos.length / 3 - 1; };
+    for (let j = J; j < Math.min(bz, J + BIG); j++) for (let i = I; i < Math.min(bx, I + BIG); i++) {
+      const s = F[j * bx + i] ? 1 : S;
+      const right = Math.min((i + 1) * B, NX - 1), end = Math.min((j + 1) * B, NZ - 1);
+      for (let b = j * B; b < end; b += s) for (let a = i * B; a < right; a += s) {
+        const p = vert(a, b), q = vert(a + s, b), r = vert(a, b + s), t = vert(a + s, b + s);
+        idx.push(p, r, q, q, r, t);
+        if (a === 0) idx.push(vert(-3, b), vert(-3, b + s), p, p, vert(-3, b + s), r);
+        if (b + s === NZ - 1) idx.push(r, vert(a, b + s + 3), t, t, vert(a, b + s + 3), vert(a + s, b + s + 3));
+      }
+    }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
     const m = new THREE.Mesh(g, mat); m.name = '山坡'; m.receiveShadow = true; m.userData.noOcc = true; scene.add(m);
   }
@@ -44,8 +62,8 @@ export const side = (p, o) => [p.x - p.tz * o, p.z + p.tx * o];
 function roads() {
   const b = new Batch(), line = new Batch(), CURB = '#d8d2c4';
   for (const r of ROADS) {
-    const pts = along(r, 1.5), main = r.id === '環山一道' || r.id === '渡賢橋';
-    ribbon(b, pts, -r.hw, r.hw, i => (noise(pts[i].x, pts[i].z) > 0.45 ? '#7d8088' : '#787b84'), main ? 0.09 : 0.06);
+    const { pts, main, patches } = roadSurface(r);
+    for (const { i, quad } of patches) b.quad(...quad, noise(pts[i].x, pts[i].z) > 0.45 ? '#7d8088' : '#787b84');
     const L = main ? 0.13 : 0.1;
     if (main) {
       for (let i = 0; i + 1 < pts.length; i++) { const s = pts[i].s, solid = (s > 44 && s < 120) || (s > 172 && s < 214) || s > 330; if (solid) { ribbon(line, pts, -0.17, -0.07, '#eeb544', L, i, i + 1); ribbon(line, pts, 0.07, 0.17, '#eeb544', L, i, i + 1); } else if (i % 4 < 2) ribbon(line, pts, -0.07, 0.07, '#eeb544', L, i, i + 1); }
@@ -59,7 +77,7 @@ function roads() {
     }
   }
   // 橋和環山一道轉折處補一塊路面，兩段鋪面之間不露草地
-  b.quad(...bridgeJoinQuad(), '#7a7d86');
+  for (const { quad } of bridgeJoinQuads()) b.quad(...quad, '#7a7d86');
   // 路面大字「慢」與斑馬線
   const main = along(roadById('環山一道'), 1.5);
   for (const s0 of [66, 132, 200]) { const i = main.findIndex(p => p.s > s0); for (let k = -4; k <= 4; k++) ribbon(line, main, k * 0.7 - 0.2, k * 0.7 + 0.2, '#f7f3e8', 0.15, i, i + 1); }
@@ -181,7 +199,7 @@ function bridge() {
   }
   // 過橋後靠溪側的白欄杆再延伸一段，接到木棧道
   const ext = along(roadById('環山一道'), 1.8).filter(p => p.s < 9.4);
-  for (let i = 0; i + 1 < ext.length; i++) { const c = side(ext[i], 3.95), d = side(ext[i + 1], 3.95), t = [ext[i].tx, ext[i].tz]; solidEdge(c, d, 0.34, Math.max(ext[i].y, ext[i + 1].y) + 1.12); for (const [h, w, e] of [[0.15, 0.32, 0.34], [1.02, 0.2, 0.34]]) b.beam([c[0], ext[i].y + h, c[1]], [d[0], ext[i + 1].y + h, d[1]], e, w, '#f0eee6', 0); b.box([c[0], ext[i].y + 0.55, c[1]], t, 0.4, 1.1, 0.36, '#f4f2ea', 0); }
+  for (let i = 0; i + 1 < ext.length; i++) { const c = side(ext[i], 3.85), d = side(ext[i + 1], 3.85), t = [ext[i].tx, ext[i].tz]; solidEdge(c, d, 0.34, Math.max(ext[i].y, ext[i + 1].y) + 1.12); for (const [h, w, e] of [[0.15, 0.32, 0.34], [1.02, 0.2, 0.34]]) b.beam([c[0], ext[i].y + h, c[1]], [d[0], ext[i + 1].y + h, d[1]], e, w, '#f0eee6', 0); b.box([c[0], ext[i].y + 0.55, c[1]], t, 0.4, 1.1, 0.36, '#f4f2ea', 0); }
   b.build('渡賢橋');
 }
 
