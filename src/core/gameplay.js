@@ -33,8 +33,30 @@ const roomDef=id=>(rooms[id]&&rooms[id].def)||null;
 // 主角、NPC 查腳下時才帶入自身高度，地圖和任務放置預設取地面。
 const groundH=(x,z,room=state.room,feet=(x===pos.x&&z===pos.z&&room===state.room)?pos.y:0)=>{ if(!room) return heightAt(x,z,feet); const d=roomDef(room), h=d&&d.heightAt?d.heightAt(x,z):null; return h??0; };
 carry(player); carry(shadowBlob);
+/** 大型室內可以等按下進門才載入。場景備妥後才開始轉場，載入失敗仍能在門外操作。 */
+async function prepareRoom(d,via){
+  if(state.busy) return;
+  const from=state.room;
+  state.busy=true;
+  late.resetHeldInput?.();
+  const notice=setTimeout(()=>toast('正在載入'+d.name+'…'),400);
+  try {
+    const content=await d.prepare();
+    Object.assign(d,content,{prepare:null});
+  } catch(error) {
+    console.warn('[rooms] 室內載入失敗',d.id,error);
+    toast(d.name+'暫時無法載入，請稍後再試。');
+    return;
+  } finally {
+    clearTimeout(notice);
+    state.busy=false;
+  }
+  if(state.room===from) enterRoom(d.id,via);
+}
 /** 走進房間：換場景、把主角放到房間的出生點 */
-function enterRoom(id,via){ const d=roomDef(id); d.arrive?.(via); transition(()=>{
+function enterRoom(id,via){ const d=roomDef(id);
+  if(d.prepare) return prepareRoom(d,via);
+  d.arrive?.(via); transition(()=>{
   roomDef(state.room)?.onExit?.(); switchTo(id); state.room=id; late.onSceneChange&&late.onSceneChange();
   const s=d.spawn; pos.set(s.x,s.y??0,s.z); pos.y=s.y??groundH(s.x,s.z); state.yaw=s.yaw??0; state.pitch=s.pitch??0.22; player.rotation.y=s.face??Math.PI;
   d.onEnter&&d.onEnter(); },d.ride&&d.ride.up); }
@@ -118,7 +140,7 @@ const spots=[
 // 每個登記的房間：戶外一個入口、房間裡一個出口（id 是「房間-enter」「房間-exit」）
 Object.values(rooms).forEach(r=>{ const d=r.def; if(!d) return;
   if(d.entrance) spots.push({id:d.id+'-enter',x:d.entrance.x,z:d.entrance.z,r:d.entrance.r||2.8,label:d.entrance.label||('進入'+d.name),room:entranceRoom(d),auto:!!d.entrance.auto,ok:()=>!state.driving&&!state.holdPang,fn:()=>enterRoom(d.id)});
-  if(d.exit) spots.push({id:d.id+'-exit',x:d.exit.x,z:d.exit.z,r:d.exit.r||2.6,label:d.exit.label||('離開'+d.name),room:d.id,auto:!!d.exit.auto,ok:()=>true,fn:exitRoom});
+  if(d.exit) spots.push({id:d.id+'-exit',x:d.exit.x,z:d.exit.z,r:d.exit.r||2.6,label:d.exit.label||('離開'+d.name),room:d.id,auto:!!d.exit.auto,ok:()=>d.canExit?.()??true,fn:exitRoom});
 });
 crystals.forEach(c=>spots.push({x:c.g.position.x,z:c.g.position.z,room:c.room||null,r:2.1,label:'拾取',ok:()=>!c.got,fn:()=>{
   c.got=true; state.found++; $('fragn').textContent=state.found; AU.sfx('gem');

@@ -61,15 +61,17 @@ function update(dt){
     const m=Math.hypot(ix,iy); if(m>1){ix/=m;iy/=m;}
     run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(state.stickV.x,state.stickV.y)>0.92;
   }
-  const spd=(run?8.2:4.6)*(state.swimming?0.55:1);   // 在水裡游得比較慢
+  const walk=ROOMS.current?.def?.walk;
+  const spd=(run?(walk?.run??8.2):(walk?.speed??4.6))*(state.swimming?0.55:1);   // 在水裡游得比較慢
   const fx=-Math.sin(state.yaw), fz=-Math.cos(state.yaw), rx=Math.cos(state.yaw), rz=-Math.sin(state.yaw);
   const tvx=(fx*iy+rx*ix)*spd, tvz=(fz*iy+rz*ix)*spd;
   const k=1-Math.exp(-dt*12); vel.x+=(tvx-vel.x)*k; vel.z+=(tvz-vel.z)*k;
   const previous={x:pos.x,y:pos.y,z:pos.z};
   pos.x+=vel.x*dt; pos.z+=vel.z*dt;
   const flying=state.isEagle&&!state.grounded;
+  const enclosed=state.room&&walk?.enclosed;
   const rule=roofBegin(flying); roofing=rule==='roof';
-  if(rule==='walk'||!flying&&!roofing) resolve(pos,undefined,previous);   // 空中與屋頂上改用模型的牆（roofStep），不用地面的平面碰撞
+  if(rule==='walk'||enclosed||!flying&&!roofing) resolve(pos,undefined,previous);   // 封閉的多層室內飛行時仍有牆
   let asc=false;
   if(state.isEagle){
     // 雄鷹飛行：按住空白鍵／跳躍鍵持續上升，放開緩緩下降
@@ -81,6 +83,10 @@ function update(dt){
   }
   pos.y+=state.vy*dt; pos.y=Math.min(pos.y,90);
   let gh=roofing?roofStep(pos,previous,dt,asc,ix*ix+iy*iy>.01):groundH(pos.x,pos.z);
+  if(enclosed){
+    const limit=gh+walk.headroom();
+    if(pos.y>limit){ pos.y=limit; state.vy=Math.min(0,state.vy); }
+  }
   if(pos.y<=gh){ if(!state.grounded&&state.vy<-4) AU.sfx('land'); pos.y=gh; state.vy=0; state.grounded=true; }
   else if(state.isEagle) state.grounded=false;
   // 先讓屋頂／踏面承住角色，再查本幀下落後新生效的牆與欄杆。還在屋頂規則裡就不查，踩回地面才交回來。
@@ -155,6 +161,10 @@ function update(dt){
   const RC=roomCameraAtHeight(ROOMS.current&&ROOMS.current.def&&ROOMS.current.def.camera,pos.y);
   let dWant=indoor()?Math.min(state.dist,(RC&&RC.maxDist)||6.5):(state.driving?Math.max(state.dist,10):state.dist); if(tf) dWant=Math.min(dWant,4.6);
   const west=!roofing&&!indoor()&&!state.viewCam&&!state.driving&&inWestCampus(pos);
+  if(RC?.follow&&!state.viewCam){
+    fitWestNear(camera,camT,false);
+    RC.follow(dt);
+  } else {
   if(west&&!tf) keepTargetInSight(camT,pos);
   roomOrbitDirection(camDir,state.yaw,state.pitch,camT,dWant,RC);
   stepCameraColliders(pos.x,pos.z,state.time);
@@ -169,6 +179,7 @@ function update(dt){
   frameRoomCamera(camera,camT,state.pitch,RC);
   fitWestNear(camera,camT,west);
   if(west) state.camD=camera.position.distanceTo(camT);
+  }
   hideHeroInsideHead();
   // 除錯用的自由視角（__game.view），平常不會用到
   if(state.viewCam){ const v=state.viewCam; camera.position.set(v[0],v[1],v[2]); camera.lookAt(v[3],v[4],v[5]); }
