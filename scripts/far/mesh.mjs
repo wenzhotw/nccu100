@@ -1,8 +1,10 @@
 /** 遠看版烘焙的後半段（Node）：同色的面合在一起、減面、換成調色盤，交給 format.js 寫成檔案。 */
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
-import { encode } from '../../src/world/far/format.js';
-import { toSource } from '../../src/world/far/placement.js';
-import { INK } from './seam.js';
+import { encode, UNIT } from '../../src/world/far/format.js';
+import { FRAME, toSource } from '../../src/world/far/placement.js';
+import { ROADS } from '../../src/world/buildings/uphill-teaching/layout.js';
+import { heightAt, onLine } from '../../src/world/buildings/uphill-teaching/terrain.js';
+import { INK, LANES } from './seam.js';
 
 /* 減面用的工具跟公仔角色同一套，裝在 tools/toy-actors，遊戲本身不需要 */
 const TOOL = fileURLToPath(new URL('../../tools/toy-actors/', import.meta.url)), LIB = path.join(TOOL, 'node_modules/meshoptimizer/index.js');
@@ -46,6 +48,37 @@ export function solids(S, src, viewers, palette, near) {
   return [...out.values()].sort((a, b) => a.to.join().localeCompare(b.to.join()));
 }
 
+// 最後一段柏油跨過可走邊界，跟遠景的兩公尺網格重疊。壓縮前讓路肩下的
+// 遠景比近景地面低兩個量化單位，避免取整及斜坡內插讓草穿過路尾。
+const exits = ROADS.filter(r => LANES.teaching.some(l => l.id === r.id));
+const bridge = ROADS.find(r => r.id === '渡賢橋');
+function teachingBed(x, y, z) {
+  const f = FRAME.teaching;
+  // 橋北端底下是河岸，岸坡不可高過接往山下的橋板。
+  const [bx, bz] = bridge.pts[0];
+  if (Math.abs(x + bx) <= bridge.hw + 2 && Math.abs(z + bz) <= 4) return Math.min(y, heightAt(-bx, -bz) - 2 * UNIT);
+  if (x <= f.x1 - 3 && z >= f.z0 + 3) return y;
+  if (!exits.some(r => onLine(r, -x, -z)[0] <= r.hw + 1)) return y;
+  return Math.min(y, heightAt(x, z) - 2 * UNIT);
+}
+
+// 接合道起點橫向等高，近景則依坡面起伏。壓縮時直接沿遠景第一條邊
+// 向近景柏油下方收口，從低視角也看不見兩層鋪面中間的草地。
+function joinTeachingRoads(solids, palette) {
+  const part = solids.find(s => s.to.length === 1 && s.to[0] === 'teaching');
+  if (!part) return;
+  for (const { line, hw0 } of LANES.teaching) {
+    const p = line[0], base = part.col.length;
+    for (const [o, t] of [[-hw0, 0], [-hw0, 1], [hw0, 1], [hw0, 0]]) {
+      const x = p.x - p.tz * o - p.tx * t, z = p.z + p.tx * o - p.tz * t;
+      const y = t ? heightAt(x, z) - 2 * UNIT : p.y;
+      part.pos.push(...toSource('teaching', 'dorm', [x, y, z]));
+      part.col.push(palette.of(125, 128, 136));
+    }
+    part.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+}
+
 /** 把頁面烘出來的東西整理成三個檔案的內容 */
 export function assemble(S, baked, eyes) {
   const files = {}, G = { downhill: 'teaching', teaching: 'downhill', dorm: 'teaching' };   // 每個看的人補的地形，放在他最先看到的那張地圖的檔案裡
@@ -54,9 +87,15 @@ export function assemble(S, baked, eyes) {
     const palette = makePalette(raw(src.col, Uint8Array), w, 200, Object.values(INK).map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)))), points = src.viewers.map(v => eyes[v].map(e => toSource(v, map, e)));
     const near = bits => (x, y, z) => { let d = 1e9; for (let k = 0; k < points.length; k++) if (bits >> k & 1) for (const p of points[k]) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2); return Math.sqrt(d); };
     files[map] = { map, palette: palette.hex, leaf: baked.leaf, solids: solids(S, src, src.viewers, palette, near), lands: [], crowns: [] };
+    if (map === 'dorm') joinTeachingRoads(files[map].solids, palette);
   }
   for (const [viewer, g] of Object.entries(baked.grounds)) {
-    const map = G[viewer], p = raw(g.pos, Float32Array), n = raw(g.nor, Float32Array), pos = [], nor = [], turn = toSource(viewer, map, [1, 0, 0])[0] < toSource(viewer, map, [0, 0, 0])[0] ? -1 : 1; for (let i = 0; i < p.length; i += 3) { pos.push(...toSource(viewer, map, [p[i], p[i + 1], p[i + 2]])); nor.push(n[i] * turn, n[i + 1], n[i + 2] * turn); }
+    const map = G[viewer], p = raw(g.pos, Float32Array), n = raw(g.nor, Float32Array), pos = [], nor = [], turn = toSource(viewer, map, [1, 0, 0])[0] < toSource(viewer, map, [0, 0, 0])[0] ? -1 : 1;
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i], z = p[i + 2], y = viewer === 'teaching' ? teachingBed(x, p[i + 1], z) : p[i + 1];
+      pos.push(...toSource(viewer, map, [x, y, z]));
+      nor.push(n[i] * turn, n[i + 1], n[i + 2] * turn);
+    }
     files[map]?.lands.push({ to: [viewer], pos, nor, col: Array.from(raw(g.col, Uint8Array)), idx: Array.from(raw(g.idx, Uint32Array)) });
   }
   for (const [viewer, list] of Object.entries(baked.crowns)) for (const map of new Set(list.map(c => c[0]))) for (const fine of [false, true]) { const mine = list.filter(c => c[0] === map && !!c[8] === fine).map(([, x, y, z, ...r]) => [...toSource(viewer, map, [x, y, z]), ...r.slice(0, 4)]); if (mine.length) files[map].crowns.push({ to: [viewer], list: mine, fine, line: fine && viewer === 'downhill' }); }   // 山下看過去，橋頭那幾棵跟教學區一樣要描邊

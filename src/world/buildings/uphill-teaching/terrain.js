@@ -67,24 +67,50 @@ const ROUND = [STATUE, ...DISCS];
 // 由同一組地面三角形同時提供繪圖座標與腳下高度，避免柏油路浮在角色上面。
 const SURFACE_CELL = 6;
 let surfaceCache = null;
-export function ribbonQuads(pts, o0, o1, lift, i0=0, i1=pts.length-1) {
-  const n=Math.max(1,Math.ceil((o1-o0)/1.6)), out=[];
-  // 原始地形已含道路坡度；不再將標高另外抬到地面上方。高程急變處細分，避免切角懸空。
-  const at=(p,o)=>{const x=p.x-p.tz*o,z=p.z+p.tx*o;return [x,heightAt(x,z)+lift,z];};
-  for(let i=i0;i<i1;i++)for(let k=0;k<n;k++){
-    const a=o0+(o1-o0)*k/n,c=o0+(o1-o0)*(k+1)/n;
-    const p=pts[i],q=pts[i+1];
-    const lerp=u=>({x:p.x+(q.x-p.x)*u,z:p.z+(q.z-p.z)*u,tx:p.tx+(q.tx-p.tx)*u,tz:p.tz+(q.tz-p.tz)*u});
-    const quad=(u,v,d,e)=>[at(lerp(u),e),at(lerp(v),e),at(lerp(v),d),at(lerp(u),d)];
-    const patch=quad(0,1,a,c);
-    const test=patch.some((v,j)=>{const w=patch[(j+1)%4],x=(v[0]+w[0])/2,z=(v[2]+w[2])/2;return Math.abs((v[1]+w[1])/2-heightAt(x,z)-lift)>.1;})||
-      Math.abs((patch[0][1]+patch[2][1])/2-heightAt((patch[0][0]+patch[2][0])/2,(patch[0][2]+patch[2][2])/2)-lift)>.1;
-    if(test){
-      for(let m=0;m<3;m++)for(let n=0;n<3;n++){
-        const d=a+(c-a)*n/3,e=a+(c-a)*(n+1)/3;
-        out.push({i,k,quad:quad(m/3,(m+1)/3,d,e)});
+/** 沿地形格線切開凸多邊形。穿過同一條邊的兩片鋪面共用相同切點。 */
+function splitBands(polys, coord) {
+  const out = [];
+  for (let poly of polys) {
+    const values = poly.map(coord), end = Math.max(...values);
+    for (let cut = Math.floor(Math.min(...values)) + 1; cut < end; cut++) {
+      const left = [], right = [];
+      for (let i = 0; i < poly.length; i++) {
+        const p = poly[i], q = poly[(i + 1) % poly.length];
+        const a = coord(p) - cut, b = coord(q) - cut;
+        if (a <= 0) left.push(p);
+        if (a >= 0) right.push(p);
+        if (a * b < 0) {
+          const t = a / (a - b), v = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+          left.push(v);
+          right.push(v);
+        }
       }
-    }else out.push({i,k,quad:patch});
+      if (left.length >= 3) out.push(left);
+      poly = right;
+    }
+    if (poly.length >= 3) out.push(poly);
+  }
+  return out;
+}
+
+// 高度表的每格由兩個平面組成。柏油、標線與腳下高度皆沿 x、z 及同一條對角線切分。
+export function ribbonQuads(pts, o0, o1, lift, i0 = 0, i1 = pts.length - 1) {
+  const out = [];
+  const offset = (p, o) => [(p.x - p.tz * o + BOUND.x0) / CELL, (p.z + p.tx * o + BOUND.z0) / CELL];
+  const point = ([u, v]) => {
+    const x = u * CELL - BOUND.x0, z = v * CELL - BOUND.z0;
+    return [x, heightAt(x, z) + lift, z];
+  };
+  for (let i = i0; i < i1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    let parts = [[offset(a, o1), offset(b, o1), offset(b, o0), offset(a, o0)]];
+    for (const axis of [p => p[0], p => p[1], p => p[0] + p[1]]) parts = splitBands(parts, axis);
+    for (const part of parts) {
+      const v = part.map(point);
+      for (let k = 1; k + 1 < v.length; k += 2) {
+        out.push({ i, k, quad: [v[0], v[k], v[k + 1], v[k + 2] ?? v[k + 1]] });
+      }
+    }
   }
   return out;
 }
@@ -96,9 +122,10 @@ function stepQuad({center:[x,y,z],t:[tx,tz],sx,sy,sz}) {
   const at=(i,k)=>[x+tx*sx/2*i-tz*sz/2*k,y+sy/2,z+tz*sx/2*i+tx*sz/2*k];
   return [at(-1,1),at(1,1),at(1,-1),at(-1,-1)];
 }
-export function bridgeJoinQuad(){
-  const p=along(ROADS.find(r=>r.id==='環山一道'),1.5)[0],e=(o,u)=>[p.x-p.tz*o+p.tx*u,p.y+.085+u*.13,p.z+p.tx*o+p.tz*u];
-  return [e(3.3,-.9),e(3.3,.5),e(-3.3,.5),e(-3.3,-.9)];
+export function bridgeJoinQuads() {
+  const road = ROADS.find(r => r.id === '環山一道'), p = along(road)[0];
+  const pts = [-0.9, 0.5].map(d => ({ ...p, x: p.x + p.tx * d, z: p.z + p.tz * d }));
+  return ribbonQuads(pts, -road.hw, road.hw, 0.08);
 }
 export function pathSegmentVisible(pts,i){
   return !DISCS.some(q=>[pts[i],pts[i+1]].some(k=>Math.hypot(k.x+q.x,k.z+q.z)<q.r-.3));
@@ -112,14 +139,28 @@ export function triangleHeight(a,b,c,x,z){
   const w=1-u-v;
   return Math.min(u,v,w)>=-1e-7?u*a[1]+v*b[1]+w*c[1]:-Infinity;
 }
+// 繪製與行走共用同一份車道網格。支路與主路交會處錯開鋪面高度，避免重疊閃爍。
+const roadCache = new Map();
+export function roadSurface(r) {
+  if (roadCache.has(r)) return roadCache.get(r);
+  const main = r.id === '環山一道' || r.id === '渡賢橋';
+  const secondary = ['道藩樓側車道', '季陶樓車道', '銅像西側'].includes(r.id);
+  const lift = main ? 0.09 : secondary ? 0.045 : 0.06;
+  // 兩端多鋪 2 公分，避免轉成單精度座標後在端點留下細縫。
+  const pts = along(r, 1.5);
+  for (const [p, d] of [[pts[0], -0.02], [pts.at(-1), 0.02]]) {
+    p.x += p.tx * d;
+    p.z += p.tz * d;
+  }
+  const surface = { pts, main, patches: ribbonQuads(pts, -r.hw, r.hw, lift) };
+  roadCache.set(r, surface);
+  return surface;
+}
 export function walkSurfaceQuads(){
   if(surfaceCache) return surfaceCache.quads;
   const quads=[];
-  for(const r of ROADS){
-    const pts=along(r,1.5),lift=r.id==='環山一道'||r.id==='渡賢橋'?.09:.06;
-    for(const {quad} of ribbonQuads(pts,-r.hw,r.hw,lift))quads.push({id:r.id,quad});
-  }
-  quads.push({id:'橋頭接縫',quad:bridgeJoinQuad()});
+  for (const r of ROADS) for (const { quad } of roadSurface(r).patches) quads.push({ id: r.id, quad });
+  for (const { quad } of bridgeJoinQuads()) quads.push({ id: '橋頭接縫', quad });
   for(const p of PATHS){
     if(p.id==='銅像臺階')continue;
     const pts=along(p,p.step?.36:1);
@@ -131,7 +172,7 @@ export function walkSurfaceQuads(){
     }
   }
   const bins=new Map(),key=(x,z)=>x+','+z;
-  for(const {quad:[a,b,c,d]} of quads)for(const tri of [[a,b,c],[a,c,d]]){
+  for(const {quad:[a,b,c,d]} of quads)for(const tri of c === d ? [[a,b,c]] : [[a,b,c],[a,c,d]]){
     const xs=tri.map(v=>v[0]),zs=tri.map(v=>v[2]);
     for(let i=Math.floor(Math.min(...xs)/SURFACE_CELL);i<=Math.floor(Math.max(...xs)/SURFACE_CELL);i++)
       for(let j=Math.floor(Math.min(...zs)/SURFACE_CELL);j<=Math.floor(Math.max(...zs)/SURFACE_CELL);j++){

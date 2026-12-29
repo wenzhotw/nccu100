@@ -5,8 +5,9 @@ import { canvasTex, basic, hText, toon, vText } from '../../../render/kit.js';
 import { circC, obbC } from '../../../core/collision.js';
 import { Batch } from './batch.js';
 import { BOUND, FOOT, PADS, PATHS, ROADS, STATUE, STOP, W, Y } from './layout.js';
-import { along, heightAt, onLine, polyDistance } from './terrain.js';
-import { rng, roadById, side } from './ground.js';
+import { along, heightAt, onLine, polyDistance, walkable } from './terrain.js';
+import { ribbon, rng, roadById, side } from './ground.js';
+import { solidEdge } from './collision-edges.js';
 import { posterColumn } from './corridor.js';
 
 const sign = (tex, w, h, x, y, z, yaw) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), basic({ map: tex, transparent: true })); m.position.set(x, y, z); m.rotation.y = yaw; m.userData.noOcc = true; scene.add(m); return m; };
@@ -59,21 +60,35 @@ function monument(b, set, R) {
   for (const [a, c, r] of [[41.6, -21, 0.6], [49.6, -9.6, 0.6], [55.4, -22.4, 0.5]]) { const [px, pz] = W([a, c]), g = heightAt(px, pz), u = [Math.cos(r), Math.sin(r)]; b.box([px, g + 0.42, pz], u, 2.6, 0.16, 0.7, '#cfc9bb', 0.03); for (const s of [-0.9, 0.9]) b.box([px + u[0] * s, g + 0.16, pz + u[1] * s], u, 0.3, 0.44, 0.56, '#a9a498', 0.02); obbC(px, pz, 1.3, 0.4, -r); }
 }
 
+export const BOARDWALK = { offset: 4.5, halfWidth: 0.95, end: 246 };
+
 function lamps(b) {
   const main = along(roadById('環山一道'), 1);
-  for (let i = 16; i < main.length - 6; i += 24) { const p = main[i], s = p.s < 170 ? 1 : i % 48 < 24 ? 1 : -1, [x, z] = side(p, s * 4.1); if ([...ROADS.slice(2), ...PATHS].some(o => onLine(o, -x, -z)[0] < o.hw + 0.8) || Object.values(FOOT).some(q => polyDistance(q, -x, -z) < 0.8)) continue; const y = heightAt(x, z), arm = side(p, s * 2.2); b.cyl(x, z, y - 0.2, y + 5.6, 0.12, 0.08, '#8d9496', 8, 0.03); b.cyl(x, z, y, y + 0.9, 0.17, 0.17, '#e0b23c', 8, 0.02); b.cyl(x, z, y + 0.3, y + 0.6, 0.175, 0.175, '#c9423a', 8, 0); b.beam([x, y + 5.55, z], [arm[0], y + 5.75, arm[1]], 0.09, 0.09, '#8d9496', 0.02); b.box([arm[0], y + 5.7, arm[1]], [p.tx, p.tz], 0.34, 0.14, 0.8, '#eceade', 0.03); circC(x, z, 0.28); }
+  for (let i = 16; i < main.length - 6; i += 24) { const p = main[i], s = p.s < 170 ? 1 : i % 48 < 24 ? 1 : -1;
+    // 棧道上的路燈移至欄杆外側，燈柱與碰撞使用同一個位置。
+    const [x, z] = side(p, s > 0 && p.s <= BOARDWALK.end ? BOARDWALK.offset + BOARDWALK.halfWidth + 0.15 : s * 4.1);
+    if ([...ROADS.slice(2), ...PATHS].some(o => onLine(o, -x, -z)[0] < o.hw + 0.8) || Object.values(FOOT).some(q => polyDistance(q, -x, -z) < 0.8)) continue; const y = heightAt(x, z), arm = side(p, s * 2.2); b.cyl(x, z, y - 0.2, y + 5.6, 0.12, 0.08, '#8d9496', 8, 0.03); b.cyl(x, z, y, y + 0.9, 0.17, 0.17, '#e0b23c', 8, 0.02); b.cyl(x, z, y + 0.3, y + 0.6, 0.175, 0.175, '#c9423a', 8, 0); b.beam([x, y + 5.55, z], [arm[0], y + 5.75, arm[1]], 0.09, 0.09, '#8d9496', 0.02); b.box([arm[0], y + 5.7, arm[1]], [p.tx, p.tz], 0.34, 0.14, 0.8, '#eceade', 0.03); circC(x, z, 0.28); }
 }
 
 /** 靠溪側的木棧道與深色木欄杆 */
 function boardwalk(b) {
   const pts = along(roadById('環山一道'), 1.8), F = '#5b4334'; let last = -9;
   for (let i = 5; i + 1 < pts.length; i++) {
-    const p = pts[i], q = pts[i + 1]; if (p.s > 246) break;
-    const a = side(p, 4.5), c = side(q, 4.5), l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, t = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+    const p = pts[i], q = pts[i + 1]; if (p.s > BOARDWALK.end) break;
+    const a = side(p, BOARDWALK.offset), c = side(q, BOARDWALK.offset), l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, t = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
     const near = (o, r) => { const [x, z] = side(p, o); return [...ROADS.slice(2), ...PATHS].some(k => onLine(k, -x, -z)[0] < k.hw + r) || PADS.some(k => k.walk && polyDistance(k.poly, -x, -z) < r); };   // 平臺和樓梯前留開口
-    if (near(5, 1.6) || onLine(PATHS.find(k => k.id === '禮堂前階梯'), -p.x, -p.z)[0] < 5.5) continue;
-    b.beam([a[0], p.y + 0.02, a[1]], [c[0], q.y + 0.02, c[1]], 1.9, 0.2, i % 2 ? '#b07c50' : '#a87449', 0); b.beam([...(([x, z]) => [x, p.y + 0.13, z])(side(p, 3.6))], [...(([x, z]) => [x, p.y + 0.13, z])(side(p, 5.4))], 0.05, 0.02, '#7d5534', 0);
-    const u = side(p, 5.5), v = side(q, 5.5); for (const h of [0.45, 0.95]) b.beam([u[0], p.y + h, u[1]], [v[0], q.y + h, v[1]], 0.1, 0.13, F, 0.02); const post = (k, y) => b.box([k[0], y + 0.5, k[1]], t, 0.17, 1.15, 0.17, F, 0.03); if (last !== i - 1) post(u, p.y); post(v, q.y); last = i; circC((u[0] + v[0]) / 2, (u[1] + v[1]) / 2, 0.8);
+    if (!walkable(...a) || !walkable(...c) || near(5, 1.6) || onLine(PATHS.find(k => k.id === '禮堂前階梯'), -p.x, -p.z)[0] < 5.5) continue;
+    // 木板和橫縫一起順著坡面轉折。用短直欄杆的實際位置做碰撞，讓行人能走在棧道中央。
+    const lo = BOARDWALK.offset - BOARDWALK.halfWidth, hi = BOARDWALK.offset + BOARDWALK.halfWidth;
+    ribbon(b, pts, lo, hi, i % 2 ? '#b07c50' : '#a87449', 0.085, i, i + 1);
+    ribbon(b, [p, { ...p, x: p.x + p.tx * 0.05, z: p.z + p.tz * 0.05 }], lo, hi, '#7d5534', 0.1);
+    const u = side(p, 5.5), v = side(q, 5.5), y0 = heightAt(...u), y1 = heightAt(...v);
+    for (const h of [0.45, 0.95]) b.beam([u[0], y0 + h, u[1]], [v[0], y1 + h, v[1]], 0.1, 0.13, F, 0.02);
+    const post = (k, y) => b.box([k[0], y + 0.5, k[1]], t, 0.17, 1.15, 0.17, F, 0.03);
+    if (last !== i - 1) post(u, y0);
+    post(v, y1);
+    last = i;
+    solidEdge(u, v, 0.2, Math.max(y0, y1) + 1.08);
   }
 }
 
@@ -102,7 +117,7 @@ function street(b) {
   // 陡坡警告牌
   for (const [s, o, r] of [[60, -4.3, 1], [330, 4.4, -1]]) { const p = at(s), [x, z] = side(p, o), y = heightAt(x, z), n = [-p.tx * r, -p.tz * r], yaw = Math.atan2(n[0], n[1]); for (let k = 0; k < 6; k++) b.cyl(x, z, y + k * 0.42, y + (k + 1) * 0.42, 0.05, 0.05, k % 2 ? '#f2efe6' : '#33364a', 7, 0.015); circC(x, z, 0.25);
     const tex = canvasTex(256, 232, g => { g.fillStyle = '#d23c32'; g.beginPath(); g.moveTo(128, 6); g.lineTo(250, 224); g.lineTo(6, 224); g.closePath(); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.moveTo(128, 54); g.lineTo(206, 198); g.lineTo(50, 198); g.closePath(); g.fill(); g.fillStyle = '#2a2c4a'; g.beginPath(); g.moveTo(82, 190); g.lineTo(178, 190); g.lineTo(178, 146); g.closePath(); g.fill(); }); sign(tex, 1.1, 1, x + n[0] * 0.07, y + 2.9, z + n[1] * 0.07, yaw); sign(tex, 1.1, 1, x - n[0] * 0.02, y + 2.9, z - n[1] * 0.02, yaw + Math.PI); }
-  for (const [mx, mz] of [[43.4, -57], [-24.6, 21.4], [13.4, 35.4]]) { const [x, z] = W([mx, mz]), y = heightAt(x, z); b.box([x, y + 0.05, z], [1, 0], 0.46, 0.08, 0.46, '#c9502f', 0.02); b.cyl(x, z, y + 0.08, y + 0.75, 0.19, 0.04, '#e2653a', 9, 0.025); b.cyl(x, z, y + 0.32, y + 0.48, 0.137, 0.1, '#fbf6ea', 9, 0); circC(x, z, 0.3); }
+  for (const [mx, mz] of [[41.3, -57], [-21.5, 22.7], [15.6, 35.4]]) { const [x, z] = W([mx, mz]), y = heightAt(x, z); b.box([x, y + 0.05, z], [1, 0], 0.46, 0.08, 0.46, '#c9502f', 0.02); b.cyl(x, z, y + 0.08, y + 0.75, 0.19, 0.04, '#e2653a', 9, 0.025); b.cyl(x, z, y + 0.32, y + 0.48, 0.137, 0.1, '#fbf6ea', 9, 0); circC(x, z, 0.3); }
   // 國際大樓路口：磚面花臺與銀色導覽柱
   { const pts = [[-16.4, 21.4], [-15.2, 24]]; for (let i = 0; i + 1 < pts.length; i++) { const a = W(pts[i]), c = W(pts[i + 1]); b.beam([a[0], heightAt(...a) + 0.2, a[1]], [c[0], heightAt(...c) + 0.2, c[1]], 0.5, 0.9, '#b5664a', 0.04); b.beam([a[0], heightAt(...a) + 0.7, a[1]], [c[0], heightAt(...c) + 0.7, c[1]], 0.62, 0.14, '#d5cfc0', 0.03); }
     const [x, z] = W([-17.4, 20.4]), y = heightAt(x, z); b.cyl(x, z, y, y + 2.5, 0.42, 0.42, '#c8cdd0', 14, 0.04); b.cyl(x, z, y + 2.1, y + 2.4, 0.43, 0.43, '#7fae8a', 14, 0); circC(x, z, 0.6); sign(vText('國際大樓', '#2f4a52', '900 74px "Noto Sans TC",sans-serif', 100, 84), 0.4, 1.42, x + 0.25, y + 1.3, z + 0.36, 0.6); }
@@ -144,7 +159,15 @@ function backdrop() {
   b.build('遠景建物', { shadow: false });
   // 山頭
   const g = new THREE.BufferGeometry(), pos = [], idx = [], N = 160, col = [], c1 = new THREE.Color('#6d9f63'), c2 = new THREE.Color('#8fb5a0');
-  for (let ring = 0; ring < RING.length; ring++) for (let i = 0; i <= N; i++) { const [px, py, pz] = hillPoint(i / N * Math.PI * 2, RING[ring]); pos.push(px, py - (ring ? 0 : 0.15), pz); const c = new THREE.Color('#4a7a44').lerp(c1, Math.min(1, ring / 3)).lerp(c2, ring / 6); col.push(c.r, c.g, c.b); }
+  // 遠景尚未下載時，最內圈的三角形橫跨約 12 公尺。把臨近道路的坡腳
+  // 藏到近景路基下方，以免跨過彎道兩側的高點，在路尾露出草坡。
+  for (let ring = 0; ring < RING.length; ring++) for (let i = 0; i <= N; i++) {
+    const [px, py, pz] = hillPoint(i / N * Math.PI * 2, RING[ring]);
+    const byRoad = ring === 0 && ROADS.some(r => onLine(r, -px, -pz)[0] <= r.hw + 7);
+    pos.push(px, py - (ring ? 0 : byRoad ? 1 : 0.15), pz);
+    const c = new THREE.Color('#4a7a44').lerp(c1, Math.min(1, ring / 3)).lerp(c2, ring / 6);
+    col.push(c.r, c.g, c.b);
+  }
   for (let r = 0; r < 5; r++) for (let i = 0; i < N; i++) { const a = r * (N + 1) + i, q = a + N + 1; idx.push(a, q, a + 1, a + 1, q, q + 1); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide })); m.name = '遠山'; m.userData.noOcc = true; scene.add(m);
 }
@@ -155,7 +178,8 @@ export function buildScenery(set) {
   const COL = ['#4a78b8', '#e4e1d8', '#b8433b', '#8d9598', '#c9b58a', '#3f6b62'];
   for (let i = 0; i < 4; i++) car(b, 16.4 + i * 3, 51.6 - i * 0.05, Math.PI / 2, COL[i], i === 2);                      // 季陶樓前
   { const lines = (x0, z0, dx, n, l) => { for (let i = 0; i <= n; i++) { const p = W([x0 + i * dx, z0]), q = W([x0 + i * dx, z0 + l]); b.beam([p[0], heightAt(...p) + 0.09, p[1]], [q[0], heightAt(...q) + 0.09, q[1]], 0.12, 0.03, '#f5f2e8', 0); } }; lines(14.9, 49, 3, 4, 5); for (let k = 0; k < 5; k++) { const p = W([27.4 + k * 1.1, 34.8]), q = W([28.4 + k * 1.1, 37.4]); b.beam([p[0], heightAt(...p) + 0.09, p[1]], [q[0], heightAt(...q) + 0.09, q[1]], 0.12, 0.03, '#eeb544', 0); } }
-  for (let i = 0; i < 6; i++) { const [x, z] = W([12.6 + i * 3.1, 54.6 + (i % 2) * 0.05]); b.box([x, heightAt(x, z) + 0.3, z], [1, 0], 1.7, 0.7, 0.5, i % 2 ? '#aaa598' : '#b5b0a2', 0.03); }
+  // 四個停車格各設一個擋塊，對齊車位中心，避開國際大樓車道的彎道。
+  for (let i = 0; i < 4; i++) { const [x, z] = W([16.4 + i * 3, 54.25]); b.box([x, heightAt(x, z) + 0.3, z], [1, 0], 1.7, 0.7, 0.5, i % 2 ? '#aaa598' : '#b5b0a2', 0.03); }
   car(b, 36.4, 37.6, 0.1, COL[4]); car(b, 21.6, 36.6, 0, COL[1], true);
   for (let i = 0; i < 6; i++) { const mx = 88 + i * 1.83, mz = -43.6 - i * 1.9; car(b, mx, mz, 0.764, COL[(i + 1) % 6], i % 3 === 1); } for (let i = 0; i <= 6; i++) { const mx = 87.1 + i * 1.83, mz = -42.65 - i * 1.9, p = W([mx - 1.9, mz - 1.8]), q = W([mx + 1.9, mz + 1.8]); b.beam([p[0], Y(39.2) + 0.1, p[1]], [q[0], Y(39.2) + 0.1, q[1]], 0.12, 0.03, '#f5f2e8', 0); }   // 道藩樓側
   { const p = along(roadById('環山一道'), 1); for (const [s0, c, v] of [[262, 0, false], [268, 3, true], [300, 1, false]]) { const q = p.find(o => o.s >= s0), [x, z] = side(q, -2.35); car(b, -x, -z, Math.atan2(q.tz, q.tx), COL[c], v); } }
@@ -163,7 +187,7 @@ export function buildScenery(set) {
   busStop(b, 36, -26.8, 0.65, '百年樓站'); busStop(b, -170, 95.4, Math.PI * 1.88, '好漢坡站');
   board(b, -180.4, 97.6, 0.35, ['山上校區宿舍區', '還有一段陡坡', '請搭校園公車'], { w: 3.8 });
   board(b, -19.4, -0.6, -2.36, ['藝文大禮堂', '藝文中心　水岸電梯'], { w: 3, bg: '#f4f1e8', fg: '#3b5a55' });
-  board(b, -214.6, 113.4, Math.PI / 2 + 0.2, ['前方道路', '下次再來探索'], { w: 3 });
+  board(b, -212.8, 116.2, Math.PI / 2 + 0.2, ['前方道路', '下次再來探索'], { w: 3 });
   board(b, 99.2, -134.8, 2.1, ['山上校區教學區', '風雩走廊　傳播學院', '道藩樓　百年樓', '季陶樓　國際大樓', '藝文中心'], { w: 3.4, bg: '#2f5b58', back: true });
   board(b, 41.6, -51.6, 0.1, ['往百年樓', '往季陶樓', '直走上坡'], { w: 2.2, bg: '#2f5b58' });
   b.build('山上街道家具'); backdrop(); void hText; void STOP;

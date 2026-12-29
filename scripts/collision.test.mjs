@@ -35,7 +35,8 @@ test('oriented rail reaches midpoint, permits crossing above its top and does no
 });
 test('teaching stairs retain passage, reject railing and preserve authored entry points',()=>{
   reset();setRoomClamp(clampWalk,validateWalk,true);
-  let count=0;
+  // 分別核對各段，避免一條階梯多封、一條少封時總數相同而漏報。
+  const rails = {};
   for(const path of PATHS.filter(s=>s.step&&s.id!=='銅像臺階')){
     const pts=along(path,.36),midpoints=[];
     for(const side of [-1,1])for(let i=0;i+4<pts.length;i+=4){
@@ -46,10 +47,14 @@ test('teaching stairs retain passage, reject railing and preserve authored entry
       solidEdge(q,r,.36,top);
       midpoints.push(p((q[0]+r[0])/2,(q[1]+r[1])/2,Math.min(top-.1,heightAt((q[0]+r[0])/2,(q[1]+r[1])/2))));
     }
-    for(const q of midpoints) {assert.equal(isPositionClear(q),false,path.id);count++;}
+    rails[path.id] = midpoints.length;
+    for(const q of midpoints) assert.equal(isPositionClear(q),false,path.id);
     for(const q of pts){const v=p(q.x,q.z,heightAt(q.x,q.z));if(validateWalk(v))assert.equal(isPositionClear(v),true,path.id);}
   }
-  assert.equal(count,93, '同高道路交會保留開口');
+  assert.deepEqual(rails, {
+    '傳播學院階梯': 24, '百年樓前階梯': 6, '百年廣場階梯': 9, '百年樓往季陶樓': 18,
+    '國際大樓往藝文中心': 13, '禮堂前階梯': 5, '藝文中心階梯': 11,
+  }, '同高道路交會保留開口');
   for(const road of ROADS)for(const q of along(road,.5)){const v=p(q.x,q.z,heightAt(q.x,q.z));if(validateWalk(v))assert.equal(isPositionClear(v),true,road.id);}
   for(const q of [SPAWN,STOP,GATE]){const [x,z]=W([q.x,q.z]);assert.ok(isPositionClear(p(x,z,heightAt(x,z))));}
 });

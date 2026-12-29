@@ -6,7 +6,7 @@ import { circC } from '../../../core/collision.js';
 import { FOOT, PADS, PATHS, RIVERS, ROADS, W } from './layout.js';
 import { along, heightAt, onLine, polyDistance, walkable, blocked } from './terrain.js';
 import { rng, roadById, side } from './ground.js';
-import { hillPoint } from './scenery.js';
+import { BOARDWALK, hillPoint } from './scenery.js';
 
 const TRUNK = new THREE.CylinderGeometry(0.11, 0.17, 1, 5, 1, true); TRUNK.translate(0, 0.5, 0);
 const BLOB = SPH;
@@ -31,14 +31,44 @@ export function free(mx, mz, r) {
   return !Object.values(FOOT).some(p => polyDistance(p, mx, mz) < r + 0.6);
 }
 export function plantAll() {
-  const R = rng(20271), list = [], put = (k, x, z, s = 1, solid = false) => { list.push({ k, x, z, s, a: R() * 6.28, c: KINDS[k].cols[Math.floor(R() * KINDS[k].cols.length)] }); if (solid || (KINDS[k].trunk && walkable(x, z) && !blocked(x, z))) circC(x, z, solid ? 0.34 : 0.204 * s); };
+  const R = rng(20271), list = [], route = roadById('環山一道'), main = along(route, 1);
+  // 棧板、欄杆與通往平臺的開口都要留空。這條保留帶與棧道同向，使用遊戲座標。
+  const deck = { pts: along(route, 1.8).filter(p => p.s <= BOARDWALK.end + 3).map(p => [...side(p, BOARDWALK.offset), p.y]) };
+  const walks = [...ROADS, ...PATHS], walls = Object.values(FOOT);
+  const put = (k, x, z, s = 1, solid = false) => {
+    // 先抽色和方向，刪掉一叢灌木也不會讓整片山林重新洗牌。
+    const kind = KINDS[k], a = R() * 6.28, c = kind.cols[Math.floor(R() * kind.cols.length)];
+    if (solid || k === 'shrub' || k === 'bloom') {
+      // 定點樹也要檢查。樹冠可以遮蔭，但不能穿牆；矮灌木連葉子都要避開鋪面。
+      const crown = Math.max(...kind.blobs.map(([bx, , bz, r]) => Math.hypot(bx, bz) + r)) * s;
+      const space = solid ? 0.8 : crown + 0.1;
+      if (walks.some(o => onLine(o, -x, -z)[0] < o.hw + space) ||
+          onLine(deck, x, z)[0] < BOARDWALK.halfWidth + space ||
+          walls.some(p => polyDistance(p, -x, -z) < crown + 0.4) ||
+          PADS.some(p => p.walk && polyDistance(p.poly, -x, -z) < space)) return;
+    }
+    list.push({ k, x, z, s, a, c });
+    if (solid || (kind.trunk && walkable(x, z) && !blocked(x, z))) circC(x, z, solid ? 0.34 : 0.204 * s);
+  };
   // 環山道靠溪側的楓香，下坡段兩側都有
-  const main = along(roadById('環山一道'), 1);
   for (let i = 5; i < main.length - 6; i += 6) { const p = main[i]; for (const s of p.s < 170 ? [1] : p.s < 235 ? [] : [1, -1]) { const [x, z] = side(p, s * (p.s < 170 ? 6.3 : 5.6)); if (Math.hypot(x - 195.6, z + 116.6) < 13 || (p.s > 205 && p.s < 262 && s > 0) || ROADS.slice(2).some(o => onLine(o, -x, -z)[0] < o.hw + 1.4) || PATHS.some(o => onLine(o, -x, -z)[0] < o.hw + 1.2) || Object.values(FOOT).some(q => polyDistance(q, -x, -z) < 2.6)) continue; { const red = (p.s > 58 && p.s < 118) || (p.s > 286 && p.s < 336); put(red ? (R() < 0.72 ? 'maple' : 'broad') : R() < 0.1 ? 'maple' : 'broad', x, z, 0.92 + R() * 0.24, true); } } }
-  // 路旁灌木
-  for (let i = 60; i < main.length - 4; i += 2) { const p = main[i]; for (const s of [1, -1]) { if (R() < 0.45) continue; const [x, z] = side(p, s * (4.5 + R() * 0.5)); if (!PATHS.some(o => onLine(o, -x, -z)[0] < o.hw + 0.8) && !ROADS.slice(2).some(o => onLine(o, -x, -z)[0] < o.hw + 0.8) && !Object.values(FOOT).some(q => polyDistance(q, -x, -z) < 1)) put(R() < 0.2 ? 'bloom' : 'shrub', x, z, 0.8 + R() * 0.5); } }
-  // 廣場周圍
-  for (const [x, z, k] of [[49.6, -29.6, 'broad'], [58.4, -19.6, 'broad'], [37.6, -15, 'maple'], [43, -8.6, 'broad'], [66.6, -8.8, 'broad'], [51.6, 5.2, 'broad'], [16, 21.2, 'broad'], [24, 21, 'broad'], [48, 39.4, 'maple'], [13.4, 36.4, 'broad'], [4.6, -7.4, 'broad'], [-33.6, -10, 'broad'], [-56, 38, 'maple']]) put(k, ...W([x, z]), 1.05 + R() * 0.25, true);
+  // 路旁灌木：沿用原本的候選點，靠溪側移到木欄杆外，再檢查實際落點。
+  for (let i = 60; i < main.length - 4; i += 2) {
+    const p = main[i];
+    for (const s of [1, -1]) {
+      if (R() < 0.45) continue;
+      const jitter = R() * 0.5, at = side(p, s * (4.5 + jitter)), [x, z] = at;
+      if (PATHS.some(o => onLine(o, -x, -z)[0] < o.hw + 0.8) || ROADS.slice(2).some(o => onLine(o, -x, -z)[0] < o.hw + 0.8) || walls.some(q => polyDistance(q, -x, -z) < 1)) continue;
+      const spot = s > 0 && p.s <= BOARDWALK.end + 3 ? side(p, BOARDWALK.offset + BOARDWALK.halfWidth + 1.3 + jitter) : at;
+      put(R() < 0.2 ? 'bloom' : 'shrub', ...spot, 0.8 + R() * 0.5);
+    }
+  }
+  // 定點樹沿廣場外的草地種植，避開擋土牆。季陶樓的行道樹移至車道另一側，楓樹放在兩翼之間。
+  for (const [x, z, k] of [
+    [46.6, -31.6, 'broad'], [59.4, -22.6, 'broad'], [37.6, -15, 'maple'], [41, -8.6, 'broad'], [63.6, -16.8, 'broad'], [48.6, 5.7, 'broad'],
+    [16, 13, 'broad'], [24, 13, 'broad'], [39.6, 35.2, 'maple'], [0.5, 26.5, 'broad'],
+    [12, -3.6, 'broad'], [-33.6, -10, 'broad'], [-54, 35, 'maple'],
+  ]) put(k, ...W([x, z]), 1.05 + R() * 0.25, true);
   // 山坡樹林：靠近路的密一點
   for (let tries = 0, n = 0; tries < 40000 && n < 2100; tries++) { const mx = -218 + R() * 350, mz = -148 + R() * 294; if (!free(mx, mz, 2.6) || Math.hypot(mx + 57, mz + 4) < 9) continue; if (list.some(t => (t.k === 'forest' || t.k === 'deep') && Math.hypot(t.x + mx, t.z + mz) < 2.5)) continue; const flat = mz < -60 && mx < 20; if (flat && R() < 0.6) continue; const far = ROADS.every(o => onLine(o, mx, mz)[0] > 22); put(far ? 'deep' : 'forest', -mx, -mz, (far ? 0.95 : 0.8) + R() * 0.7); n++; }
   // 國際大樓前的坡面：一層一層的樹籬
@@ -49,7 +79,18 @@ export function plantAll() {
   for (let i = 0; i < 520; i++) { const a = -0.35 + R() * 2.55, d = 3 + Math.pow(R(), 1.5) * 75, [x, y, z] = hillPoint(a, d); list.push({ k: 'deep', x, z, y: y - 0.6, s: 1.1 + R() * 0.9, a: R() * 6.28, c: KINDS.deep.cols[Math.floor(R() * 5)] }); }
   for (let i = 0; i < 260; i++) { const [x, y, z] = hillPoint(-0.35 + R() * 2.55, -3 + R() * 9); list.push({ k: 'deep', x, z, y: y - 0.6, s: 1 + R() * 0.7, a: R() * 6.28, c: KINDS.deep.cols[Math.floor(R() * 5)] }); }
   // 平臺外緣的坡腳：一圈樹叢蓋住擋土牆跟山坡的交界
-  for (const id of ['大禮堂', '藝文中心']) { const p = PADS.find(q => q.id === id); p.poly.forEach((a, i) => { const c = p.poly[(i + 1) % p.poly.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]), n = [(c[1] - a[1]) / l, -(c[0] - a[0]) / l]; for (let u = 0.6; u < l; u += 0.95) for (const s of [1, -1]) { const d = 1.9 + R() * 3.6, mx = a[0] + (c[0] - a[0]) * u / l + n[0] * d * s, mz = a[1] + (c[1] - a[1]) * u / l + n[1] * d * s; if (polyDistance(p.poly, mx, mz) < 1.4 || heightAt(-mx, -mz) > (p.e - 20) * 0.75 - 2 || Math.hypot(mx + 57, mz + 4) < 6) continue; list.push({ k: 'deep', x: -mx, z: -mz, y: heightAt(-mx, -mz) - 1.6, s: 0.7 + R() * 0.45, a: R() * 6.28, c: KINDS.deep.cols[Math.floor(R() * 5)] }); } }); }
+  for (const id of ['大禮堂', '藝文中心']) {
+    const p = PADS.find(q => q.id === id);
+    p.poly.forEach((a, i) => {
+      const c = p.poly[(i + 1) % p.poly.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]), n = [(c[1] - a[1]) / l, -(c[0] - a[0]) / l];
+      for (let u = 0.6; u < l; u += 0.95) for (const s of [1, -1]) {
+        const d = 1.9 + R() * 3.6, mx = a[0] + (c[0] - a[0]) * u / l + n[0] * d * s, mz = a[1] + (c[1] - a[1]) * u / l + n[1] * d * s;
+        if (polyDistance(p.poly, mx, mz) < 1.4 || heightAt(-mx, -mz) > (p.e - 20) * 0.75 - 2 || Math.hypot(mx + 57, mz + 4) < 6) continue;
+        const t = { k: 'deep', x: -mx, z: -mz, y: heightAt(-mx, -mz) - 1.6, s: 0.7 + R() * 0.45, a: R() * 6.28, c: KINDS.deep.cols[Math.floor(R() * 5)] };
+        if (!walls.some(q => polyDistance(q, mx, mz) < KINDS.deep.blobs[0][3] * t.s + 0.4)) list.push(t);
+      }
+    });
+  }
   // 分區
   const cell = 60, zones = {}; for (const t of list) (zones[`${t.k === 'deep' ? '遠林' : t.k === 'forest' ? '樹林' : t.k === 'shrub' || t.k === 'bloom' ? '灌木' : '路樹'} ${Math.floor(t.x / cell)},${Math.floor(t.z / cell)}`] ??= []).push(t);
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), U = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), leaf = toon('#ffffff', { }), bark = toon('#7a5a44');
