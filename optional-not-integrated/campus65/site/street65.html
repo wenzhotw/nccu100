@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>政大散步誌 · 山下校區街景對照</title><style>
+*{box-sizing:border-box}
+:root{--ink:#193954;--green:#08776f;--sun:#ffd569;--bg:#fffdf2;--line:#d6e2d7;--fade:#506977;--shadow:0 3px 0 #16395419,0 6px 20px #1739530b}
+body{margin:0;color:var(--ink);background:linear-gradient(166deg,#bce7fa,#e5f2eb 42%,#f5f3dd) fixed;font:500 15px/1.7 system-ui,"PingFang TC","Noto Sans TC",sans-serif}
+.wrap{width:min(1240px,95%);margin:auto;padding:21px 0 44px}
+a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;border:0;background:none;padding:0}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #0860a6;outline-offset:3px}
+svg:not(.plan){width:20px;height:20px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+nav,.brand,.brand b,nav a,header,footer,footer a,.line,.tag,.filters,button,label{display:flex;align-items:center;gap:9px}
+nav,.line{justify-content:space-between}nav{margin-bottom:20px}
+.brand{font-size:20px;font-weight:900}.brand b{width:42px;height:42px;border-radius:14px;justify-content:center;background:var(--green);color:var(--bg)}
+.brand b svg{width:28px;height:28px;stroke-width:1.65}.brand span{font-size:13px;color:var(--green);margin-left:6px}
+nav a{font-weight:800;padding:8px 16px;border-radius:14px;background:var(--sun);box-shadow:var(--shadow)}
+main{display:grid;grid-template-columns:clamp(328px,32%,396px) minmax(0,1fr);align-items:start;gap:22px}
+aside{position:sticky;top:14px;align-self:start;max-height:calc(100dvh - 28px);overflow:auto;scrollbar-width:thin;padding:0 3px 6px}
+.controls,details,article,#empty{border-radius:22px;box-shadow:var(--shadow);background:var(--bg);padding:20px 23px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.3vw,30px);letter-spacing:.03em;line-height:1.35}
+label{background:white;border:1.5px solid #c7d9d3;border-radius:13px;padding:9px 12px;color:var(--green);margin:15px 0 13px}
+label:focus-within{outline:3px solid #108c81}input{width:100%;min-width:0;font:inherit;background:none;color:var(--ink);outline:0;border:0}
+input::placeholder{color:#54717a}.filters,footer{flex-wrap:wrap}.filters{gap:7px}
+button{font-weight:760;font-size:14px;gap:5px;border-radius:12px;padding:7px 11px;background:#eaf0e6}
+button:hover,footer a:hover,nav a:hover{background:var(--sun);color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:#fff}
+button b{font-size:12px;font-variant-numeric:tabular-nums;opacity:.85}
+.clear{--dot:#0a8c73;--tint:#dbf4e7;--color:#096154}.part{--dot:#d38811;--tint:#ffefc2;--color:#81530c}.hidden{--dot:#ca6853;--tint:#ffe3d9;--color:#924733}.none{--dot:#788897;--tint:#e5eaf0;--color:#495d70}
+i{width:9px;height:9px;background:var(--dot);border-radius:50%}.line{border-top:1px solid var(--line);padding-top:10px;margin-top:14px;font-size:13px;color:var(--fade)}
+.reset{background:none;color:var(--green);font-size:13px;padding:3px 5px}
+details{margin-top:14px;padding:13px 17px}summary{font-weight:850;cursor:pointer}
+.plan{display:block;background:#e3f1d9;border-radius:14px;width:100%;margin:8px 0}
+.pin circle:first-of-type{fill:transparent}.pin circle:last-of-type{fill:var(--dot);stroke:#fff;stroke-width:4}
+.pin.off{display:none}.pin.active circle:last-of-type,.pin:hover circle:last-of-type{fill:var(--sun);stroke:var(--ink);stroke-width:7;r:21px}
+#caption{font-size:13px;text-align:center;color:var(--green);font-weight:700}.notes{font-size:13px;line-height:1.65;margin:14px 9px 0;color:#405965}
+#list{display:grid;gap:15px}article{scroll-margin-top:18px;outline:none}
+article:target,article:focus-visible{box-shadow:0 0 0 3px #08776f,var(--shadow)}article:hover{box-shadow:0 0 0 2px #08776f4d,var(--shadow)}
+header{gap:10px}h2{line-height:1.35;font-size:21px;font-weight:850}h2 a:hover{color:var(--green)}
+.code{font:800 13px system-ui;background:#e7eee5;color:#3d5d65;border-radius:9px;padding:6px 9px}
+.tag{color:var(--color);background:var(--tint);border-radius:20px;font-size:13px;font-weight:800;margin-left:auto;padding:4px 11px;gap:6px;white-space:nowrap}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:15px 0 16px}
+section+section{border-left:1px solid var(--line);padding-left:19px}
+h3{font-size:14px;color:var(--green);font-weight:800;margin-bottom:4px}small{font-size:12px;font-weight:600;color:var(--fade);margin-left:5px}
+p{overflow-wrap:anywhere;text-wrap:pretty}footer{gap:8px}footer a{background:#e8efe7;border-radius:12px;padding:7px 13px;font-size:14px;font-weight:780;gap:6px}
+footer .model{color:white;background:var(--green)}footer a svg:not(.plan){width:17px;height:17px}
+[hidden]{display:none!important}
+@media(max-width:900px){
+.wrap{max-width:710px}main{display:block}aside{position:static;max-height:none;overflow:visible;padding:0 0 16px}
+.plan{max-height:48vh}.controls{padding:15px 18px}.line{padding-top:6px;margin-top:9px}label{margin:10px 0}
+}
+@media(max-width:590px){
+.wrap{padding:14px 0 28px;width:94%}nav{margin-bottom:13px}.brand{font-size:17px}.brand span{display:none}.brand b{width:35px;height:35px;border-radius:11px}.brand b svg{width:24px;height:24px}
+nav a{font-size:14px;padding:7px 10px}.pair{grid-template-columns:1fr;gap:10px;padding:12px 0 15px}section+section{padding:0;border:none}
+article{padding:17px}header{gap:7px}h2{font-size:18px}.tag,.code{font-size:12px;padding:4px 8px}.tag i{display:none}input{font-size:16px}footer a{padding:9px 11px}.filters button{min-height:38px}h3{margin-bottom:2px}
+}
+@media print{body{background:white}nav,aside{display:none}main,#list{display:block}article{break-inside:avoid;padding:15px 0;box-shadow:none;border-bottom:1px solid #bbc}.pair{display:block}section+section{border:0;padding:7px 0 0}}
+</style></head>
+<body>
+<div class="wrap">
+<nav><div class="brand"><b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 9 9-5 9 5H3Zm2 3v6m5-6v6m4-6v6m5-6v6M2 21h20M12 2v2"/></svg></b>政大散步誌 <span>山下校區　/　65%</span></div>
+<a href="campus65.html?map=1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 5 7-2 6 3 7-2v15l-7 2-6-3-7 2ZM9 3v15m6 3V6"/></svg> 校園試走</a></nav>
+<main><aside><div class="controls">
+<h1>街景與模型對照</h1>
+<label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="find" placeholder="搜尋樓名、門牌、編號或細節" aria-label="搜尋樓名、門牌、編號或細節"></label>
+<div class="filters" role="group" aria-label="按街景辨識程度篩選"><button type="button" data-state="" class="" aria-pressed="true">全部 <b>39</b></button><button type="button" data-state="清楚" class="clear" aria-pressed="false"><i></i>清楚 <b>19</b></button><button type="button" data-state="部分" class="part" aria-pressed="false"><i></i>部分可辨 <b>12</b></button><button type="button" data-state="遮蔽" class="hidden" aria-pressed="false"><i></i>遮蔽 <b>8</b></button><button type="button" data-state="無街景" class="none" aria-pressed="false"><i></i>無街景 <b>0</b></button></div>
+<div class="line"><span id="result" role="status">共 39 筆紀錄</span><button type="button" class="reset">清除篩選</button></div></div>
+<details open id="locator"><summary>從校園找地點</summary>
+<svg class="plan" aria-label="山下校區地點索引" viewBox="0 100 1380 905">
+<g fill="#c0d9bc" stroke="#a2c4aa" stroke-width="3"><g><polygon points="744,232 724,228 720,251 739,255"/><polygon points="788,241 768,238 764,260 784,264"/><polygon points="750,250 751,251 755,252 756,251 758,239 758,238 753,237 752,238"/><polygon points="730,200 797,214 787,263 721,251"/></g><g><polygon points="758,343 757,346 756,348 755,350 753,352 751,354 749,355 747,356 744,357 742,358 739,358 737,358 734,358 731,357 729,356 726,355 724,353 722,352 721,350 719,347 718,345 717,343 717,340 717,338 717,336 718,333 719,331 720,329 722,327 724,325 726,324 728,323 730,322 733,321 736,321 738,321 741,321 744,322 746,323 748,324 751,326 752,327 754,329 756,332 757,334 757,336 758,339 758,341"/><polygon points="748,342 748,342 747,343 747,344 746,345 745,345 744,346 743,346 742,346 740,347 739,347 738,346 736,346 735,346 733,345 732,345 731,344 730,344 729,343 728,342 727,341 727,340 727,339 727,338 727,337 727,337 727,336 728,335 729,334 730,334 731,333 732,333 733,333 734,332 736,332 737,333 739,333 740,333 741,334 743,334 744,335 745,335 746,336 747,337 747,338 748,339 748,340 748,341"/><polygon points="747,341 747,342 747,343 746,344 746,344 745,345 744,345 743,345 741,346 740,346 739,346 738,346 736,345 735,345 734,345 732,344 731,344 730,343 729,342 729,342 728,341 728,340 727,339 727,338 727,338 728,337 728,336 729,335 729,335 730,334 731,334 732,334 733,333 735,333 736,333 737,333 739,334 740,334 741,334 742,335 743,335 744,336 745,337 746,337 747,338 747,339 747,340 748,341"/></g><g><polygon points="763,294 759,315 790,322 787,339 778,337 774,356 783,358 780,375 748,369 743,391 805,403 817,344 821,345 822,338 818,337 824,306"/><polygon points="768,301 819,311 817,322 766,312"/><polygon points="798,324 811,327 801,380 788,378"/><polygon points="754,377 801,386 798,397 752,388"/></g><g><polygon points="672,525 723,535 736,467 685,457"/><polygon points="698,459 723,464 725,451 700,446"/><polygon points="723,464 734,467 736,458 724,456"/><polygon points="686,457 698,459 699,451 688,449"/><polygon points="689,456 736,465 722,545 675,536"/><polygon points="699,458 726,463 712,543 685,538"/><polygon points="708,460 717,462 703,541 694,540"/><polygon points="689,456 736,465 722,545 675,536"/></g><g><polygon points="708,601 717,555 669,545 659,591"/><polygon points="674,582 704,588 709,565 679,559"/><polygon points="672,525 671,530 672,530 670,540 719,550 720,549 722,550 720,562 725,563 728,545 728,545 721,544 722,535"/><polygon points="716,568 729,571 735,544 721,541 721,544 728,545 728,545 725,563 720,562 722,550 720,549"/></g><g><polygon points="645,609 707,621 696,675 623,722"/><polygon points="653,623 673,627 665,670 644,665"/><polygon points="679,628 700,632 691,675 671,671"/><polygon points="641,677 663,681 658,703 636,699"/></g><g><polygon points="782,503 791,517 781,567 768,576 761,609 794,615 807,606 835,612 843,626 876,632 883,599 874,586 884,536 897,527 904,494 871,487 858,496 830,491 821,478 789,471"/><polygon points="861,552 873,554 877,532 865,529"/><polygon points="793,491 790,502 801,504 804,493"/><polygon points="857,516 868,518 870,507 859,505"/><polygon points="882,509 879,520 890,522 892,511"/><polygon points="819,468 882,481 881,490 872,488 856,497 833,492 823,479 817,477"/><polygon points="813,460 891,476 890,482 812,466"/></g><g><polygon points="865,311 832,304 830,316 829,316 826,326 828,327 825,338 841,341 837,361 829,359 827,371 819,370 816,385 815,384 813,392 814,392 812,404 928,428 929,419 931,419 936,393 864,379 870,347 887,351 889,339 890,339 892,329 891,328 893,317 877,313"/><polygon points="872,348 887,350 889,339 890,339 892,329 891,328 893,317 877,313 865,311 839,305 832,340 841,341 840,347 842,348 836,382 829,381 824,406 919,426 926,392 866,380 866,379 864,379 870,347 872,348"/></g><g><polygon points="899,351 896,365 940,374 947,337 900,327 898,337 910,339 907,353"/><polygon points="895,336 893,350 907,353 910,339"/><polygon points="928,361 937,363 941,347 932,345"/><polygon points="926,371 923,387 936,389 939,373"/><polygon points="895,381 908,384 911,368 898,365"/><polygon points="917,331 935,334 936,330 918,326"/><polygon points="943,356 949,357 952,343 946,342"/><polygon points="926,321 931,298 921,296 920,299 919,298 913,328 923,330 925,321"/></g><g><polygon points="809,239 806,256 819,258 818,266 804,264 801,278 823,283 824,275 855,281 853,289 875,293 878,278 865,275 866,268 880,271 883,254 861,249 858,265 849,264 848,272 834,270 836,261 828,260 831,243"/><polygon points="809,239 831,243 829,251 839,252 838,258 849,260 850,255 860,257 861,249 883,254 884,247 811,231"/><polygon points="834,270 848,272 850,261 837,258"/></g><g><polygon points="891,274 894,274 891,290 906,293 909,277 945,285 942,300 957,304 960,287 953,286 954,280 961,282 964,266 943,262 940,273 933,272 933,271 928,271 930,261 935,262 935,260 899,253 896,269 893,268"/><polygon points="928,271 933,271 933,272 940,273 943,260 936,259 935,262 930,261"/></g><g><polygon points="610,625 606,646 585,642 589,621"/><polygon points="609,627 605,644 586,640 590,623"/><polygon points="594,627 594,628 593,627 593,626"/><polygon points="592,637 591,638 590,638 591,637"/><polygon points="605,629 604,630 603,630 604,629"/><polygon points="602,640 602,641 601,640 601,639"/></g><g><polygon points="395,200 389,199 387,211 393,212 391,222 398,223 405,224 406,218 412,219 412,220 419,221 419,217 425,217 426,213 432,214 433,210 439,211 440,206 447,207 449,198 448,198 448,198 442,197 440,206 434,205 436,192 442,193 443,189 449,190 450,186 451,186 451,184 444,182 443,186 437,185 436,189 430,188 429,192 423,191 422,195 416,194 415,199 409,198 410,196 403,194 402,198 396,196"/></g><g><polygon points="543,543 607,555 610,539 626,543 646,445 549,425 530,523 546,526"/><polygon points="576,463 572,480 603,486 607,469"/><polygon points="572,480 566,512 572,513 578,481"/><polygon points="592,517 597,518 603,486 598,485"/><polygon points="557,511 566,513 568,500 559,498"/><polygon points="563,479 572,480 574,469 565,468"/><polygon points="599,507 596,524 605,526 609,508"/><polygon points="591,533 603,536 605,528 592,525"/><polygon points="566,513 557,511 559,498 568,500 572,480 563,479 565,468 574,469 576,463 607,469 599,507 609,508 605,526 596,524 596,522 565,516"/></g><g><polygon points="684,301 681,312 677,311 671,342 675,343 673,354 666,353 661,374 707,384 712,362 690,357 694,337 696,338 699,325 697,324 701,304 722,309 727,287 681,277 677,299"/><polygon points="687,284 723,291 721,304 684,296"/><polygon points="690,297 699,299 687,363 678,361"/><polygon points="671,359 708,367 706,379 668,371"/></g><g><polygon points="622,236 621,241 678,253 681,237 624,225 622,236"/><polygon points="612,234 622,236 624,225 614,223"/><polygon points="665,240 664,245 670,246 671,241"/></g><g><polygon points="544,192 538,222 540,222 540,224 601,237 602,233 608,234 610,223 604,222 605,220 574,214 576,203 563,201 564,196"/></g><g><polygon points="718,195 698,191 685,252 706,256"/></g><g><polygon points="604,293 605,287 613,288 612,294 616,295 618,284 636,288 632,304 635,305 641,276 637,276 637,277 630,275 631,272 564,258 559,284"/><polygon points="613,312 630,315 636,288 618,284"/><polygon points="604,297 605,298 606,299 607,299 608,299 609,298 610,298 611,297 613,288 605,287 604,295"/></g><g><polygon points="519,338 555,342 555,340 548,340 554,310 552,310 556,289 538,286 532,319 523,318"/><polygon points="559,284 563,263 564,258 553,256 552,259 544,258 541,274 558,277 557,283"/><polygon points="532,319 539,283 530,281 523,318"/><polygon points="538,286 556,289 558,277 541,274"/><polygon points="544,304 546,294 543,294 541,303"/><polygon points="548,305 550,295 548,295 546,304"/></g><g><polygon points="249,287 344,306 348,284 254,265"/></g><g><polygon points="264,212 359,231 363,208 329,201 269,189"/></g><g><polygon points="231,372 239,373 241,363 276,370 274,381 282,382 284,372 349,385 346,396 354,397 356,386 392,394 390,404 398,406 405,372 283,347 237,338"/><polygon points="241,358 249,359 250,356 242,354"/></g><g><polygon points="412,262 428,286 442,277 450,289 483,266 474,254 487,245 471,221 461,228 460,226 456,228 449,218 416,241 425,253"/></g><g><polygon points="444,325 480,332 484,311 448,304"/><polygon points="384,313 420,320 424,299 389,292"/><polygon points="424,298 419,322 443,327 448,303"/><polygon points="420,326 442,330 443,327 420,323"/></g><g><polygon points="521,403 521,405 520,407 519,409 518,411 517,413 516,415 515,417 513,418 512,420 510,421 508,422 506,423 505,424 503,425 501,426 499,426 496,427 494,427 492,427 490,427 488,427 486,427 484,426 482,425 480,425 478,424 476,423 474,422 473,420 471,419 470,417 468,416 467,414 466,412 465,410 464,408 463,406 463,404 462,402 462,400 462,398 462,396 462,394 463,392"/><polygon points="528,405 527,407 527,410 526,412 524,415 523,417 522,419 520,421 518,423 516,425 514,427 512,428 510,430 508,431 505,432 503,433 500,433 498,434 495,434 492,434 490,434 487,434 485,434 482,433 479,432 477,431 475,430 472,429 470,427 468,426 466,424 464,422 463,420 461,418 460,416 458,413 457,411 457,408 456,406 455,403 455,401 455,398 455,395 455,393 456,390 463,392 462,394 462,396 462,398 462,400 462,402 463,404 463,406 464,408 465,410 466,412 467,414 468,416 470,417 471,419 473,420 474,422 476,423 478,424 480,425 482,425 484,426 486,427 488,427 490,427 492,427 494,427 496,427 499,426 501,426 503,425 505,424 506,423 508,422 510,421 512,420 513,418 515,417 516,415 517,413 518,411 519,409 520,407 521,405 521,403"/><polygon points="528,405 527,407 527,410 526,412 524,415 523,417 522,419 520,421 518,423 516,425 514,427 512,428 510,430 508,431 505,432 503,433 500,433 498,434 495,434 492,434 490,434 487,434 485,434 482,433 479,432 477,431 475,430 472,429 470,427 468,426 466,424 464,422 463,420 461,418 460,416 458,413 457,411 457,408 456,406 455,403 455,401 455,398 455,395 455,393 456,390 463,392 462,394 462,396 462,398 462,400 462,402 463,404 463,406 464,408 465,410 466,412 467,414 468,416 470,417 471,419 473,420 474,422 476,423 478,424 480,425 482,425 484,426 486,427 488,427 490,427 492,427 494,427 496,427 499,426 501,426 503,425 505,424 506,423 508,422 510,421 512,420 513,418 515,417 516,415 517,413 518,411 519,409 520,407 521,405 521,403"/><polygon points="522,404 527,405 527,407 521,405"/><polygon points="519,412 524,415 523,416 518,413"/><polygon points="514,419 518,423 517,424 513,420"/><polygon points="507,424 510,429 509,430 506,425"/><polygon points="499,427 501,433 499,433 498,427"/><polygon points="491,428 490,434 489,434 489,428"/><polygon points="482,427 480,432 479,431 481,426"/><polygon points="475,423 471,428 470,427 473,422"/><polygon points="468,417 464,421 463,420 467,416"/><polygon points="464,410 458,412 458,411 463,408"/><polygon points="461,402 456,402 456,401 461,400"/><polygon points="461,393 456,392 456,391 462,392"/></g><g><polygon points="309,439 316,441 321,437 322,430 350,436 353,425 346,424 350,409 291,396 277,462 291,465 290,472 301,474 304,462"/><polygon points="299,547 272,541 269,553 275,554 272,568 331,580 345,515 330,512 332,505 320,502 313,538 305,536 301,539"/><polygon points="266,474 262,493 264,493 263,500 267,506 290,510 297,505 298,500 320,504 320,502 331,505 330,500 329,496 328,492 326,487 322,481 320,477 316,473 311,470 311,471 304,462 301,474 276,469 276,468"/><polygon points="284,509 282,520 268,518 264,540 277,542 277,541 316,515 318,515 320,504 298,500 297,505 290,510"/><polygon points="309,439 304,462 306,462 345,436 345,435 322,430 321,437 316,441"/><polygon points="277,542 299,547 301,539 305,536 313,538 318,515 316,515 277,541"/><polygon points="276,569 271,568 269,579 315,589 318,578 313,577 312,580 275,572"/><polygon points="268,455 275,457 285,409 277,407"/><polygon points="363,411 350,409 346,424 353,425 350,436 358,437"/><polygon points="264,540 259,565 272,568 275,554 269,553 272,541"/><polygon points="304,548 301,548 300,556 312,558 313,552 318,554 320,544 305,541"/><polygon points="303,423 301,432 316,436 318,428 320,429 322,421 310,418 309,424"/><polygon points="275,457 278,457 288,409 285,409"/><polygon points="268,518 282,520 284,509 271,507"/><polygon points="311,494 312,490 300,488 299,493"/></g><g><polygon points="288,808 410,752 372,670 250,725"/><polygon points="277,674 279,680 276,682 278,686 270,689 279,707 290,702 281,683 320,665 329,684 340,679 332,661 325,664 323,660 319,661 316,656 327,651 326,649 265,677 265,679"/><polygon points="339,813 337,807 326,812 328,816 335,813 337,817 340,816 343,822 332,827 333,828 394,800 394,798 383,803 380,798 384,796 382,791 389,788 381,770 370,775 379,794"/><polygon points="369,666 250,721 252,725 371,670"/><polygon points="333,640 310,650 253,676 256,681 326,649 336,645"/><polygon points="265,704 275,699 265,677 255,682"/><polygon points="329,656 336,671 346,667 339,652"/></g><g><polygon points="575,662 577,667 579,673 580,678 581,684 582,689 582,695 582,700 582,706 581,711 580,717 579,722 577,728 575,733 572,738 569,743 566,747 563,752 559,756 555,760 551,763 546,767 542,770 537,773 532,775 527,777 521,779 516,780 510,781 505,782 499,782 494,782 488,782 483,781 477,780 472,779 466,777 461,775 456,772 451,769 447,766 442,763 438,759 434,755 431,751 427,746 424,742 421,737 419,732 355,589 353,584 352,579 350,574 349,568 348,562 348,557 348,551 348,546 349,540 350,535 352,529 354,524 356,519 358,514 361,509 364,504 368,500 371,496 375,492 380,488 384,485 389,482 394,479 399,477 404,474 409,473 415,471 420,470 426,469 431,469 437,469 442,470 448,470 453,471 459,473 464,475 469,477 474,479 479,482 484,485 488,489 492,493 496,497 500,501 503,505 506,510 509,515 512,520"/><polygon points="559,670 560,674 562,678 563,682 564,686 564,691 564,695 564,700 564,704 564,708 563,713 561,717 560,721 558,725 556,729 554,733 552,737 549,740 546,743 543,747 540,749 536,752 532,755 528,757 524,759 520,760 516,762 512,763 508,764 503,764 499,764 494,764 490,764 486,764 481,763 477,761 473,760 469,758 465,756 461,754 457,752 454,749 451,746 448,743 445,740 442,736 440,732 437,728 435,724 372,582 370,578 369,574 368,570 367,565 366,561 366,556 366,552 366,548 367,543 368,539 369,535 371,530 372,526 374,522 376,519 379,515 382,511 385,508 388,505 391,502 395,500 398,497 402,495 406,493 410,491 414,490 419,489 423,488 427,487 432,487 436,487 440,488 445,488 449,489 453,490 458,492 462,493 466,495 469,498 473,500 477,503 480,506 483,509 486,512 489,516 491,519 493,523 495,527"/><polygon points="558,670 560,673 561,676 562,679 563,683 563,686 564,690 564,693 449,744 447,742 445,739 442,736 441,734 439,731 437,728 436,724 372,582 371,579 370,576 369,572 368,569 367,565 367,562 366,559 481,507 484,510 486,512 488,515 490,518 492,521 493,524 495,527"/><polygon points="487,465 512,520 504,506 493,493 479,482 465,475"/><polygon points="575,662 595,706 581,712 582,694 580,677"/></g><g><polygon points="549,595 572,585 559,558 537,568"/><polygon points="561,559 573,585 553,594 542,568"/><polygon points="562,561 572,584 566,587 556,563"/><polygon points="556,563 566,587 563,588 553,565"/><polygon points="553,565 563,588 560,590 549,566"/></g><g><polygon points="678,449 648,601 642,599 672,447"/><polygon points="678,449 648,601 642,599 672,447"/><polygon points="677,449 677,450 677,450 677,449"/><polygon points="673,448 673,449 672,449 672,448"/><polygon points="676,457 676,457 675,457 675,457"/><polygon points="672,456 671,456 671,456 671,456"/><polygon points="674,464 674,465 674,465 674,464"/><polygon points="670,463 670,464 669,464 669,463"/><polygon points="673,472 673,472 672,472 672,472"/><polygon points="669,471 668,471 668,471 668,471"/><polygon points="671,479 671,480 671,480 671,479"/><polygon points="667,478 667,479 666,479 666,478"/><polygon points="670,487 670,487 669,487 669,487"/><polygon points="666,486 665,486 665,486 665,486"/><polygon points="668,494 668,495 668,495 668,494"/><polygon points="664,493 664,494 663,494 663,493"/><polygon points="667,502 667,502 666,502 666,502"/><polygon points="663,501 662,501 662,501 662,501"/><polygon points="665,509 665,510 665,510 665,509"/><polygon points="661,508 661,509 660,509 660,508"/><polygon points="664,517 664,517 663,517 663,517"/><polygon points="660,516 659,516 659,516 659,516"/><polygon points="662,524 662,525 662,525 662,524"/><polygon points="658,523 658,524 657,524 658,523"/><polygon points="661,532 661,532 660,532 660,532"/><polygon points="657,531 657,531 656,531 656,531"/><polygon points="659,539 659,540 659,540 659,539"/><polygon points="655,538 655,539 654,539 655,538"/><polygon points="658,547 658,547 657,547 657,547"/><polygon points="654,546 654,546 653,546 653,546"/><polygon points="656,554 656,555 656,555 656,554"/><polygon points="652,553 652,554 651,554 652,553"/><polygon points="655,562 655,562 654,562 654,562"/><polygon points="651,561 651,561 650,561 650,561"/><polygon points="653,569 653,570 653,570 653,569"/><polygon points="649,568 649,569 648,569 649,568"/><polygon points="652,577 652,577 651,577 651,577"/><polygon points="648,576 648,576 647,576 647,576"/><polygon points="651,584 650,585 650,585 650,584"/><polygon points="646,583 646,584 645,584 646,583"/><polygon points="649,592 649,592 648,592 648,592"/><polygon points="645,591 645,591 644,591 644,591"/><polygon points="648,599 647,600 647,600 647,599"/><polygon points="643,598 643,599 643,599 643,598"/></g><g><polygon points="151,510 190,510 189,579 151,579"/><polygon points="150,589 189,589 188,651 149,651"/></g><g><polygon points="161,750 182,752 198,766 202,789 202,812 218,837 247,867 270,894 283,914 279,938 254,955 222,977 194,994 173,1004 158,1009 134,1008 112,1003 94,997 75,987 58,971 43,954 34,939 30,924 30,898 34,875 42,856 55,838 77,810 104,786 139,758"/><polygon points="159,759 169,761 187,769 199,783 205,806 206,826 202,836 195,846 182,856 169,861 155,863 141,861 129,856 119,847 112,834 110,822 113,812 124,797 138,782 149,766"/></g><g><polygon points="441,870 463,870 460,900 458,935 455,960 432,960 436,935 439,900"/></g><g><polygon points="408,799 412,809 444,795 460,830 431,843 433,848 417,856 399,855 374,854 354,853 347,837 391,818 387,809"/></g><g><polygon points="972,259 987,262 984,276 969,273"/><polygon points="969,263 971,263 971,264 969,263"/><polygon points="986,266 988,267 988,267 986,267"/></g><g><polygon points="975,475 966,521 966,521 966,521 1083,544 1083,545 1084,544 1093,498 1092,498 976,474 975,474"/><polygon points="1054,510 1073,514 1076,497 1057,494"/></g><g><polygon points="1106,648 995,625 985,675 993,682 1086,701 1096,698"/><polygon points="1007,616 1004,627 1096,646 1098,634"/></g><g><polygon points="992,320 1007,341 996,390 1012,393 1013,387 1024,390 1032,352 1020,350 1021,343 1033,346 1035,340 1026,327 1025,328 1029,334 1023,338 1019,332 1023,330 1013,314 1016,312 1012,306 1017,281 1009,279 1008,281 1005,280 1005,278 996,276 989,314 999,307 1003,313"/><polygon points="1026,327 1031,334 1033,324 1029,319 1030,319 1025,312 1015,319 1023,330"/><polygon points="989,315 992,320 1003,313 999,307 989,314"/><polygon points="1034,352 1036,346 1021,343 1020,350"/><polygon points="1019,332 1023,338 1029,334 1025,328"/></g><g><polygon points="996,391 977,387 974,398 976,399 975,402 973,402 971,414 1034,426 1036,415 1034,414 1035,411 1037,411 1039,399 1012,394 1012,393 996,390"/><polygon points="1024,408 1031,409 1032,401 1025,399"/></g><g><polygon points="1027,292 1035,293 1032,306 1080,318 1086,290 1031,277"/><polygon points="1024,304 1032,306 1035,293 1027,292"/><polygon points="1039,296 1046,298 1048,289 1041,288"/><polygon points="1083,324 1079,344 1085,345 1085,345 1095,347 1099,327"/></g><g><polygon points="1092,323 1107,326 1106,330 1107,330 1113,332 1114,328 1151,337 1158,308 1100,293"/><polygon points="1102,315 1109,316 1111,307 1104,306"/><polygon points="1119,333 1107,330 1106,336 1118,339"/><polygon points="1098,349 1107,351 1109,346 1123,349 1125,340 1118,338 1118,339 1106,336 1106,335 1102,334"/></g><g><polygon points="1075,389 1077,391 1069,398 1075,405 1066,413 1073,420 1081,412 1085,416 1108,396 1104,391 1117,379 1116,378 1129,367 1134,372 1135,370 1135,369 1136,368 1136,366 1135,365 1135,364 1134,363 1133,362 1131,362 1129,362 1127,362 1107,381 1099,371 1084,385 1082,383"/><polygon points="1065,372 1064,373 1063,375 1062,377 1062,379 1063,381 1058,386 1069,398 1077,391 1075,389 1082,383 1084,385 1091,378 1080,365 1075,370 1074,369 1070,369 1068,370 1066,371"/><polygon points="1107,381 1117,372 1108,362 1099,371"/><polygon points="1056,428 1057,428 1059,429 1061,429 1063,428 1064,427 1073,420 1066,413 1052,425"/></g><g><polygon points="1146,406 1188,415 1187,422 1206,426 1205,427 1253,437 1258,414 1204,404 1206,395 1150,384"/><polygon points="1130,455 1184,466 1183,474 1243,487 1247,467 1199,458 1200,453 1181,450 1182,445 1134,436"/><polygon points="1201,447 1199,458 1247,467 1249,457"/><polygon points="1134,436 1182,445 1184,435 1136,426"/><polygon points="1203,439 1184,435 1181,450 1200,453"/><polygon points="1184,435 1203,439 1206,426 1187,422"/><polygon points="1189,435 1199,436 1200,427 1191,426"/></g><g><polygon points="1148,592 1149,595 1152,601 1155,606 1159,611 1164,615 1169,619 1175,623 1174,624 1180,626 1182,621 1184,613 1196,615 1195,623 1201,623 1201,627 1204,627 1209,627 1212,626 1218,624 1221,622 1226,620 1229,617 1234,613 1237,610 1241,605 1243,601 1245,597 1247,592 1249,586 1250,582 1223,577 1222,581 1220,585 1219,588 1216,592 1214,594 1211,596 1208,598 1205,599 1201,600 1197,600 1195,600 1191,599 1186,597 1183,595 1180,593 1178,591 1176,587 1174,584 1173,581 1173,578 1173,574 1173,567 1147,562 1145,570 1145,576 1146,583 1146,586"/><polygon points="1176,644 1176,646 1176,650 1189,652 1190,650 1191,648 1193,645 1194,643 1197,641 1199,639 1201,638 1198,629 1195,629 1187,627 1193,643 1192,644 1176,641 1175,640 1187,627 1180,626 1180,626 1177,625 1170,632 1172,634 1174,638 1175,641"/><polygon points="1184,613 1182,621 1185,622 1184,627 1187,627 1195,629 1196,615"/></g><g><polygon points="1237,522 1230,557 1231,557 1231,558 1257,563 1258,562 1259,562 1261,552 1268,554 1268,553 1277,554 1279,547 1309,553 1308,561 1316,562 1316,563 1323,565 1321,575 1322,576 1322,577 1348,582 1349,581 1350,581 1357,546 1356,546 1356,545 1238,520 1238,522"/><polygon points="1259,602 1305,611 1314,568 1315,568 1316,562 1268,553 1267,558 1268,558"/><polygon points="1325,587 1314,585 1309,608 1315,609 1315,614 1318,614 1320,614"/><polygon points="1284,530 1310,535 1312,525 1286,519"/><polygon points="1277,554 1308,561 1309,553 1279,547"/></g><g><polygon points="893,654 907,657 892,731 878,728"/></g></g>
+<g stroke-linecap="round" stroke="#fffcdf" stroke-width="16"><polyline points="523,228 750,275"/><polyline points="750,276 967,320"/><polyline points="552,373 941,453"/><polyline points="239,310 552,372"/><polyline points="764,206 716,444"/><polyline points="525,229 498,361"/><polyline points="982,242 906,619"/><polyline points="552,374 526,511"/><polyline points="663,449 629,604"/><polyline points="759,464 730,604"/></g>
+<g fill="#426660" font-size="39" font-weight="800"><text x="720" y="158">正門</text><text x="605" y="732">八角亭</text><text x="305" y="593">田徑場</text><text x="1140" y="242">莊敬</text></g>
+<a class="pin clear" href="#B01" aria-label="正門廣場中軸" data-id="B01" transform="translate(760 215)"><title>B01 正門廣場中軸</title><circle r="20"/><circle r="11"/></a><a class="pin hidden" href="#B03" aria-label="志希樓" data-id="B03" transform="translate(791 350)"><title>B03 志希樓</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B04" aria-label="四維堂" data-id="B04" transform="translate(702 496)"><title>B04 四維堂</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B05" aria-label="風雩樓" data-id="B05" transform="translate(687 569)"><title>B05 風雩樓</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B07" aria-label="中正圖書館" data-id="B07" transform="translate(835 553)"><title>B07 中正圖書館</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B08" aria-label="商學院" data-id="B08" transform="translate(861 363)"><title>B08 商學院</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B09" aria-label="逸仙樓" data-id="B09" transform="translate(923 353)"><title>B09 逸仙樓</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B10" aria-label="研究大樓" data-id="B10" transform="translate(845 260)"><title>B10 研究大樓</title><circle r="20"/><circle r="11"/></a><a class="pin hidden" href="#B11" aria-label="學思樓" data-id="B11" transform="translate(925 279)"><title>B11 學思樓</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B12" aria-label="八角亭" data-id="B12" transform="translate(597.5 633.5)"><title>B12 八角亭</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B13" aria-label="玫苑" data-id="B13" transform="translate(416.49 205.11)"><title>B13 玫苑</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B14" aria-label="行政大樓" data-id="B14" transform="translate(590 485)"><title>B14 行政大樓</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B15" aria-label="果夫樓" data-id="B15" transform="translate(687 329)"><title>B15 果夫樓</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B16" aria-label="樂活館" data-id="B16" transform="translate(643 236)"><title>B16 樂活館</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B17" aria-label="樂活小舖" data-id="B17" transform="translate(574 216)"><title>B17 樂活小舖</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B18" aria-label="校友中心" data-id="B18" transform="translate(703 224)"><title>B18 校友中心</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B19" aria-label="資訊大樓" data-id="B19" transform="translate(627 295)"><title>B19 資訊大樓</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B20" aria-label="電算中心" data-id="B20" transform="translate(541 326)"><title>B20 電算中心</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B21" aria-label="大仁樓" data-id="B21" transform="translate(303 286)"><title>B21 大仁樓</title><circle r="20"/><circle r="11"/></a><a class="pin hidden" href="#B22" aria-label="大智樓" data-id="B22" transform="translate(319 211)"><title>B22 大智樓</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B23" aria-label="大勇樓" data-id="B23" transform="translate(323 368)"><title>B23 大勇樓</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B24" aria-label="集英樓" data-id="B24" transform="translate(454 253)"><title>B24 集英樓</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B25" aria-label="新聞館" data-id="B25" transform="translate(440 313)"><title>B25 新聞館</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B26" aria-label="羅馬廣場" data-id="B26" transform="translate(493 397)"><title>B26 羅馬廣場</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B27" aria-label="綜合院館" data-id="B27" transform="translate(313 496)"><title>B27 綜合院館</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B28" aria-label="體育館" data-id="B28" transform="translate(333 741)"><title>B28 體育館</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B30" aria-label="司令台" data-id="B30" transform="translate(559 577)"><title>B30 司令台</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B31" aria-label="風雨走廊起點" data-id="B31" transform="translate(675 448)"><title>B31 風雨走廊起點</title><circle r="20"/><circle r="11"/></a><a class="pin hidden" href="#B36" aria-label="東側門" data-id="B36" transform="translate(982 265)"><title>B36 東側門</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B37" aria-label="法學院" data-id="B37" transform="translate(1030 509)"><title>B37 法學院</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B38" aria-label="游泳館" data-id="B38" transform="translate(1047 658)"><title>B38 游泳館</title><circle r="20"/><circle r="11"/></a><a class="pin hidden" href="#B39" aria-label="莊敬內舍西棟" data-id="B39" transform="translate(1010 337)"><title>B39 莊敬內舍西棟</title><circle r="20"/><circle r="11"/></a><a class="pin hidden" href="#B40" aria-label="莊敬一舍（南棟）" data-id="B40" transform="translate(1006 407)"><title>B40 莊敬一舍（南棟）</title><circle r="20"/><circle r="11"/></a><a class="pin hidden" href="#B41" aria-label="莊敬內舍長棟" data-id="B41" transform="translate(1062 300)"><title>B41 莊敬內舍長棟</title><circle r="20"/><circle r="11"/></a><a class="pin hidden" href="#B42" aria-label="莊敬內舍東棟" data-id="B42" transform="translate(1128 324)"><title>B42 莊敬內舍東棟</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B44" aria-label="政大實小附設幼兒園" data-id="B44" transform="translate(1097 387)"><title>B44 政大實小附設幼兒園</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B45" aria-label="莊敬九舍" data-id="B45" transform="translate(1195 435)"><title>B45 莊敬九舍</title><circle r="20"/><circle r="11"/></a><a class="pin clear" href="#B46" aria-label="井塘樓（教育學院）" data-id="B46" transform="translate(1193 600)"><title>B46 井塘樓（教育學院）</title><circle r="20"/><circle r="11"/></a><a class="pin part" href="#B47" aria-label="社會科學資料中心" data-id="B47" transform="translate(1292 564)"><title>B47 社會科學資料中心</title><circle r="20"/><circle r="11"/></a></svg><div id="caption">點選色點，前往對應的街景紀錄</div></details>
+<div class="notes">辨識程度以街景中可見的門牌或地標為準。影像有年代差異，影片與校方資料補充的細節另列在模型調整中。<br>本頁可離線閱讀。外部街景需連網，連結會另開分頁。</div>
+</aside>
+<div id="list"><div id="empty" hidden>沒有符合的地點。<button class="reset">查看全部</button></div><article id="B01" tabindex="-1" class="clear" data-more="校門口 校門與中圖 正門 main-gate" data-state="清楚">
+ <header><span class="code">B01</span><h2><a href="#B01">正門廣場中軸</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 1 月</small></h3><p>校門外望向校內，左側紅色石塔的藍白圓形校徽在直書金字「國立政治大學」上方。兩棟紅磚門房上有外翻灰簷，車道旁立著藍底白字窄牌。門房小字未能逐字辨認。</p></section>
+ <section><h3>模型調整</h3><p>調整校徽與金色校名的上下留白。保留影片所見的車道指示，補另一側窄藍牌的輪廓。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=gate" target="_blank" rel="noopener noreferrer" title="試走站 · 正門"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=GMWaDgfC0Gezk1jJPmAepw&amp;viewpoint=24.9876835,121.5761569&amp;heading=191&amp;pitch=3&amp;fov=74" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B03" tabindex="-1" class="hidden" data-more="校門與中圖 志希樓 zhixi-hall" data-state="遮蔽">
+ <header><span class="code">B03</span><h2><a href="#B03">志希樓</a></h2>
+ <span class="tag"><i></i>遮蔽</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 9 月</small></h3><p>由噴水池往志希樓看，中央深灰色方框突出，二樓有成排銀框分格窗，底層三開間。2025年11月全景另見右側藍白立牌。樹葉與陰影擋住樓名，兩個年份均無法逐字確認。</p></section>
+ <section><h3>模型調整</h3><p>以街景核對方框、窗格與入口，館名仍參考影片，未推測藍牌小字。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=zhixi" target="_blank" rel="noopener noreferrer" title="試走站 · 志希樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=Nwmnju3XU4TQmxqH_c-bAQ&amp;viewpoint=24.9869344,121.5759606&amp;heading=101&amp;pitch=8&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B04" tabindex="-1" class="part" data-more="校門與中圖 四維堂 siwei-hall" data-state="部分">
+ <header><span class="code">B04</span><h2><a href="#B04">四維堂</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>四維堂上方石帶為由右往左的深色三字，橫向間距大，下方三道高窗有白色分格。左端受樹葉影響，活動舞台遮擋底層入口。</p></section>
+ <section><h3>模型調整</h3><p>調整「堂維四」字高與字距，下層沿用實拍影片門廊。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=hall" target="_blank" rel="noopener noreferrer" title="試走站 · 四維堂"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@24.9865671,121.5758313,12a,75y,191h,98t/data=!3m5!1e1!3m3!1sCIABIhCkjln62LEPQ3KdJu_rl9sC!2e10!5s20251101T000000" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B05" tabindex="-1" class="clear" data-more="校門與中圖 風雩樓 fengyu-hall" data-state="清楚">
+ <header><span class="code">B05</span><h2><a href="#B05">風雩樓</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2023 年 3 月</small></h3><p>風雨走廊上方可見淺黃色面磚。深棕色「風雩樓」直書在挑高格窗左側，正門有寬雨棚和一段直梯。</p></section>
+ <section><h3>模型調整</h3><p>移除三面重複題字，改在西面格窗左側逐字直排。增設門前階梯、扶手與屋頂水塔，走廊在門前抬高一跨。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=fengyu" target="_blank" rel="noopener noreferrer" title="試走站 · 風雩樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=24.9858598%2C121.5750804&amp;heading=182.05&amp;pitch=2.84&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B07" tabindex="-1" class="clear" data-more="中圖 圖書館 校門與中圖 中正圖書館 library" data-state="清楚">
+ <header><span class="code">B07</span><h2><a href="#B07">中正圖書館</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2016 年 11 月</small></h3><p>中正圖書館中央兩柱之間是右讀五個金字。向右轉可見階梯右側米色導覽牌、館名、Main Library 與 Bldg A6。另以2024年9月街景對照位置，局部受紅帳篷遮蔽。</p></section>
+ <section><h3>模型調整</h3><p>修整金色館名、增加階梯旁的米色中英導覽牌，內文採短線簡化。保留影片所見還書箱、石獅與入口。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=library" target="_blank" rel="noopener noreferrer" title="試走站 · 中正圖書館"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@24.9864433,121.5765346,31a,75y,191h,99t/data=!3m5!1e1!3m3!1sCIHM0ogKEICAgICE66aBTw!2e10!5s20161104T000000" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B08" tabindex="-1" class="clear" data-more="商院 校門與中圖 商學院 business-school" data-state="清楚">
+ <header><span class="code">B08</span><h2><a href="#B08">商學院</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2023 年 3 月</small></h3><p>入口右側有淺色鋪磚矮牆，深色碑面左為金屬圓徽，銀底黑字「國立政治大學商學院」，下方兩行白字 College of Commerce 與 National Chengchi University。四柱雨棚正面無字，樓上字帶有樹遮擋。</p></section>
+ <section><h3>模型調整</h3><p>重畫右側院牌，改為金屬圓徽、銀色字板及雙行英文。清空雨棚重複院名，保留上層院名並避開立柱。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=business" target="_blank" rel="noopener noreferrer" title="試走站 · 商學院"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@24.9864414,121.5766129,28a,82y,11h,101t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgICR4_y6-wE!2e10" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B09" tabindex="-1" class="clear" data-more="校門與中圖 逸仙樓門廊 yixian-hall" data-state="清楚">
+ <header><span class="code">B09</span><h2><a href="#B09">逸仙樓</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 10 月</small></h3><p>入口兩扇玻璃門間的石柱有小直書「逸仙樓」。上方是折角平台，灰藍色細線延伸到轉角。</p></section>
+ <section><h3>模型調整</h3><p>保留影片裡的石柱黑字和樓梯，縮小字距，補圓柱、綠石牆與黃管裝置。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=yixian-front" target="_blank" rel="noopener noreferrer" title="試走站 · 逸仙樓門廊"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="campus65.html?view=yixian" target="_blank" rel="noopener noreferrer">逸仙樓與學思樓天橋 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=9BmbJcARuBoi1KcrrMg-iA&amp;heading=134&amp;pitch=1&amp;fov=33" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=9BmbJcARuBoi1KcrrMg-iA&amp;heading=136&amp;pitch=8&amp;fov=82" target="_blank" rel="noopener noreferrer">街景 2 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B10" tabindex="-1" class="part" data-more="研大 校門與中圖 研究大樓 research-building" data-state="部分">
+ <header><span class="code">B10</span><h2><a href="#B10">研究大樓</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>八德道入口梁面鋪白磁磚，圓柱各有小燈，右側有花槽、玻璃磚小門。這個角度看不到整列樓名。</p></section>
+ <section><h3>模型調整</h3><p>移除入口虛構的金字橫牌，補柱燈、花台及右側小門。東側高處直書以政大記憶網校舍照片為據。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=research" target="_blank" rel="noopener noreferrer" title="試走站 · 研究大樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="campus65.html?view=research-side" target="_blank" rel="noopener noreferrer">研究大樓東側 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;heading=351&amp;pitch=9&amp;fov=66&amp;viewpoint=24.9871677%2C121.5764036" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;heading=42&amp;pitch=8&amp;fov=77&amp;viewpoint=24.9871677%2C121.5764036" target="_blank" rel="noopener noreferrer">街景 2 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=JjLsaePsi5lmgGql2DLPKA&amp;heading=300&amp;pitch=7&amp;fov=82" target="_blank" rel="noopener noreferrer">街景 3 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B11" tabindex="-1" class="hidden" data-more="校門與中圖 學思樓 xuesi-hall" data-state="遮蔽">
+ <header><span class="code">B11</span><h2><a href="#B11">學思樓</a></h2>
+ <span class="tag"><i></i>遮蔽</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 10 月</small></h3><p>學思樓側能看到直肋、淺綠窗、橋下雙圓柱、坡道和紅黃短柱。入口題字牆藏在樹後。</p></section>
+ <section><h3>模型調整</h3><p>依街景校正窗色與橋側線條，深色題字牆與九級階梯依散步影片 28 分 32 秒起的近景保留。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=xuesi" target="_blank" rel="noopener noreferrer" title="試走站 · 學思樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=9BmbJcARuBoi1KcrrMg-iA&amp;heading=49&amp;pitch=6&amp;fov=68" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIHM0ogKEICAgICR_b3ivAE&amp;heading=290&amp;pitch=5&amp;fov=78" target="_blank" rel="noopener noreferrer">街景 2 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B12" tabindex="-1" class="part" data-more="西側與運動區 八角亭 octagon-pavilion" data-state="部分">
+ <header><span class="code">B12</span><h2><a href="#B12">八角亭</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 10 月</small></h3><p>八角亭可見白色折板屋頂、細柱、深木色欄杆、兩側綠籬及藍色右轉牌。朝道路這一側沒有看見可辨識的亭名牌。</p></section>
+ <section><h3>模型調整</h3><p>依街景核對屋簷和欄杆，未另加亭名。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=octagon" target="_blank" rel="noopener noreferrer" title="試走站 · 八角亭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=4jJa5MFYzXf60H_g0K-u4w&amp;viewpoint=24.9856058,121.575222&amp;heading=191&amp;pitch=2&amp;fov=86" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B13" tabindex="-1" class="clear" data-more="位置待核 玫苑 meiyuan" data-state="清楚">
+ <header><span class="code">B13</span><h2><a href="#B13">玫苑</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2023 年 5 月</small></h3><p>朝集英支路一面右上為深藍色直書「玫苑」，左側白色方格牆。巷尾只有小出入口。</p></section>
+ <section><h3>模型調整</h3><p>將主門從東側改到南側。重做格牆、陽台、層間粉磚及入口前的藍綠色圓形鋪面。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=meiyuan" target="_blank" rel="noopener noreferrer" title="試走站 · 玫苑"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;heading=51&amp;pitch=6&amp;fov=74&amp;viewpoint=24.9874159%2C121.5741686" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIABIhAh2vGsP7Xx5QWm2Gbjh8Oa&amp;heading=335&amp;pitch=9&amp;fov=82" target="_blank" rel="noopener noreferrer">街景 2 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B14" tabindex="-1" class="clear" data-more="行政樓 前庭與八德道 行政大樓 admin-building" data-state="清楚">
+ <header><span class="code">B14</span><h2><a href="#B14">行政大樓</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 9 月</small></h3><p>行政大樓的深色四字由右往左，位於挑高入口上方第二道長梁，約占橫梁寬度一半多。階梯仍為整修前樣式。</p></section>
+ <section><h3>模型調整</h3><p>依街景和提供的近照調整四字的寬高、間隔與附牆位置。階梯、廣場與座椅保留整修後狀態。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=admin" target="_blank" rel="noopener noreferrer" title="試走站 · 行政大樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=Jd12hEvIzUHi-8gsoNU-kg&amp;viewpoint=24.9866653,121.5752478&amp;heading=191&amp;pitch=14&amp;fov=73" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B15" tabindex="-1" class="clear" data-more="前庭與八德道 果夫樓 guofu-hall" data-state="清楚">
+ <header><span class="code">B15</span><h2><a href="#B15">果夫樓</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 9 月</small></h3><p>果夫樓中央凸出灰石框，框內二樓窗頂是由右往左「果夫樓」黑字。下方三列銀框窗、兩翼綠瓦。門左見金色直牌，右半入口被貨車遮住。</p></section>
+ <section><h3>模型調整</h3><p>按二樓窗頂位置調整樓名和石框，保留底層玻璃入口。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=guofu" target="_blank" rel="noopener noreferrer" title="試走站 · 果夫樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=hql8HTV3frIe6cgUXreL0Q&amp;viewpoint=24.9868827,121.5758195&amp;heading=290.69&amp;pitch=16.34&amp;fov=40.3" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B16" tabindex="-1" class="clear" data-more="前庭與八德道 樂活館 lohas-hall" data-state="清楚">
+ <header><span class="code">B16</span><h2><a href="#B16">樂活館</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2023 年 5 月</small></h3><p>朝校門的窄端牆直書「樂活館」，下方同一面牆依序為藍色 Student、紅色 Club、黃色 Center。彩窗長棟與玻璃柱廊相鄰。</p></section>
+ <section><h3>模型調整</h3><p>主棟彩窗改用完整白模寬度，移除正面和門上的重複字。中英文字集中於東端牆，玻璃翼與紅心另由校門旁的建築呈現。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=lohas" target="_blank" rel="noopener noreferrer" title="試走站 · 樂活館"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=24.987211%2C121.5759706&amp;heading=315.28&amp;pitch=19.5&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B17" tabindex="-1" class="clear" data-more="前庭與八德道 樂活小舖 lohas-shop" data-state="清楚">
+ <header><span class="code">B17</span><h2><a href="#B17">樂活小舖</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>「樂活小舖」四色字在麥側門這端的白色透空磚上。八德道一側有分店小牌、橘欄杆及綠色雨遮。</p></section>
+ <section><h3>模型調整</h3><p>彩字下方以政大山下校區地圖核對 LOHAS PLAZA。入口與店面分向兩條路，僅繪製可辨認的店牌。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=lohas-shop" target="_blank" rel="noopener noreferrer" title="試走站 · 樂活小舖"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="campus65.html?view=shopfront" target="_blank" rel="noopener noreferrer">樂活小舖店面 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIABIhD45cSShuiKLwztqTynCm8z&amp;heading=47&amp;pitch=15&amp;fov=32" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIABIhCpVuunKeOQDYX6YD9UWR9z&amp;heading=52&amp;pitch=8&amp;fov=90" target="_blank" rel="noopener noreferrer">街景 2 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIABIhDlE99_NRIqqo8ZNiz62djk&amp;heading=11&amp;pitch=12&amp;fov=90" target="_blank" rel="noopener noreferrer">街景 3 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B18" tabindex="-1" class="clear" data-more="前庭與八德道 校友服務中心 alumni" data-state="清楚">
+ <header><span class="code">B18</span><h2><a href="#B18">校友中心</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 9 月</small></h3><p>面向校門的二樓玻璃牆下依序是政大紀念品、NCCU、校友服務中心。另兩個角度能看到南端愛心和北牆海報。</p></section>
+ <section><h3>模型調整</h3><p>改成三段中英雙語白帶、紅藍弧線、深框玻璃與柱廊。把紅心裝置從樂活館移回靠八德道的階梯。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=alumni" target="_blank" rel="noopener noreferrer" title="試走站 · 校友服務中心"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="campus65.html?view=heart" target="_blank" rel="noopener noreferrer">校友中心南側 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=KfomZR24r76Y-OPTueVqug&amp;heading=275&amp;pitch=4&amp;fov=73" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;heading=315&amp;pitch=12&amp;fov=78&amp;viewpoint=24.987211%2C121.5759706" target="_blank" rel="noopener noreferrer">街景 2 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=Ggy8vHaxkTmc2N1PgFvVBA&amp;heading=191&amp;pitch=8&amp;fov=77" target="_blank" rel="noopener noreferrer">街景 3 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B19" tabindex="-1" class="clear" data-more="資科 前庭與八德道 資訊大樓 info-building" data-state="清楚">
+ <header><span class="code">B19</span><h2><a href="#B19">資訊大樓</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>朝行政大樓的白塔頂部有由左至右分開的「資訊大樓」四字。兩側為百葉，左後方有水塔。</p></section>
+ <section><h3>模型調整</h3><p>移除北牆大牌，改在南側短塔上方做四字。補深色壓頂、豎向窗框、通風百葉和北側花槽。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=info" target="_blank" rel="noopener noreferrer" title="試走站 · 資訊大樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="campus65.html?view=info-back" target="_blank" rel="noopener noreferrer">資訊大樓北側 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;heading=12&amp;pitch=13&amp;fov=68&amp;viewpoint=24.9866345%2C121.5751617" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIABIhAYvZhWUiM7tKOjdJbwLpmP&amp;heading=191&amp;pitch=22&amp;fov=90" target="_blank" rel="noopener noreferrer">街景 2 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B20" tabindex="-1" class="clear" data-more="前庭與八德道 電算中心 computer-center" data-state="清楚">
+ <header><span class="code">B20</span><h2><a href="#B20">電算中心</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 9 月</small></h3><p>階梯右側的深色石牆上有淺灰長方牌，左方為藍白圓形圖樣，右方由左至右「電子計算機中心」七個深色字。下方英文小字較模糊。</p></section>
+ <section><h3>模型調整</h3><p>重畫藍白圖樣、深色中文字與灰色碑座。英文小字用電算中心公布的英文名稱簡化。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=computer" target="_blank" rel="noopener noreferrer" title="試走站 · 電算中心"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=hOyknOra95l67J1t2CfjlQ&amp;viewpoint=24.9867274,121.5748525&amp;heading=21.94&amp;pitch=-3.67&amp;fov=37.5" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B21" tabindex="-1" class="part" data-more="西側與運動區 大仁樓 daren-hall" data-state="部分">
+ <header><span class="code">B21</span><h2><a href="#B21">大仁樓</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>樹冠遮擋高處題字，門左深色牌的字不夠清楚。可見水平遮陽格柵、階梯金屬扶手和入口右側紅色裝置。</p></section>
+ <section><h3>模型調整</h3><p>依第一段 387 秒保留門左「資訊科學系」直牌，補門右紅色裝置及兩側斜牆的金屬扶手。高處題字沿用舊模。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=daren" target="_blank" rel="noopener noreferrer" title="試走站 · 大仁樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=24.9870103%2C121.5735562&amp;heading=296.23&amp;pitch=29.8&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B22" tabindex="-1" class="hidden" data-more="西側與運動區 大智樓 dazhi-hall" data-state="遮蔽">
+ <header><span class="code">B22</span><h2><a href="#B22">大智樓</a></h2>
+ <span class="tag"><i></i>遮蔽</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2023 年 3 月</small></h3><p>大仁與大智之間的樹叢和機車擋住入口，無法辨讀大智樓題字。</p></section>
+ <section><h3>模型調整</h3><p>樓名仍沿用原模型示意。依第一段 263 秒補側門外的「化妝室 Restroom」雙面懸牌，保留深綠牆裙與外梯。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=dazhi" target="_blank" rel="noopener noreferrer" title="試走站 · 大智樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=24.9873274%2C121.5736084&amp;heading=11&amp;pitch=12&amp;fov=73" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B23" tabindex="-1" class="part" data-more="西側與運動區 大勇樓 dayong-hall" data-state="部分">
+ <header><span class="code">B23</span><h2><a href="#B23">大勇樓</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2023 年 3 月</small></h3><p>面向弧形紅雨棚，藍綠色頂、橘色底的兩面直牌都在樓梯右側。可辨字向，無法可靠逐字抄錄。</p></section>
+ <section><h3>模型調整</h3><p>和第一段 348 秒比對後，移除雨棚上的重複字，將兩面牌並排移到右側。較高直牌沿用模型樓名，旁牌不補猜測文字。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=dayong" target="_blank" rel="noopener noreferrer" title="試走站 · 大勇樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=24.9870227%2C121.5735717&amp;heading=175.53&amp;pitch=17.06&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B24" tabindex="-1" class="part" data-more="西側與運動區 集英樓 jiying-hall" data-state="部分">
+ <header><span class="code">B24</span><h2><a href="#B24">集英樓</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>深藍色橫紋底、白字「集英樓餐廳」，右下是淺銀捲門。左邊書局有綠色山形招牌。高處樓名受樹遮擋。</p></section>
+ <section><h3>模型調整</h3><p>重畫餐廳橫柵底與白色凸字，右下加捲門和深綠門框，左邊補書局招牌山形。高處直排樓名保留原作。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=jiying" target="_blank" rel="noopener noreferrer" title="試走站 · 集英樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=24.9874003%2C121.5745622&amp;heading=307.47&amp;pitch=8.7&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B25" tabindex="-1" class="clear" data-more="西側與運動區 新聞館 journalism-hall" data-state="清楚">
+ <header><span class="code">B25</span><h2><a href="#B25">新聞館</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2023 年 3 月</small></h3><p>中央白色直肋間有珊瑚色板，由左到右是「館聞新」三個金屬字，兩旁另有窄落款。</p></section>
+ <section><h3>模型調整</h3><p>依第一段 454 秒金屬近照調整字面與投影、色板和落款輪廓。保留影片所見銅色雨棚，補右側紅燈。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=journal" target="_blank" rel="noopener noreferrer" title="試走站 · 新聞館"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=24.9869224%2C121.5740567&amp;heading=336.43&amp;pitch=17.38&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B26" tabindex="-1" class="part" data-more="羅廣 西側與運動區 羅馬廣場 roman-plaza" data-state="部分">
+ <header><span class="code">B26</span><h2><a href="#B26">羅馬廣場</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 9 月</small></h3><p>從四維道望見廣場樹籬、白框和路口指標。雙院金字牆需往綜合院館看。</p></section>
+ <section><h3>模型調整</h3><p>保留實拍前庭，雙院題名及塔身請看綜合院館的街景。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=roman" target="_blank" rel="noopener noreferrer" title="試走站 · 羅馬廣場"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=3rzxNsgkvuTsFMbp98DwtQ&amp;heading=191&amp;pitch=5&amp;fov=90" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=h_7vSB-1DLtoeFE_lBCtSA&amp;heading=235&amp;pitch=12&amp;fov=75" target="_blank" rel="noopener noreferrer">街景 2 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B27" tabindex="-1" class="clear" data-more="綜院 綜合 社會科學學院 國際事務學院 綜圖 西側與運動區 院牌與退縮平台 zonghe" data-state="清楚">
+ <header><span class="code">B27</span><h2><a href="#B27">綜合院館</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 9 月</small></h3><p>羅馬廣場側雙梯之間有深色金字「社會科學學院」「國際事務學院」及兩行英文，玻璃中庭右方另有直書「綜合院館」。</p></section>
+ <section><h3>模型調整</h3><p>依正面照片重做院牆後的露台、雙側花台、兩座玻璃採光罩及退縮入口，移除臨時角錐和黃鍊。保留朝羅馬廣場的雙院名牆與影片中的穿堂路線。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=zh-deck" target="_blank" rel="noopener noreferrer" title="試走站 · 院牌與退縮平台"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="campus65.html?view=zh-towers" target="_blank" rel="noopener noreferrer">操場望綜院雙塔 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=h_7vSB-1DLtoeFE_lBCtSA&amp;viewpoint=24.9864913,121.5742727&amp;heading=235&amp;pitch=12&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B28" tabindex="-1" class="clear" data-more="西側與運動區 體育館題字 gym" data-state="清楚">
+ <header><span class="code">B28</span><h2><a href="#B28">體育館</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2023 年 3 月</small></h3><p>面向跑道的白磚上有立體深色題字，從左到右為「館育體」，兩邊各一列較細直書。兩側黃牆和白色挑梁夾著玻璃門。</p></section>
+ <section><h3>模型調整</h3><p>以面對入口的視角將三字修正為由右往左讀，保留原有黃牆、挑梁和雙層台階。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=gym-front" target="_blank" rel="noopener noreferrer" title="試走站 · 體育館題字"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="campus65.html?view=gym" target="_blank" rel="noopener noreferrer">體育館 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=24.9851623%2C121.5741931&amp;heading=285.85&amp;pitch=30.58&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B30" tabindex="-1" class="clear" data-more="看台 西側與運動區 司令台 command-stand" data-state="清楚">
+ <header><span class="code">B30</span><h2><a href="#B30">司令台</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>司令台簷口是藍底、白邊紅色長板，兩端有成對彩繪，中央沒有固定字樣。階座後方為一排酒紅色窗。</p></section>
+ <section><h3>模型調整</h3><p>調整簷口藍底、成對彩繪和捲草線條。保留第一段 1190 與 1210 秒另見的 NCCU 布條。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=stand" target="_blank" rel="noopener noreferrer" title="試走站 · 司令台"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=24.9856599%2C121.5747222&amp;heading=65&amp;pitch=10&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B31" tabindex="-1" class="part" data-more="西側與運動區 風雨走廊 fengyu-corridor" data-state="部分">
+ <header><span class="code">B31</span><h2><a href="#B31">風雨走廊起點</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>入口沿路為細米色磚、方柱和低橫梁。沒有清楚的獨立樓名。</p></section>
+ <section><h3>模型調整</h3><p>沿用通透連廊，入口不增設獨立名牌。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=corridor" target="_blank" rel="noopener noreferrer" title="試走站 · 風雨走廊"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;heading=191&amp;pitch=6&amp;fov=87&amp;viewpoint=24.986622%2C121.5755054" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B36" tabindex="-1" class="hidden" data-more="東側及宿舍區 東側門 side-gate" data-state="遮蔽">
+ <header><span class="code">B36</span><h2><a href="#B36">東側門</a></h2>
+ <span class="tag"><i></i>遮蔽</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2023 年 3 月</small></h3><p>可見警示斜紋、黃色柱和門側深色牌背。該角度沒有完整正面文字。</p></section>
+ <section><h3>模型調整</h3><p>保留車道開口和警示色，未臆造門牌文字。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=east" target="_blank" rel="noopener noreferrer" title="試走站 · 東側門"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIHM0ogKEICAgICR_b1s&amp;heading=59&amp;pitch=10&amp;fov=80" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B37" tabindex="-1" class="part" data-more="法律 東側及宿舍區 法學院 law-school" data-state="部分">
+ <header><span class="code">B37</span><h2><a href="#B37">法學院</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>深灰首層、大窗、獨立淺色碑與「法學院」鑄字，左側格柵及矮花台。</p></section>
+ <section><h3>模型調整</h3><p>入口碑依第二段 01:23 近景採深古銅色，偏右排列並保留錨栓。入口補上左側格柵及矮花台。階數沿用影片與既有試走坡度。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=law" target="_blank" rel="noopener noreferrer" title="試走站 · 法學院"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIABIhDbqZ2MivVqWNZRH4Z-wbW4&amp;heading=239&amp;pitch=4&amp;fov=75" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B38" tabindex="-1" class="part" data-more="泳池 東側及宿舍區 游泳館 swimming-hall" data-state="部分">
+ <header><span class="code">B38</span><h2><a href="#B38">游泳館</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 9 月</small></h3><p>門楣無大字。三開間玻璃門左深藍浪花、右淺藍水紋與公告，側面為坡道。</p></section>
+ <section><h3>模型調整</h3><p>重畫左右水紋玻璃及門扇，依影片 04:49 保留角落藍字和橘牌。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=pool" target="_blank" rel="noopener noreferrer" title="試走站 · 游泳館"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=BMvhQvUR6IJKfXMstIa9Ow&amp;heading=202&amp;pitch=2&amp;fov=39" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B39" tabindex="-1" class="hidden" data-more="莊敬 西棟 東側及宿舍區 莊敬內舍 zhuangjing-inner-west" data-state="遮蔽">
+ <header><span class="code">B39</span><h2><a href="#B39">莊敬內舍西棟</a></h2>
+ <span class="tag"><i></i>遮蔽</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>榕樹下白椅和紅磚鋪面。奶白牆有拱口及金色立框，樹下未辨出獨立舍名。</p></section>
+ <section><h3>模型調整</h3><p>補拱廊金框、紅磚與白椅，撤下未核實的通用舍牌。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=dorm" target="_blank" rel="noopener noreferrer" title="試走站 · 莊敬內舍"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIABIhDWnVeY4uBGf3WCwLj16QDI&amp;heading=97&amp;pitch=6&amp;fov=85" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B40" tabindex="-1" class="hidden" data-more="莊一 一舍 東側及宿舍區 莊敬一舍 zhuangjing-one" data-state="遮蔽">
+ <header><span class="code">B40</span><h2><a href="#B40">莊敬一舍（南棟）</a></h2>
+ <span class="tag"><i></i>遮蔽</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 10 月</small></h3><p>提款機後方為米色磚牆，金色豎管下方外斜。由街景看不清舍號。</p></section>
+ <section><h3>模型調整</h3><p>另核對第二段 00:54。外框按八組金色豎桿與下斜支架構成。入口偏右，左側窄直牌沿用原模型舍名，末字未能從街景確認。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=one" target="_blank" rel="noopener noreferrer" title="試走站 · 莊敬一舍"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=DAocU6nx9KN4VsT5pWnf8g&amp;heading=27&amp;pitch=6&amp;fov=76" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B41" tabindex="-1" class="hidden" data-more="東側及宿舍區 莊敬內舍長棟 zhuangjing-inner-middle" data-state="遮蔽">
+ <header><span class="code">B41</span><h2><a href="#B41">莊敬內舍長棟</a></h2>
+ <span class="tag"><i></i>遮蔽</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 4 月</small></h3><p>沿街灰牆、黃白豎向細格柵、褐色橫梁和黑欄杆，該側未辨識舍牌。</p></section>
+ <section><h3>模型調整</h3><p>格柵調成黃白色，補褐色橫梁與黑欄杆。撤下未核實的通用舍牌，未新增數字。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=middle" target="_blank" rel="noopener noreferrer" title="試走站 · 莊敬內舍長棟"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=qhlU_OocTEKDtb0XeFsJVw&amp;heading=192&amp;pitch=16&amp;fov=84" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B42" tabindex="-1" class="hidden" data-more="東側及宿舍區 莊敬內舍東棟 zhuangjing-inner-east" data-state="遮蔽">
+ <header><span class="code">B42</span><h2><a href="#B42">莊敬內舍東棟</a></h2>
+ <span class="tag"><i></i>遮蔽</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 4 月</small></h3><p>白牆凹橫縫、灰豎帶、樹籬與鐵欄。無法辨讀獨立舍號。</p></section>
+ <section><h3>模型調整</h3><p>沿街加上灰豎帶、白色橫紋、鐵欄和綠籬。撤下未核實的通用舍牌，未新增數字。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=inner-east" target="_blank" rel="noopener noreferrer" title="試走站 · 莊敬內舍東棟"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=uU3MQ2RW9BfKNQ8HnWByCg&amp;heading=193&amp;pitch=15&amp;fov=85" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B44" tabindex="-1" class="part" data-more="東側及宿舍區 附設幼兒園 kindergarten" data-state="部分">
+ <header><span class="code">B44</span><h2><a href="#B44">政大實小附設幼兒園</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2023 年 3 月</small></h3><p>米白長橫牌有深色文字，粉色外廊及黑燈。無法由街景確認小字。</p></section>
+ <section><h3>模型調整</h3><p>以第二段 01:37 補正全銜，左門柱改雙行直書、下三個大字「幼兒園」，並重畫外廊橫牌。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=kindergarten" target="_blank" rel="noopener noreferrer" title="試走站 · 附設幼兒園"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIHM0ogKEICAgICR_b3i7AE&amp;heading=334&amp;pitch=3&amp;fov=58" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B45" tabindex="-1" class="clear" data-more="莊九 九舍 東側及宿舍區 莊敬九舍 zhuangjing-nine" data-state="清楚">
+ <header><span class="code">B45</span><h2><a href="#B45">莊敬九舍</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 10 月</small></h3><p>莊敬九舍四個金字由左至右，粉棕橫楣、鈍角門廊、筒燈、黑框玻璃門及盆栽。</p></section>
+ <section><h3>模型調整</h3><p>四字分散安裝。改入口鈍角、玻璃格數、嵌燈、右公告欄及盆柏。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=nine" target="_blank" rel="noopener noreferrer" title="試走站 · 莊敬九舍"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=UV4JWpyNjIjaF_D9stM6Ew&amp;heading=12&amp;pitch=7&amp;fov=24" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B46" tabindex="-1" class="clear" data-more="教院 東側及宿舍區 井塘樓 jing-tang" data-state="清楚">
+ <header><span class="code">B46</span><h2><a href="#B46">井塘樓（教育學院）</a></h2>
+ <span class="tag"><i></i>清楚</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2024 年 10 月</small></h3><p>教育學院四個金字由左至右立在白色曲面雨篷上。下緣有黑底紅字電子看板，入口有圓柱與紅色植栽。</p></section>
+ <section><h3>模型調整</h3><p>取消原橫牌上未核實的英文標字，改弧形雨篷、立字、圓柱、紅色矮植及電子看板。看板內容以靜態圖形示意。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=education" target="_blank" rel="noopener noreferrer" title="試走站 · 井塘樓"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=UV4JWpyNjIjaF_D9stM6Ew&amp;heading=175&amp;pitch=4&amp;fov=19" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article><article id="B47" tabindex="-1" class="part" data-more="社資中心 東側及宿舍區 社資中心 social-science-center" data-state="部分">
+ <header><span class="code">B47</span><h2><a href="#B47">社會科學資料中心</a></h2>
+ <span class="tag"><i></i>部分可辨</span></header>
+ <div class="pair">
+ <section><h3>街景所見 <small>2025 年 11 月</small></h3><p>白色扁簷前端黑字右起，僅能辨讀部分字。兩側褐紅柱配白色柱腳，低樓層灰牆與斜撐。</p></section>
+ <section><h3>模型調整</h3><p>依政大記憶網的社資中心全稱，改為右起「社會科學資料中心」。補白色柱腳、斜撐與三面階梯。</p></section>
+ </div>
+ <footer><a class="model" href="campus65.html?view=social" target="_blank" rel="noopener noreferrer" title="試走站 · 社資中心"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5m-9 5L3 7"/></svg>看模型</a>
+ <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;pano=CIABIhD-toOEUc82dmZADmSfJBCq&amp;heading=238&amp;pitch=6&amp;fov=77" target="_blank" rel="noopener noreferrer">Google 街景 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></footer>
+ </article></div></main>
+</div>
+<script>(function init(){
+ const el=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+ const find=el('#find'), cards=all('article'), filters=all('[data-state][type=button]'), pins=all('.pin');
+ const locator=el('#locator'),caption=el('#caption'),hint=caption.textContent;
+ const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s　]/g,'');
+ const keys=cards.map(c=>norm(c.textContent+c.dataset.more));
+ let state='';
+ if(matchMedia('(max-width:900px),(max-height:700px)').matches)locator.open=false;
+ function apply(top=true){
+  const terms=find.value.trim().split(/\s+/).map(norm);
+  let n=0;
+  cards.forEach((c,i)=>{
+   c.hidden=!!(state&&state!==c.dataset.state)||!terms.every(t=>keys[i].includes(t));
+   if(!c.hidden)n++
+  });
+  pins.forEach(p=>p.classList.toggle('off',document.getElementById(p.dataset.id).hidden));
+  filters.forEach(f=>f.setAttribute('aria-pressed',String(f.dataset.state===state)));
+  el('#result').textContent=`顯示 ${n} / ${cards.length} 筆紀錄`;el('#empty').hidden=!!n;
+  if(top&&scrollY>el('main').offsetTop)scrollTo(0,el('main').offsetTop-10);
+ }
+ function reset(top=true){state='';find.value='';apply(top)}
+ function focusCard(id){
+  const c=document.getElementById(id);
+  caption.textContent=c&&c.matches('article')?c.querySelector('h2').textContent:hint;
+  pins.forEach(p=>p.classList.toggle('active',p.dataset.id===id))
+ }
+ function go(){
+  const c=document.getElementById(location.hash.slice(1));
+  if(!c||!c.matches('article'))return;
+  if(c.hidden)reset(false);
+  focusCard(c.id);c.scrollIntoView({block:'start'});c.focus({preventScroll:true})
+ }
+ find.addEventListener('input',()=>apply());
+ find.addEventListener('keydown',e=>{if(e.key==='Enter')el('article:not([hidden]) a')?.click()});
+ filters.forEach(b=>b.addEventListener('click',()=>{state=b.dataset.state;apply()}));
+ all('.reset').forEach(b=>b.addEventListener('click',()=>reset()));
+ for(const c of [...pins,...cards]){
+  const id=c.dataset.id||c.id;
+  for(const ev of ['mouseenter','focusin'])c.addEventListener(ev,()=>focusCard(id));
+  c.addEventListener('mouseleave',()=>focusCard(location.hash.slice(1)))
+ }
+ addEventListener('hashchange',go);apply(false);go()
+})();</script></body></html>

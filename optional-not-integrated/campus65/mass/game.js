@@ -1,0 +1,15 @@
+import * as T from 'three';
+import defs from 'original';
+import {scene} from 'campus/core/engine.js';
+import {flushBake} from 'campus/world/bake/index.js';
+import {flushPrefabs} from 'campus/world/prefabs/index.js';
+import {pt} from './geometry.js';
+import data from './data.json';
+for(const def of defs)def.build();
+flushPrefabs();flushBake();
+const group=new T.Group(),world=new T.Scene();
+group.position.copy(pt(data.origin));group.rotation.y=Math.PI-data.angle0*Math.PI/180;
+group.scale.setScalar(1/data.scale);scene.position.z=12.8;group.add(scene);
+const sun=new T.DirectionalLight('#fff3da',.73);sun.position.set(-330,630,245);
+world.add(group,sun,new T.HemisphereLight('#e2f0ff','#e3d8c5',.52));
+export default world;

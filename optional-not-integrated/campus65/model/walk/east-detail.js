@@ -1,0 +1,634 @@
+// 東側校舍立面。設計依校安中心建築物照片及原版 law-education-route 的窗、柱、入口尺寸。
+// 大輪廓和牆體碰撞留給 facades。白模同一折線提供立面長度、法向與所有附加構件的錨點。
+import * as T from 'three';
+import { scene } from '../src/core/engine.js';
+import { toon, GRAD } from '../src/render/kit.js';
+import { createSwimmingHall } from '../src/world/buildings/swimming-hall/model.js';
+import { SWIM, localHeightAt, localCollisionBoxes } from '../src/world/buildings/swimming-hall/layout.js';
+import { fit } from './kit.js';
+
+const ivory='#f4f1e6', silver='#dadcd4', slate='#40545b', stone='#b9b8aa', roof='#596361';
+const serif='"Noto Serif TC","Songti TC",serif';
+function frame(k,x,z,a,len,h){
+ const c=Math.cos(a),s=Math.sin(a);
+ const X=(u,v)=>x+c*u+s*v,Z=(u,v)=>z-s*u+c*v;
+ const B=(u,y,v,w,t,d,col,o=0,r=0)=>k.box(X(u,v),y,Z(u,v),w,t,d,col,o,r,a);
+ const W=(u,v,w,d)=>k.wall(X(u,v),Z(u,v),w,d,a);
+ const P=(u,y,v,w,t,col)=>k.plane(X(u,v),y,Z(u,v),w,t,col,a);
+ const F=(u,y,v,w,d,col)=>k.flat(X(u,v),y,Z(u,v),w,d,col,a);
+ const floor=height=>k.floor((i,j)=>height(c*(i-x)-s*(j-z),s*(i-x)+c*(j-z)));
+ const text=(u,y,v,w,t,str,col=slate)=>P(u,y,v,w,t,k.text(str,null,col,Math.min(1024,Math.max(128,Math.round(128*w/t))),128,serif));
+ return {X,Z,B,W,P,F,floor,text,len,h,a}
+}
+function perimeter(k,part){
+ const p=part.p.map(k.xy);
+ if(p.reduce((v,[x,z],i)=>v+x*p[(i+1)%p.length][1]-z*p[(i+1)%p.length][0],0)>0)p.reverse();
+ return p.map(([x,z],i)=>{
+  const [u,v]=p[(i+1)%p.length];
+  return frame(k,(x+u)/2,(z+v)/2,Math.atan2(z-v,u-x),Math.hypot(u-x,v-z),part.h*.8);
+ })
+}
+
+// 原作的逐格玻璃、橫檔及冷氣架合成 128 像素窗格，重複不另增加面數。
+function glazing(k){
+ const tiles={},uvs={};
+ function tile(type){
+  const m=k.paint(128,128,g=>{
+   const r=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+   const door=type==='door',dorm=type==='dorm',pool=type==='pool',ss=type==='ss';
+   const wall=dorm?'#d4a493':ss?'#555e60':pool?'#efeadb':ivory;
+   const bar=pool?'#4b555b':door?'#293b41':dorm?'#e8e7db':ss?'#dadcd4':'#55646c';
+   r(wall,0,0,128,128);
+   if(type==='j1'){
+    r('#ecdcc3',0,0,128,128);
+    for(let j=0;j<128;j+=8)r('#d7c4ad',0,j,128,1);
+    for(let y of [8,35]){
+     const t=y===8?15:64;
+     r('#625c53',13,y,102,t);r('#99b4be',16,y+2,96,t-5);
+     r('#435b62',16,y+6,96,t-10);r('#ddd6c8',62,y,4,t)
+    }
+    r('#d1bba0',12,99,104,5);r('#f6ebdb',12,99,104,2);
+    return
+   }
+   const x=door?0:dorm?21:ss?9:pool?5:8,y=door?0:dorm?18:pool?5:14;
+   const w=128-x*2,h=door?128:dorm?72:pool?118:82;
+   r('#293b41',x-2,y-2,w+4,h+4);r(bar,x,y,w,h);
+   r(door?'#475e68':'#7195a1',x+5,y+5,w-10,h-10);
+   r(door?'#638591':pool?'#a9c9d4':'#93b8c6',x+5,y+5,w-10,h*.58);
+   r(pool?'#c9e1e7':'#bbd8d9',x+5,y+5,w-10,h*.14);
+   r(bar,62,y,4,h);if(!pool)r(bar,x,y+h*.28,w,4);
+   if(door){r(silver,0,117,128,11);for(let u of [55,69])r(ivory,u,63,4,19)}
+   if(!door&&!pool){
+    r(ss?'#a9aaa0':silver,x-4,y+h+1,w+8,5);
+    r('#26364254',x-4,y+h+6,w+8,4);
+   }
+   if(dorm){
+    r('#b98170',1,0,8,128);r('#ad7769',8,0,2,128);
+    r('#6f7f87',67,97,40,24);r(silver,69,98,36,21);
+    r('#617071',72,100,18,17);
+    for(let i=0;i<5;i++)r('#a7b5b2',72,101+i*3,18,1);
+    r('#9caba9',94,102,8,11)
+   }
+  });
+  m.map.wrapS=m.map.wrapT=T.RepeatWrapping;return m
+ }
+ return (f,type,u,y,v,w,h,n=1,rows=1)=>{
+  const m=f.P(u,y,v,w,h,tiles[type]||(tiles[type]=tile(type)));
+  if(n===1&&rows===1)return;
+  const key=n+'x'+rows;
+  if(!uvs[key]){
+   const g=m.geometry.clone(),uv=g.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*n,uv.getY(i)*rows);
+   uvs[key]=g
+  }
+  m.geometry=uvs[key]
+ }
+}
+
+// 游泳館前棟直接讀取原版。拆開實例後才套局部比例，厚窗框、百葉、兩面招牌、偏左入口、
+// 四級階梯和側坡道使用同一個變換。後棟依航照斜切的兩個後角逐面處理。
+function pool(k,parts,glass){
+ const main=perimeter(k,parts[0]),front=perimeter(k,parts[1])[3];
+ const {B,W,X,Z,floor}=front, sx=front.len/SWIM.width,sy=front.h/8.7,sz=1.4;
+ const V=z=>(z-SWIM.entranceBack)*sz+.048;
+ const group=createSwimmingHall({materialFactory:(color,extra)=>extra?.map
+  ?new T.MeshToonMaterial({color,gradientMap:GRAD,...extra}):toon(color)});
+ const matrix=new T.Matrix4(),pos=new T.Vector3(),size=new T.Vector3(),rot=new T.Quaternion();
+ const slopes=[];
+ for(const m of group.children){
+  if(m.isInstancedMesh){
+   for(let i=0;i<m.count;i++){
+    m.getMatrixAt(i,matrix);matrix.decompose(pos,rot,size);
+    if(pos.z<3.2)continue;
+    const trim=pos.y<4.5&&pos.z>7&&pos.y>1.8&&size.x>1;
+    B(pos.x*sx,pos.y*sy,V(pos.z),size.x*sx,size.y*sy,size.z*sz,m.material,trim?.014:0,trim?.035:0)
+   }
+  }else if(m.geometry.type==='BoxGeometry'){
+   const {x,y,z}=m.position;
+   if(z<3.2)continue;
+   B(x*sx,y*sy,V(z),m.scale.x*sx,m.scale.y*sy,m.scale.z*sz,m.material,.019,.045)
+  }else if(m.geometry.type==='PlaneGeometry'){
+   const {x,y,z}=m.position;
+   if(z<3.2||m.name==='入口玻璃門')continue;
+   const {width,height}=m.geometry.parameters;
+   k.plane(X(x*sx,V(z)),y*sy,Z(x*sx,V(z)),width*(m.rotation.y?sz:sx),height*sy,m.material,front.a+m.rotation.y)
+  }else slopes.push(m)
+ }
+ fit(()=>scene.add(...slopes),v=>v.set(X(v.x*sx,V(v.z)),v.y*sy,Z(v.x*sx,V(v.z))));
+ floor((u,v)=>(localHeightAt(u/sx,(v-.048)/sz+SWIM.entranceBack)||0)*sy);
+ for(const [x1,x2,z1,z2] of localCollisionBoxes().slice(1))W((x1+x2)*sx/2,V((z1+z2)/2),(x2-x1)*sx,(z2-z1)*sz);
+ // 2024 年 9 月，門扇旁兩組水紋。告示縮成色塊，不補寫街景無法辨認的內容。
+ glass(front,'door',SWIM.entranceX*sx,2.58*sy,V(6.494),3.8*sx,2.95*sy,3);
+ for(const left of [true,false]){
+  const waves=k.paint(256,256,g=>{
+   g.fillStyle=left?'#225284':'#74bada';g.fillRect(0,0,256,256);
+   for(let i=0;i<8;i++){
+    g.strokeStyle=i%3===0?'#d4f3f4':'#a6e5ef';g.lineWidth=i%3===0?5:2;
+    g.beginPath();
+    for(let x=0;x<=256;x+=4)g.lineTo(x,123+11*i+21*Math.sin(.021*x+i*.18)+9*Math.sin(.045*x));
+    g.stroke()
+   }
+   if(left){
+    for(let j=0;j<13;j++){
+     g.beginPath();g.arc(13+j*19,106+25*Math.sin(j*2.9),2+j%4,0,Math.PI*2);g.stroke()
+    }
+    g.fillStyle='#c4d8d5';g.fillRect(124,0,8,256)
+   }else{
+    g.fillStyle='#fff6df';g.fillRect(61,42,117,67);
+    g.fillStyle='#d67360';g.fillRect(70,50,98,12);
+    for(let i=0;i<4;i++)g.fillRect(70,70+8*i,75+7*(i%3),2)
+   }
+   g.lineWidth=11;g.strokeStyle='#485861';g.strokeRect(0,0,256,256)
+  });
+  front.P((left?-11.55:-3.86)*sx,2.14*sy,V(7.046),(left?2.15:1.33)*sx,2.2*sy,waves)
+ }
+ // 第二段 253、289 秒。入口紅磚地坪、獨立方燈與坡道雙層金屬扶手。
+ const red=k.paint(256,256,g=>{
+  g.fillStyle='#a37d6d';g.fillRect(0,0,256,256);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+   const vertical=(i+j)%2;
+   for(let l=0;l<2;l++){
+    g.fillStyle=['#c58b74','#d19980','#d0997a','#dba68a','#bc806e'][(i*3+j*2+l)%5];
+    g.fillRect(i*64+(vertical?l*32:0),j*64+(vertical?0:l*32),vertical?30:62,vertical?62:30)
+   }
+  }
+ });
+ red.map.wrapS=red.map.wrapT=T.RepeatWrapping;red.map.repeat.set(20,5);
+ front.F(0,.0164,5.14,41.48,10.28,red);
+ front.F(0,.0166,10.24,41.47,.143,'#c6b5a1');
+ const lampX=-15.49,lampZ=10.43;
+ B(lampX,.248,lampZ,.326,.496,.326,'#b5ab9b',.012,.033);
+ B(lampX,1.98,lampZ,.094,3.84,.094,slate,.009);
+ B(lampX,3.976,lampZ,1.073,.096,.58,slate,.008,.034);
+ for(const dx of [-.245,.245])B(lampX+dx,3.915,lampZ,.456,.047,.47,'#fff2ba');
+ W(lampX,lampZ,.32,.32);
+ const left=SWIM.rampLeft*sx,right=SWIM.rampRight*sx,start=SWIM.landingHeight*sy;
+ const vz=V(8.71);
+ for(const dy of [.482,.784]){
+  const hand=B((left+right)/2,start/2+dy,vz,Math.hypot(right-left,start),.065,.068,'#c2cdca',.008);
+  hand.rotation.order='YXZ';hand.rotation.z=-Math.atan2(start,right-left)
+ }
+ for(let i=0;i<=10;i++)B(left+(right-left)*i/10,start*(1-i/10)+.49,vz,.048,.59,.047,'#9caeab');
+ // 修正原版前棟以外的裸露端牆、屋簷與粗柱。
+ for(const [j,f] of main.entries()){
+  const {len:l,h,B}=f;
+  B(0,h-.03,.02,l+.21,.36,.45,'#b4bdbc',.016);
+  if(!j)continue;
+  B(0,.36,.02,l,.72,.23,'#939b9a');
+  if(j===1||j===5){
+   glass(f,'pool',0,3.37,.033,l-.55,4.24,5,2);
+   B(0,3.22,.076,l,.39,.34,ivory,.012);
+   for(let i=0;i<=5;i++)B((i/5-.5)*(l-.46),3.14,.098,.32,5.7,.34,ivory,.012);
+  }else glass(f,'pool',0,4.38,.032,l-.34,1.65,Math.max(1,Math.round(l/4)))
+ }
+}
+
+// 九舍與井塘樓原 Godot 配置都是六級踏面。頂階連平台，右側欄杆貼齊坡度。
+function stairs(f,u,w,landing,rise,count,depth,side=1){
+ const {B,W,floor}=f,total=depth*count;
+ B(u,rise*.5,landing*.5,w,rise,landing,stone);
+ for(let j=0;j<count;j++){
+  const h=rise*(count-j)/count;
+  B(u,h*.5,landing+(j+.5)*depth,w,h,depth+.002,silver)
+ }
+ floor((x,z)=>{
+  if(Math.abs(x-u)>w/2||z<0||z>landing+total)return 0;
+  return rise*(1-Math.max(0,Math.floor((z-landing)/depth))/count)
+ });
+ const edge=u+side*(w/2-.1);
+ for(let i=0;i<3;i++)B(edge,.43+rise*(1-i/2),landing+total*i/2,.062,.86,.062,roof);
+ const rail=B(edge,.86+rise*.5,landing+total*.5,.094,.095,Math.hypot(total,rise)+.24,roof,.008);
+ rail.rotation.order='YXZ';rail.rotation.x=Math.atan2(rise,total);
+ W(edge,landing+total*.5,.11,total)
+}
+function planter(k,f,u,v,w,flowers){
+ const {X,Z,B,W}=f;
+ B(u,.26,v,w,.52,.88,'#ae715b',.014,.057);
+ B(u,.515,v,w+.08,.12,.95,'#e3c3a2',.008);
+ W(u,v,w,.88);
+ k.near(81,()=>{
+  const n=Math.ceil(w/.72);
+  for(let i=0;i<n;i++){
+   const x=u+w*((i+.5)/n-.5);
+   k.ball(X(x,v),.74,Z(x,v),.52,.39,.41,i%2?'#5baa59':'#78b54e');
+   if(flowers)k.ball(X(x,v+.14),1.01,Z(x,v+.14),.22,.17,.18,i%2?'#f77070':'#cf4b56')
+  }
+ })
+}
+
+// 兩段沿街宿舍的舍牌皆被遮住。只補街景能辨識的百葉、分縫、圍欄。
+function rearDorm(k,parts,striped){
+ const f=perimeter(k,parts[0])[striped?4:7],{B,P,W,len:l,h}=f,fl=(h-.52)/5;
+ if(striped){
+  const shade=k.paint(64,128,g=>{
+   for(let i=0;i<4;i++){
+    g.fillStyle=i%2?'#edcf87':'#f4efdd';g.fillRect(2+i*16,0,8,128);
+    g.fillStyle='#887655';g.fillRect(10+i*16,0,2,128)
+   }
+  },true,true);
+  shade.map.wrapS=T.RepeatWrapping;shade.map.repeat.x=12;
+  for(let i=0;i<5;i++){
+   P(0,(i+.5)*fl+.08,.806,l-.12,fl-.34,shade);
+   B(0,i*fl+.18,.768,l+.14,.165,.18,'#855e45')
+  }
+ }else{
+  const count=Math.round(l/3.8),pitch=l/count;
+  const wall=k.paint(64,128,g=>{
+   g.fillStyle='#f4f3eb';g.fillRect(0,0,64,128);
+   for(let j=0;j<128;j+=32){g.fillStyle='#adaea7';g.fillRect(0,j,64,2)}
+  });
+  wall.map.wrapT=T.RepeatWrapping;wall.map.repeat.y=5;
+  for(let i=1;i<count;i+=2)P(((i+.5)/count-.5)*l,fl*2.5,.132,pitch-.93,fl*5,wall);
+  for(let i=1;i<count;i++)B(i*pitch-l/2,fl*2.5,.341,.49,fl*5,.239,'#92999b');
+  B(0,.43,1.03,l,.86,.75,'#628d54',0,.17);
+  W(0,1.03,l,.75)
+ }
+ const v=striped?1.08:1.57;
+ const iron=k.paint(128,128,g=>{
+  g.fillStyle='#303c41';g.fillRect(0,6,128,6);g.fillRect(0,110,128,6);
+  for(let i=0;i<128;i+=16)g.fillRect(i,0,i?3:7,128)
+ },true,true);
+ iron.map.wrapS=T.RepeatWrapping;iron.map.repeat.x=Math.round(l/1.5);
+ P(0,.898,v,l,1.275,iron);B(0,.141,v,l,.282,.29,stone);W(0,v,l,.26)
+}
+
+function arcadeDorm(k,parts){
+ const f=perimeter(k,parts[0])[1],{B,W,len:l,h}=f,n=Math.round(l/4.33);
+ for(let i=0;i<=n;i++){
+  const x=Math.max(.3,Math.min(l-.3,l*i/n))-l/2;
+  B(x,h/2,.345,.47,h-.3,.095,'#eae3ce');
+  B(x,h/2,.406,.118,h-.39,.086,'#cf9b43')
+ }
+ const path=k.paint(128,128,g=>{
+  g.fillStyle='#e0b69b';g.fillRect(0,0,128,128);
+  for(let i=0;i<8;i++)for(let j=-1;j<4;j++){
+   g.fillStyle=['#bd7f69','#af735d','#c88a70'][(i+j+3)%3];
+   g.fillRect(j*32+(i%2)*16,i*16,30,14)
+  }
+ });
+ path.map.wrapS=path.map.wrapT=T.RepeatWrapping;path.map.repeat.set(9,1.6);
+ f.F(0,.021,2.06,l,4.08,path);
+ k.near(70,()=>{
+  for(const u of [-7.63,-6.72]){
+   B(u,.465,1.04,.657,.112,.58,ivory,.007,.04);
+   B(u,.768,.79,.655,.482,.097,ivory,.007,.046);
+   for(const s of [-1,1])B(u+.237*s,.21,1.04,.08,.42,.484,silver)
+  }
+ });
+ W(-7.18,1.04,1.56,.58)
+}
+
+// 第二段 00:54。八個窗跨與斜出牆身的成束黃銅管，舍名保留原模型字樣。
+function firstDorm(k,parts,glass){
+ const f=perimeter(k,parts[0])[6],{B,W,len:l,h}=f;
+ const pitch=l/8,door=pitch*2;
+ glass(f,'j1',0,h/2,.041,l-.02,h-.14,8,4);
+ B(0,h-.15,.142,l+.12,.33,.49,'#f4e9d0');
+ B(0,.245,.116,l,.49,.24,'#b4a287');
+ for(let i=0;i<8;i++){
+  const x=(i-3.5)*pitch,lean=i>=1&&i<=4?1.19:0,base=lean?6.74:3.4;
+  for(let j=0;j<4;j++){
+   const dx=x+.262*(j-1.5);
+   B(dx,(h+base)/2,.359,.112,h-base,.112,j%2?'#dfad47':'#f2c566');
+   if(lean){
+    const leg=B(dx,base/2,.359+lean/2,.112,Math.hypot(base,lean),.112,'#d6a044');
+    leg.rotation.order='YXZ';leg.rotation.x=-Math.atan2(lean,base)
+   }
+  }
+  if(lean)W(x,.359+lean,.88,.18);
+  k.near(65,()=>{for(let j=1;j<=3;j++)B(x,h*j/4+.19,.286,.959,.079,.38,'#ad8a51')})
+ }
+ B(door,1.53,.27,4.74,3.06,.51,'#504947');
+ glass(f,'door',door,1.626,.539,3.64,2.53,2);
+ B(door,3.128,1.108,5.58,.314,2.39,'#66594d',.014,.05);
+ B(door-2.08,1.791,.581,.468,2.08,.176,'#6a4a37',.009,.04);
+ f.P(door-2.08,1.79,.682,.434,1.98,k.text('莊敬一舍',null,'#f4dc95',128,512,serif));
+ W(door,.283,4.74,.57);
+ stairs(f,door,5.14,1.63,.36,3,.284)
+}
+
+// 鑄字的正面、底邊及側影共用一張字面，逐字安裝才能沿弧度轉向。
+function brass(k,letter){
+ return k.paint(128,128,g=>{
+  g.textAlign='center';g.textBaseline='middle';g.font='900 107px '+serif;
+  g.lineJoin='round';g.lineWidth=3.3;g.strokeStyle='#744829';g.strokeText(letter,68,70);
+  g.fillStyle='#a47438';g.fillText(letter,68,70);
+  g.strokeStyle='#efc568';g.lineWidth=2;g.strokeText(letter,64,65);
+  g.fillStyle='#ffdd86';g.fillText(letter,64,65)
+ },false,true)
+}
+function education(k,parts,glass){
+ // 井塘樓內弧面向九舍。外弧缺口由後棟與樓梯塔填滿，僅處理露在外面的牆。
+ const faces=perimeter(k,parts[0]);
+ for(const [j,f] of faces.entries()){
+  if(j>=9&&j<=14)continue;
+  const {B,len:l,h}=f,inner=j>=31&&j<=52,wing=j===30||j===53;
+  const n=Math.max(1,Math.round(l/2.2));
+  const door=inner&&j>=39&&j<=44,base=door?3.25:.14;
+  B(0,h-.042,.13,l+.18,.39,.84,ivory);
+  B(0,h+.136,.13,l+.19,.128,.94,roof);
+  // 第二段 157 秒確認兩端是整片白色山牆，靠弧廊的一側各嵌一列窄窗。
+  if(wing){
+   const dx=(j===30?1:-1)*(l/2-.92);
+   B(0,h*.5,.062,l,h-.19,.15,'#efede6');
+   B(dx,h*.5,.168,1.33,h-.41,.121,silver);
+   glass(f,'white',dx,h*.5,.247,1.11,h-.6,1,4);
+   for(let s of [-1,1])B(dx+s*.668,h*.5,.161,.098,h-.42,.213,ivory);
+   B(0,.251,.116,l,.502,.223,silver);
+   continue
+  }
+  glass(f,'white',0,(base+h-.18)/2,.041,l+.012,h-.18-base,n,door?3:4);
+  if(inner&&j%2){
+   const u=-l/2;
+   B(u,(base+h-.1)/2,.213,.347,h-.1-base,.59,ivory,.009);
+   k.cyl(f.X(u,.277),h-.642,f.Z(u,.277),.475,.208,.94,ivory,0,8);
+   B(u,h-.16,.38,.979,.176,.867,silver)
+  }
+  k.near(78,()=>{
+   for(let i=1;i<4;i++)B(0,h*i/4,.11,l+.15,.17,.41,ivory);
+   if(inner&&!door)B(0,.4,.35,l+.08,.62,.62,'#639650')
+  })
+ }
+ const a=faces[42],f=frame(k,a.X(0,0),a.Z(0,0),Math.PI,9,faces[42].h);
+ const {B,W,text}=f;
+ B(0,2.05,.52,8.94,3.97,1.26,'#c4c5b8');
+ B(0,2.19,1.16,5.56,2.99,.19,slate,.018);
+ glass(f,'door',0,2.11,1.27,4.64,2.68,3);
+ for(let side of [-1,1]){
+  k.cyl(f.X(side*3.57,3.45),2.14,f.Z(side*3.57,3.45),.214,.214,3.1,ivory,.012,10);
+  W(side*3.57,3.45,.34,.34)
+ }
+ W(0,.63,8.88,1.2);
+ // 2024 年 10 月，白色弧形雨篷的前緣有四個獨立金字，底下懸黑色電子看板。
+ const arc=u=>4.62-.032*u*u;
+ B(0,3.695,1.845,9.13,.34,4.102,ivory);
+ const edge=[];
+ for(let i=0;i<=8;i++){
+  const u=9.14*(i/8-.5);
+  edge.push([f.X(u,arc(u)),f.Z(u,arc(u))])
+ }
+ for(const u of [4.57,-4.57])edge.push([f.X(u,3.79),f.Z(u,3.79)]);
+ k.poly(edge,3.52,3.87,ivory);
+ for(let i=0;i<4;i++){
+  const u=(i-1.5)*1.25,v=arc(u)-.11;
+  B(u,3.999,v-.056,.059,.26,.085,'#926c3d');
+  f.P(u,4.414,v,1.04,1.08,brass(k,'教育學院'[i])).rotation.y+=Math.atan(.064*u)
+ }
+ k.near(86,()=>{
+  for(let i=-10;i<=10;i++){
+   const u=i*.393,v=arc(u)-.54;
+   k.ball(f.X(u,v),3.969,f.Z(u,v),.272,.16,.209,['#a34540','#ce594d','#8a5749'][(i+10)%3])
+  }
+ });
+ B(0,3.327,3.794,4.66,.396,.19,'#283130',.01,.025);
+ f.P(0,3.334,3.905,4.49,.307,k.paint(512,32,g=>{
+  g.fillStyle='#262b2c';g.fillRect(0,0,512,32);g.fillStyle='#fe6348';
+  // 靜態點陣色塊表現遠看效果，無法辨讀的公告不重製。
+  for(let n=0;n<17;n++)for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+   if((n*9+i*11+j*7+i*j)%17<8)g.fillRect(12+n*29+i*4,5+j*4,3,3)
+  }
+ },false));
+
+ stairs(f,0,9,4.02,.84,6,.34);
+ // 右側無障礙通道沿弧庭側向接至平台。
+ const ramp=B(5.3,.366,6.28,1.51,.135,6.25,silver,.01);
+ ramp.rotation.order='YXZ';ramp.rotation.x=Math.atan2(.84,6.2);
+ B(4.98,.42,2.81,1.96,.84,1.31,stone);
+ f.floor((x,z)=>x>=4.48&&x<=6.055&&z>=2.17&&z<9.38?.84*Math.min(1,(9.38-z)/6.2):0);
+ f.F(0,.031,9.4,13.3,6.53,'#d6d0bd');
+}
+
+function residence(k,parts,glass){
+ const faces=perimeter(k,parts[1]);
+ for(let j of [0,2]){
+  const f=faces[j],{len:l,h,B}=f,cols=j===0?8:9;
+  glass(f,'dorm',0,h*.5,.034,l-.08,h-.17,cols,8);
+  B(0,h-.035,.09,l+.22,.29,.55,silver,.017);
+  k.near(78,()=>{
+   for(let i=0;i<cols;i++)B(l*((i+.01)/cols-.5),h*.5,.093,.21,h-.2,.23,'#c28e7c');
+   for(let i=0;i<8;i++)B(0,(i+.29)*h/8,.093,l,.094,.35,'#eadbd0')
+  });
+ }
+ const f=faces[2],u=-f.len/2+4.18;
+ const {B,W,text}=f;
+ // 延續原版的門框淨寬與兩側厚石柱，按住宿組照片加上金字、紅花及右側公告欄。
+ B(u,3.02,.27,7.45,5.98,.61,'#c38b77');
+ B(u,2.1,.64,5.89,3.12,.17,'#293b41');
+ glass(f,'door',u,2.09,.75,4.76,2.56,3);
+ B(u,4.98,.62,6.54,1.94,.12,'#2e3b41');
+ // 兩排各六格上亮窗，黑框與下方門扇對齊。
+ for(let i=0;i<6;i++)for(let j=0;j<2;j++){
+  f.P(u+(i-2.5)*.953,4.57+j*.874,.699,.888,.798,j?'#7e9da4':'#536d76')
+ }
+ for(let s of [-1,1]){
+  B(u+3.4*s,3.13,1.06,.65,6.25,2.4,'#b17664',.018,.05);
+  W(u+3.4*s,1.08,.65,2.4);
+  const tree=u+4.49*s;
+  planter(k,f,u+4.81*s,1.04,1.84,true);
+  k.cyl(f.X(tree,1.04),1.09,f.Z(tree,1.04),.093,.122,1.14,'#805639',0,7);
+  for(let i=0;i<3;i++){
+   k.cyl(f.X(tree,1.04),1.373+.458*i,f.Z(tree,1.04),.115,.493-.072*i,.963,['#397448','#498653','#63a25b'][i],0,8)
+  }
+  const eave=B(u+s*1.9,6.207,1.06,3.86,.54,2.4,'#cd9785',.017,.053);
+  eave.rotation.order='YXZ';eave.rotation.z=-s*Math.atan2(.491,3.8)
+ }
+ B(u,5.94,.645,6.39,.51,.17,'#bc8374');
+ B(u,3.705,1.313,6.21,.807,1.891,'#b98272',.014,.035);
+ f.P(u,3.705,2.268,6.18,.767,k.paint(512,64,g=>{
+  g.fillStyle='#bb8272';g.fillRect(0,0,512,64);
+  g.fillStyle='#d9a394';
+  for(let i=0;i<512;i+=15)g.fillRect(i,0,1,64);
+  for(let j=0;j<64;j+=16)g.fillRect(0,j,512,1)
+ }));
+ for(let i=0;i<4;i++)f.P(u+(i-1.5)*1.204,3.72,2.282,.795,.779,brass(k,'莊敬九舍'[i]));
+ k.near(57,()=>{
+  for(let i=-3;i<=3;i++){
+   const x=u+i*.84;
+   k.cyl(f.X(x,1.826),3.289,f.Z(x,1.826),.105,.094,.043,'#fff1bf',0,8)
+  }
+ });
+ W(u,.37,6.42,.74);
+ B(u+5.14,2.03,.2,2.24,1.21,.2,'#937245',.014);
+ f.P(u+5.14,2.03,.308,2.11,1.08,'#e5c88e');
+ for(let i=0;i<4;i++)f.P(u+4.38+i*.49,2.08,.32,.39,i%2?.7:.84,[ivory,'#fbdf97','#91c5d8','#f5af9e'][i]);
+ stairs(f,u,8,2.71,.78,6,.34);
+}
+
+function social(k,parts,glass){
+ const faces=perimeter(k,parts[0]);
+ for(const f of [faces[3],faces[19],faces[25],perimeter(k,parts[1])[0]]){
+  const {len:l,h,B}=f,cols=Math.max(5,Math.round(l/1.68));
+  glass(f,'ss',0,h/2,.04,l-.04,h-.12,cols,4);
+  B(0,h,.062,l+.29,.37,.76,silver,.019);
+  for(let i=1;i<4;i++)B(0,i*h/4,.145,l+.04,.32,.42,silver);
+  k.near(84,()=>{
+   for(let i=0;i<=cols;i++)B(l*(i/cols-.5),h/2,.11,.11,h-.32,.246,slate)
+  });
+ }
+ // 低樓層每組斜撐跨兩層，在主入口左右成對排列。
+ const wide=faces[25],rise=wide.h/2-.16;
+ for(const x of [-20.3,-10.76,10.76,20.3]){
+  for(const s of [-1,1]){
+   const leg=wide.B(x+s*1.63,rise/2+.08,.422,.365,Math.hypot(rise,3.26),.428,'#a29d90',.013);
+   leg.rotation.order='YXZ';leg.rotation.z=s*Math.atan2(3.26,rise);
+   wide.B(x+s*3.26,.226,.422,.597,.452,.63,'#dedcd4')
+  }
+ }
+ const entry=perimeter(k,parts[3]);
+ for(const f of [entry[1],entry[3]])glass(f,'ss',0,1.46,.04,f.len-.14,2.63,3);
+ const f=entry[2],{B,W,text}=f;
+ B(0,1.435,.074,f.len,2.83,.26,'#555e60');
+ glass(f,'door',0,1.55,.217,4.59,2.42,3);
+ for(let s of [-1,1]){
+  glass(f,'ss',s*4.27,1.5,.224,2.95,2.47,2);
+  B(2.8*s,1.47,1.29,.4,2.94,.4,'#986542',.018,.054);
+  B(2.8*s,.61,1.29,.542,.5,.558,ivory,.01,.033);
+  W(2.8*s,1.29,.54,.56)
+ }
+ B(0,2.99,-1.48,11.86,.34,6.73,ivory,.02,.054);
+ B(0,3.088,1.786,11.91,.582,.239,'#f6f5eb',.012,.033);
+ // 字向由街景確認。中心全稱據校方資料，右起讀。
+ const title='社會科學資料中心';
+ for(let i=0;i<title.length;i++)text((3.5-i)*.986,3.088,1.921,.64,.594,title[i],'#2f3436');
+ stairs(f,0,6.66,1.53,.36,3,.26);
+ // 側面踏階沿左右兩翼退縮，地面高度與三階一致。
+ for(const s of [-1,1])for(let i=0;i<3;i++){
+  const h=.36-.12*i;
+  B(s*(3.33+.26*(i+.5)),h/2,.765,.261,h,1.53,silver)
+ }
+ f.floor((x,z)=>{
+  const dx=Math.abs(x)-3.33;
+  return z>=0&&z<=1.53&&dx>=0&&dx<.78?.36-.12*Math.floor(dx/.26):0
+ });
+}
+// 第二段 97 秒。拼貼以二十四格模組畫成一張材質，沿圓牆各段的實長裁接。
+function mosaic(k){
+ const colors=['#e5e5cd','#db9b35','#379669','#c55350','#6eabc5','#496499','#82928a'];
+ return k.paint(288,288,g=>{
+  g.fillStyle='#ece3cd';g.fillRect(0,0,288,288);
+  for(let j=0;j<24;j++)for(let i=0;i<24;i++){
+   const a=i-2,b=j-2;
+   let c=0;
+   if(i<2||j<2||i>21||j>21)c=[4,6,0,5,0,4,6][(i*13+j*5)%7];
+   else if(a===0||a===19||b===0||b===19||a===9||b===15||b===7)c=5;
+   else if(a<9&&b<7)c=b>=a?1:2;
+   else if(a<9&&b<15)c=b-7>=a?1:4;
+   else if(a>9&&b<7)c=a>16?1:4;
+   else if(a>9&&b<15)c=a-9<=b-7?2:3;
+   else if(a<10)c=a+b<21?3:0;
+   else c=a<13?4:0;
+   g.fillStyle=colors[c];g.fillRect(i*12,j*12,11.4,11.4)
+  }
+ })
+}
+
+function kindergarten(k,parts,glass){
+ const wall='#e6c0b1',band='#bd9690',steel='#445462',post='#888a81';
+ const front=perimeter(k,parts[0]),tower=perimeter(k,parts[3]);
+ const art=mosaic(k),span=tower.slice(0,5).reduce((d,f)=>d+f.len,0);
+ let offset=0;
+ function skin(f,windows){
+  const {B,h,len}=f;
+  B(0,h/2,.028,len+.035,h,.074,wall);
+  B(0,h,.031,len+.102,.191,.31,ivory);
+  for(let i=1;i<=4&&i*3.06<h;i++)B(0,i*3.06-.36,.064,len+.056,.31,.043,band);
+  if(windows)for(let i=0;i<4;i++)glass(f,'pool',0,i*3.06+1.44,.105,len-.37,1.56,Math.max(1,Math.round(len/2.29)))
+ }
+ for(const [i,f] of tower.entries()){
+  skin(f,false);
+  if(i>=5)continue;
+  const m=f.P(0,4.69,.113,f.len*1.044,3.61,art);
+  m.geometry=m.geometry.clone();
+  const uv=m.geometry.attributes.uv;
+  for(let j=0;j<uv.count;j++)uv.setX(j,(offset+uv.getX(j)*f.len)/span);
+  offset+=f.len
+ }
+ for(const i of [4,5,6,7,8])skin(front[i],i===5||i===7);
+ const porch=front[5];
+ porch.B(0,1.46,.15,4,2.88,.19,'#775d52');
+ glass(porch,'door',0,1.36,.257,3.76,2.53,2);
+ porch.B(.59,3.12,1.28,6.66,.48,3.56,'#e8cebf',.017,.12);
+ porch.B(.59,2.88,1.28,6.58,.083,3.52,ivory);
+ const title='國立政治大學附設實驗國民小學附設幼兒園';
+ porch.B(.49,3.11,3.084,5.98,.414,.07,'#f5efdb');
+ porch.P(.49,3.11,3.134,5.91,.412,k.text(title,null,'#353733',1024,72,serif));
+ for(let s of [-1,1]){
+  k.cyl(porch.X(.56+s*2.55,2.47),1.43,porch.Z(.56+s*2.55,2.47),.177,.177,2.86,'#c98b78',.014,9)
+ }
+ k.near(57,()=>{
+  for(let u of [-1.62,1.97])porch.B(u,3.96,1.62,.075,1.33,.075,ivory);
+  for(let i=0;i<7;i++)porch.B(-1.65+i*.61,4.62,.9,.075,.072,1.98,ivory);
+  for(let i=0;i<4;i++)porch.B(.18,4.63,i*.56,3.8,.066,.078,ivory)
+ });
+ // 鐵門是封閉的雙扇，兩旁綠籬及後側同樣有連續的邊界。
+ const gate=frame(k,206.2,-59.75,0,4.37,2.4),{B,P,W,F}=gate;
+ const width=1.88;
+ W(0,0,4.66,.26);
+ for(let s of [-1,1]){
+  const x=s*2.11;
+  B(x,.91,0,.47,1.82,.48,post,.016,.038);
+  B(x,1.84,0,.58,.127,.56,'#9a9990',.012,.033);
+  B(x,2,0,.19,.27,.19,'#343a38');
+  B(x,2.528,0,.501,.027,.501,'#b5ac8c');
+  B(x,2.29,0,.48,.468,.48,'#fff1bd',.013,.064);
+  B(s*width/2,.185,0,width,.07,.086,steel,.006);
+  const upper=B(s*width/2,1.836,0,Math.hypot(width,.39),.082,.092,steel,.008);
+  upper.rotation.z=-s*Math.atan2(.39,width);
+  for(let i=0;i<12;i++){
+   const u=(i+.25)/12,h=1.86-.39*u;
+   B(s*u*width,.163+h*.5,0,i===0?.072:.049,h,.081,steel)
+  }
+ }
+ B(-2.11,.975,.252,.347,1.324,.042,'#bc9966',.006,.018);
+ // 第二段 01:37，門柱上方兩列右起小字，下方「幼兒園」三個大字。
+ P(-2.11,.976,.28,.308,1.225,k.paint(160,640,g=>{
+  g.fillStyle='#43372d';g.textAlign='center';g.textBaseline='middle';
+  for(let i=0;i<title.length;i++){
+   const large=i>=16;
+   g.font='900 '+(large?89:45)+'px '+serif;
+   g.fillText(title[i],large?80:i<8?109:51,large?401+93*(i-16):26+43*(i%8))
+  }
+ },false,true));
+ B(2.237,1.374,.286,.171,.594,.12,steel,.008,.026);
+ P(2.237,1.472,.351,.094,.107,'#b3d3d7');
+ for(let i=0;i<4;i++)P(2.237,1.37-i*.052,.351,.095,.016,silver);
+ P(.333,1.004,.057,.39,.48,k.text('門禁','#e0eff0','#3c7097',128,128));
+ P(-.324,.922,.059,.46,.4,k.text('請按鈴','#d2e1cc','#3c5556',144,128));
+ F(0,.021,0,4.85,3.51,'#ced0c8');
+ F(0,.017,-6.23,4.01,11.44,'#dcbca1');
+ const stones=k.paint(128,128,g=>{
+  g.fillStyle='#7f8584';g.fillRect(0,0,128,128);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+   g.fillStyle=(i+j)%3?'#a7adab':'#b9786a';
+   g.fillRect(i*32,j*32,31,31)
+  }
+ });
+ stones.map.wrapS=stones.map.wrapT=T.RepeatWrapping;stones.map.repeat.set(13,1);
+ F(0,.014,1.65,34.17,2.61,stones);
+ const fence=[[208.46,-59.75],[224.31,-59.75],[224.31,-100.23],[189.4,-100.23],[189.4,-59.75],[203.94,-59.75]];
+ for(let i=0;i<fence.length-1;i++){
+  const [x,z]=fence[i],[x1,z1]=fence[i+1],l=Math.hypot(x1-x,z1-z);
+  const f=frame(k,(x+x1)*.5,(z+z1)*.5,Math.atan2(z-z1,x1-x),l,1.35);
+  f.W(0,0,l+.07,.56);
+  f.B(0,.636,0,l+.08,1.28,.63,'#589256',.009,.114);
+  f.B(0,1.284,-.027,l+.05,.23,.652,'#78ab50',0,.093);
+  if(i!==0&&i!==4)continue;
+  k.near(54,()=>{
+   f.B(0,1.145,.341,l,.063,.057,steel);
+   for(let j=0;j<Math.ceil(l/.39);j++)f.B(j*.39-l/2,.64,.337,.04,1.27,.053,steel);
+   for(let j=0;j<Math.floor(l/.93);j++){
+    const u=j*.93-l/2+.47;
+    k.ball(f.X(u,.112),1.33,f.Z(u,.112),.58,.189+Math.sin(j)*.058,.34,j%2?'#6a9d4b':'#79af57')
+   }
+  })
+ }
+}
+
+export function eastDetail(k,D){
+ const buildings=D.buildings||D,glass=glazing(k);
+ const build={38:pool,39:arcadeDorm,40:firstDorm,41:(k,p)=>rearDorm(k,p,true),42:(k,p)=>rearDorm(k,p,false),44:kindergarten,45:residence,46:education,47:social};
+ for(const b of buildings){
+  const fn=build[+b.code.slice(1)];
+  if(fn)fn(k,b.parts,glass)
+ }
+}
