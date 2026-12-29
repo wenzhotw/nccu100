@@ -36,10 +36,10 @@ const ROUTES = [
   { id: 'west', name: '五六舍前', kind: 'campus', cap: 7,
     pts: [[-4.9, 10.3], [-7.2, -3], [-11.8, -8.1], [-39.6, -7.9], [-45.5, -8], [-60.5, -8.1], [-68.3, -5.2], [-73.7, -1.3], [-84.6, 9.4], [-92, 18.1]],
     knots: [[0, 12], [4, 12, 2.5], [5, 11.1, -1.3], [9, 8.4, -6.9]], smooth: 1 },
-  // 髮夾彎往東繞過七八舍，接山居站與安九食堂。
+  // 髮夾彎往東繞過七八舍，沿山居站停靠區直行，過騎樓東柱才轉往安九食堂。
   { id: 'loop', name: '七八舍外環', kind: 'campus', cap: 7,
     pts: [[-92, 18.1], [-83.8, 19.2], [-73.3, 24.6], [-65.5, 32.3], [-58.8, 42.6], [-53.8, 43.6], [-41.3, 47.3], [-30.9, 47.6], [-24.5, 41.5],
-      [-13.5, 24.3], [-12.6, 15.7], [-4.9, 10.3], [6.3, 8.8], [14.9, 4.6], [48.8, 2.3]],
+      [-13.5, 24.3], [-12.6, 15.7], [-4.9, 10.3], [8.8, 10.3], [15.8, 4.6], [48.8, 2.3]],
     knots: [[0, 8.4], [0, 8.4, 9.5], [3, 12, -5]] },
   // 環山道西南路口往北爬到髮夾彎。
   { id: 'south', name: '髮夾彎下段', kind: 'campus', cap: 7,
@@ -148,6 +148,29 @@ function buildRoute(route) {
 
 export const ROADS = ROUTES.map(buildRoute);
 export const roadById = id => ROADS.find(r => r.id === id);
+
+/** 九舍坡腳的接坡。保留坡道全寬的原坡度，西側沿橫路降回平台，東側逐步升到紅磚步道。 */
+export const WALK_START = 2.6;
+const apron = roadById('zp'), start = apron.line[0], heading = pointOn(apron, 0);
+const rampLength = RAMPS[0].path.slice(1).reduce((s, [x, z], i) => s + Math.hypot(x - RAMPS[0].path[i][0], z - RAMPS[0].path[i][1]), 0);
+export const westApronWidth = s => Math.min(1, Math.max(0, (5 - s) / 1.6));
+export function rampApronHeight(x, z) {
+  const dx = x - start.x, dz = z - start.z;
+  if (Math.abs(dx) > 8 || dz > 0 || dz < -5.2) return null;
+  const s = dx * heading.ux + dz * heading.uz, d = dz * heading.ux - dx * heading.uz;
+  if (s <= 0 || Math.abs(d) < apron.half - 1e-8) return null;
+  const rise = (RAMPS[0].to - start.h) * s / rampLength;
+  if (d < 0) {
+    const width = westApronWidth(s);
+    if (!width || -d > apron.half + width) return null;
+    return start.h + rise * Math.min(1, (apron.half + width + d) / width);
+  }
+  if (s > WALK_START || d > apron.half + 4.2) return null;
+  // 起點的路緣石倒角，從緩坡逐漸收成正常路緣。
+  const t = s / WALK_START;
+  const curb = 0.12 * t * Math.min(1, (d - apron.half) / Math.max(1e-5, 0.4 * (1 - t)));
+  return start.h + (rise + curb) * Math.min(1, (apron.half + 4.2 - d) / 3);
+}
 
 /**
  * 人行道與步道（寬、磚色或淺灰，不畫標線）：pts 直接是折線，kind 決定顏色。
@@ -287,7 +310,8 @@ export function filletArc(f, radius = f.r) {
 export function filletPolygon(f) {
   const a = f.a === 'hairpin' ? null : roadById(f.a), b = roadById(f.b);
   // 兩條中線相交處：其中一條路的端點落在另一條路（或髮夾彎中心）上，取離接角最近的那個端點。
-  const tips = [a, b].filter(Boolean).flatMap(r => [r.line[0], r.line.at(-1)])
+  const tips = [a, b].filter(Boolean).flatMap(r => [r.line[0], r.line.at(-1)]
+    .filter(p => joinsAt(r, p.s, r === a ? f.b : f.a)))
     .sort((p, q) => Math.hypot(p.x - f.x, p.z - f.z) - Math.hypot(q.x - f.x, q.z - f.z));
   return [[f.pa.px, f.pa.pz], ...filletArc(f), [f.pb.px, f.pb.pz], [tips[0].x, tips[0].z]];
 }
@@ -296,8 +320,11 @@ export function filletPolygon(f) {
 export function filletHeight(f, x, z) {
   const pa = footOn(f.a === 'hairpin' ? HAIR : roadById(f.a), x, z), pb = footOn(roadById(f.b), x, z);
   if (Math.abs(pa.h - pb.h) < 1e-9) return pa.h;
-  const wa = 1 / Math.max(0.05, pa.d - 1), wb = 1 / Math.max(0.05, pb.d - 1);
-  return (pa.h * wa + pb.h * wb) / (wa + wb);
+  // 與路面重疊時必須同高。只有兩條路緣之間的空地才按距離混合。
+  const da = Math.max(0, pa.d - (f.a === 'hairpin' ? HAIRPIN.r : roadById(f.a).half) - GUTTER);
+  const db = Math.max(0, pb.d - roadById(f.b).half - GUTTER);
+  if (!da || !db) return da ? pb.h : db ? pa.h : Math.max(pa.h, pb.h);
+  return (pa.h * db + pb.h * da) / (da + db);
 }
 /** 接角路面範圍內回傳該處高度，否則 null。 */
 export function filletAt(x, z) {
@@ -344,6 +371,10 @@ export const CUTS = (() => {
       }
     }
   }
+  // 五六舍前北側接九舍坡道，橫向白線與路緣在接坡處讓出開口。
+  const west = roadById('west');
+  cuts.west[1].push([apron.half + 1.2, -apron.half - westApronWidth(WALK_START)].map(d =>
+    projectRoad(west, start.x + heading.ux * WALK_START - heading.uz * d, start.z + heading.uz * WALK_START + heading.ux * d).s));
   return cuts;
 })();
 /** 路線某個端點是否接在另一條路（或髮夾彎）上。 */

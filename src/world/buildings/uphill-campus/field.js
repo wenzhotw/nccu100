@@ -29,16 +29,21 @@ export class MeshField {
     for (let i = 1; i < rows.length; i++) for (let j = 1; j < rows[i].length; j++) this.quad(rows[i - 1][j - 1], rows[i][j - 1], rows[i][j], rows[i - 1][j]);
   }
 
-  /** 範圍內回傳地面高度，範圍外回傳 null。 */
-  at(x, z) {
+  /** 範圍內回傳地面高度，範圍外回傳 null。重疊鋪面可指定取最高層。 */
+  at(x, z, highest = false) {
     const list = this.buckets.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL));
     if (!list) return null;
+    let top = null;
     for (const i of list) {
       const [a, b, c] = this.tris[i], x1 = b[0] - a[0], z1 = b[2] - a[2], x2 = c[0] - a[0], z2 = c[2] - a[2];
       const det = x1 * z2 - z1 * x2, px = x - a[0], pz = z - a[2];
       const u = (px * z2 - pz * x2) / det, v = (x1 * pz - z1 * px) / det;
-      if (u >= -1e-9 && v >= -1e-9 && u + v <= 1 + 1e-9) return a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v;
+      if (u >= -1e-9 && v >= -1e-9 && u + v <= 1 + 1e-9) {
+        const h = a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v;
+        if (!highest) return h;
+        top = top === null ? h : Math.max(top, h);
+      }
     }
-    return null;
+    return top;
   }
 }

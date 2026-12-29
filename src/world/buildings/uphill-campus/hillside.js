@@ -19,6 +19,8 @@ const ROAD_HALF = HALF;
 
 /** 坡腳擋土牆頂線（同時是新的第一層邊界），南端逐漸降到環山二道路面。照片 9131、9132：牆高約是牆邊轎車的兩倍。 */
 export const FOOT = FOOT_LINE;
+// 坡腳牆南端降到一公尺以下的最後一段，向外以短草坡接回第一層。
+export const FOOT_END = FOOT.slice(FOOT.findIndex(p => p[2] < 1)), FOOT_APRON = 0.6;
 
 /**
  * 山坡道路：roads.js 的路線裡不在平台上的那幾段，pts 是 [x, z, 路面高度]。
@@ -53,8 +55,10 @@ export const STONE = { h: 2, reach: 3 };
 
 /** 與平台相接的邊：維持 12 公尺，平台與山坡在這裡平順接合。 */
 const LOOP = [[-65.5,32.3],[-58.8,42.6],[-53.8,43.6],[-41.3,47.3],[-30.9,47.6],[-24.5,41.5],[-13.5,24.3]];
+const WEST_CUT = [[-61.5,-2.3],[-64.8,0.6]];
 export const PAD = [
-  [[-28,-33],[-28,-22.5],[-54,-22.5],[-54,-11.5],[-47,-11.5],[-47,-2.4],[-61.5,-2.3],[-64.8,0.6],[-64.6,6],[-58,14],[-58,26],[-64,30.5]],
+  // 五舍西北角沿好漢坡斜切，階梯側面留給石牆，不讓平台蓋過踏板。
+  [[-28,-33],[-28,-22],[-50,-22],[-54,-18],[-54,-11.5],[-47,-11.5],[-47,-2.4],...WEST_CUT,[-64.6,6],[-58,14],[-58,26],[-64,30.5]],
   [...offsetLine(LOOP, 4), [-4.5,40], [-4.5,46.8]],
 ];
 
@@ -221,7 +225,11 @@ function heights() {
   if (grid) return grid;
   const nx = Math.round((BOX.x1 - BOX.x0) / GRID) + 1, nz = Math.round((BOX.z1 - BOX.z0) / GRID) + 1;
   const h = new Float32Array(nx * nz);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h[j * nx + i] = sculpt(BOX.x0 + i * GRID, BOX.z0 + j * GRID);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const z = BOX.z0 + j * GRID, y = sculpt(BOX.x0 + i * GRID, z);
+    // 環山二道接第一層的草邊最低到零，北側好漢坡的網格仍需壓在踏板下。
+    h[j * nx + i] = z >= FOOT_END[0][1] - GRID ? Math.max(0, y) : y;
+  }
   grid = { nx, nz, h };
   return grid;
 }
@@ -232,6 +240,27 @@ export function hillNode(i, j) {
   return g.h[Math.min(g.nz - 1, Math.max(0, j)) * g.nx + Math.min(g.nx - 1, Math.max(0, i))];
 }
 
+// 五舍西北角斜切的平台邊緣把格點吸附到邊線。用吸附後的三角形取高，
+// 否則腳底仍會沿原本的方格走進草坡。只快取接觸斜邊的少數格子。
+const westCells = new Map();
+function westEdgeHeight(x, z, i, j) {
+  const [[east, north], [west, south]] = WEST_CUT;
+  if (x < west - GRID || x > east + GRID || z < north - GRID || z > south + GRID) return null;
+  const key = j * heights().nx + i;
+  if (!westCells.has(key)) {
+    const a = hillVertex(i, j), b = hillVertex(i + 1, j), c = hillVertex(i + 1, j + 1), d = hillVertex(i, j + 1);
+    westCells.set(key, [[a, b, c], [a, c, d]]);
+  }
+  for (const [a, b, c] of westCells.get(key)) {
+    const dx = x - a[0], dz = z - a[2], bx = b[0] - a[0], bz = b[2] - a[2], cx = c[0] - a[0], cz = c[2] - a[2];
+    const det = bx * cz - bz * cx;
+    if (Math.abs(det) < 1e-9) continue;
+    const u = (dx * cz - dz * cx) / det, v = (dz * bx - dx * bz) / det;
+    if (u >= 0 && v >= 0 && u + v <= 1) return a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]);
+  }
+  return null;
+}
+
 /** 山坡範圍內回傳地面高度：路面取路面，其餘依網格三角形內插（與建模相同）。 */
 export function hillsideAt(x, z) {
   // 好漢坡轉角平台的四角略凸出踏面寬度，那裡也是平台高度。
@@ -240,6 +269,10 @@ export function hillsideAt(x, z) {
   const east = eastRingAt(x, z) ?? northField.at(x, z) ?? lawnField.at(x, z);
   if (east !== null) return typeof east === 'number' ? { kind: 'hillside', h: east } : east;
   if (!inHill(x, z)) {
+    if (z >= FOOT_END[0][1] && x <= FOOT_END[1][0] && x >= FOOT_END[0][0] - FOOT_APRON) {
+      const p = projectLine(x, z, FOOT_END);
+      if (p.d <= FOOT_APRON) return { kind: 'hillside', h: lineHeight(FOOT_END, p) * (1 - p.d / FOOT_APRON) };
+    }
     // 路面寬 6 公尺，接近第一層的路段（環山二道西端、19 往南的路尾）邊緣會伸到第一層地面上，那裡以路面為準；
     // 接平台的路段高度與平台相同，仍由平台負責。
     const edge = x < -2 && z > -12 && z < 72 ? hillRoadAt(x, z) : null;
@@ -250,13 +283,22 @@ export function hillsideAt(x, z) {
   if (road !== null) return { kind: 'hillside', h: road, road: true };
   // 坡腳擋土牆頂 0.6 公尺內取精確牆高，整道牆高度一致才能合併成長牆。
   const foot = projectLine(x, z, FOOT);
-  if (foot.d <= 0.6) return { kind: 'hillside', h: lineHeight(FOOT, foot) };
+  // 好漢坡下端有開口，坡腳線內縮後接在踏板下方，沿用下方草坡三角形高度。
+  if (foot.d <= 0.6 && !stairLines().some(s => projectLine(x, z, s.path).d <= s.width / 2 + 0.55)) {
+    return { kind: 'hillside', h: lineHeight(FOOT, foot) };
+  }
   const fx = (x - BOX.x0) / GRID, fz = (z - BOX.z0) / GRID, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
   // 與建模相同：每格沿 (i, j) 到 (i+1, j+1) 的對角線切成兩個三角形，查詢高度和看到的地面一致。
   const h00 = hillNode(i, j), h10 = hillNode(i + 1, j), h01 = hillNode(i, j + 1), h11 = hillNode(i + 1, j + 1);
-  const h = u >= v ? h00 + u * (h10 - h00) + v * (h11 - h10) : h00 + u * (h11 - h01) + v * (h01 - h00);
+  const h = westEdgeHeight(x, z, i, j) ?? (u >= v ? h00 + u * (h10 - h00) + v * (h11 - h10) : h00 + u * (h11 - h01) + v * (h01 - h00));
   // 路邊網格點壓在路面下 0.15 公尺，環山二道西端（0 公尺）附近內插後不低於第一層地面。
   return { kind: 'hillside', h: Math.max(0, h, bankAt(x, z) ?? 0) };
+}
+
+export function eastShoulder(h, d) {
+  if (h < 14.5) return h;
+  const curb = ROAD_HALF + 0.2;
+  return h + (15 - h) * Math.max(0, Math.min(1, (d - curb) / (SHOULDER - curb)));
 }
 
 /** 環山二道東段（x > -4.5）的路面與北側路肩：路從第二層緩升到第三層，兩旁由大草坪和擋土牆承接。 */
@@ -265,7 +307,9 @@ function eastRingAt(x, z) {
   const p = roadsNear(x, z).find(q => q.road === ring);
   if (!p || p.s <= RING_S.level2 || p.end) return null;
   if (p.d <= ROAD_HALF) return { kind: 'hillside', h: p.h, road: true };
-  return p.side < 0 && p.d <= SHOULDER ? { kind: 'hillside', h: p.h } : null;
+  if (p.side >= 0 || p.d > SHOULDER) return null;
+  // 東段擋土牆只延伸到高差半公尺處，其餘路肩順著可見的草邊接上第三層。
+  return { kind: 'hillside', h: eastShoulder(p.h, p.d) };
 }
 
 /** 環山二道西段靠山側擋土牆頂的平台高度；不在範圍內回傳 null。牆面以內（路緣）貼路面。 */

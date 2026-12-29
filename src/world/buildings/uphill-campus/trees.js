@@ -5,7 +5,7 @@
  * - 宿舍整個被濃密的闊葉林包住，樹冠連成一片，深綠到黃綠好幾種綠混在一起。
  * - 環山二道靠山側牆頂是台灣欒樹：下半是綠葉，上半是紅橘色蒴果。
  * - 環山一道河岸側是楓香，秋天橘黃，樹形高瘦。
- * - 櫻花坡在路環東側、對著大草坪：山櫻花，桃紅，枝條看得見。
+ * - 櫻花坡在路環東側、對著大草坪：保留山櫻花意象，加上政大環山步道導覽記載的花木。
  * - 大草坪是開闊的亮綠草丘，只有路邊幾棵小樹和邊緣的樹林。
  *
  * 每棵樹由幾團圓潤的葉叢拼成，全部葉叢共用一個形狀，全區切成 5 乘 4 塊合批；近看用 48 面帶描邊，
@@ -13,14 +13,14 @@
  */
 import * as THREE from 'three';
 import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ANCHORS, BUS_SHELTER, LAYOUT, LOBBY, R, SPAWN, STAIRS, STOP, ZQ10 } from './layout.js';
+import { ANCHORS, BUS_SHELTER, LAYOUT, LOBBY, R, REGIONS, SHANJU, SPAWN, STAIRS, STOP, ZQ10 } from './layout.js';
 import { heightAt, landscapeAt, pointInPoly, projectToPath } from './terrain.js';
 import { WALKS, filletAt, insideSpan, pointOn, roadById, roadGap } from './roads.js';
 import { BANK, NORTH_ZONE, RING_S, northField } from './slopes.js';
 import { GROVES } from './groves.js';
 import { COURTYARD_TREES } from './courtyard.js';
 import { GARDEN_TREES } from './zq10-model.js';
-import { PAVED, treeSpots } from './dorms-model.js';
+import { DORMS, PAVED, STAIR_TOWERS, treeSpots } from './dorms-model.js';
 
 /* ---------- 樹種 ---------- */
 const GREENS = ['#3f8a3c', '#4c9a47', '#5cb150', '#62ab46', '#76a83e', '#357a3f', '#86ac42'];
@@ -29,7 +29,8 @@ const GREENS = ['#3f8a3c', '#4c9a47', '#5cb150', '#62ab46', '#76a83e', '#357a3f'
  * reach 是樹冠半徑，clear 是樹冠底離地高度（鏡頭與玩家從下面過）；keep 是遠看版要留下的葉叢序號，其餘被大團蓋住、遠看省掉。
  */
 export const SPECIES = {
-  camphor: { name: '樟樹與榕樹', trunk: [3.4, 0.26], bark: '#6f5440', reach: 2.6, clear: 2.3, top: 6.1, keep: [0, 1, 2], colors: [GREENS],
+  // 主幹伸進中央葉叢，靠牆側的低枝修短後仍能接住樹冠。
+  camphor: { name: '樟樹與榕樹', trunk: [4.1, 0.26], bark: '#6f5440', reach: 2.6, clear: 2.3, top: 6.1, keep: [0, 1, 2], colors: [GREENS],
     lumps: [[0, 4.45, 0, 2.05, 1.65, 0], [1.25, 3.65, 0.55, 1.45, 1.15, 0], [-1.15, 3.75, -0.5, 1.5, 1.2, 0], [0.1, 3.5, -1.3, 1.3, 1.05, 0]] },
   // 林子裡的樹：兩團就夠，樹冠彼此相連。
   forest: { name: '闊葉林', trunk: [3, 0.24], bark: '#6b5342', reach: 2.9, clear: 2.1, top: 6.1, keep: [0], colors: [GREENS],
@@ -45,6 +46,12 @@ export const SPECIES = {
     colors: [['#e8558f', '#f27fae', '#dd4480', '#f096bd']],
     lumps: [[0.05, 3.55, 0, 1.25, 0.8, 0], [1.2, 3, 0.45, 0.95, 0.62, 0], [-1.1, 3.1, -0.4, 1, 0.66, 0], [-0.15, 3.05, 1.15, 0.85, 0.58, 0], [0.2, 3.2, -1.15, 0.85, 0.6, 0]] },
 };
+// 政大環山步道地圖第 40、41 號景點。沿用花樹的共用網格，以花色作區別。
+const flower = (name, colors) => ({ ...SPECIES.cherry, name, colors: [colors] });
+SPECIES.peach = flower('桃花', ['#ee7983', '#ef9894', '#d94d65']);
+SPECIES.plum = flower('李花', ['#f2c0b7', '#ebafa8', '#df948d']);
+SPECIES.camellia = flower('茶花', ['#47863f', '#55994d', '#ca4051']);
+SPECIES.ceiba = flower('美人樹', ['#c45598', '#d574b0', '#75a64a']);
 /** 走不進去的坡面、牆頂與地圖外：整團葉叢直接貼著坡長，連成一片，不畫樹幹。 */
 const MASS = ['#3f8a3c', '#4c9a47', '#5cb150', '#357a3f', '#6fa440', '#2f7040', '#80a844'];
 
@@ -61,6 +68,7 @@ export const KEEP_OUT = [
 ];
 const PARKING = [[-9, 4], [22, 4], [22, 18.5], [-9, 18.5]];
 const BUILDINGS = LAYOUT.buildings.filter(b => b.pts.every(([x, z]) => x >= R.x0 && x <= R.x1 && z >= R.z0 && z <= R.z1));
+const UPPER_EDGE = REGIONS.find(region => region.level === 'L3').poly;
 
 /** 樹幹能不能立在這裡：不在路上、步道、樓梯、停車場、建築、門口，樹冠也不插進牆裡。reach 是樹冠半徑。 */
 export function plantable(x, z, reach, gap = 1.6) {
@@ -102,13 +110,24 @@ export function planting() {
   const rnd = dice(20261228), trees = [], mass = [], taken = [];
   const free = (x, z, r) => !taken.some(([a, b, q]) => Math.abs(a - x) < r + q && Math.hypot(a - x, b - z) < r + q);
   /** 種一棵：高度超過視線上限就縮小，縮到太小就不種。 */
-  const put = (species, x, z, s, { solid = true, space = 0.55, gap = 1.6, force = false, min = 0.55 } = {}) => {
+  const put = (species, x, z, s, { solid = true, space = 0.55, gap = 1.6, force = false, min = 0.55, lift = 0 } = {}) => {
+    // 九舍西北坡的林地跨過擋土牆。樹幹周圍若有高牆，往同層的空地退讓。
+    if (species === 'forest' && projectToPath(x, z, UPPER_EDGE).distance < 0.5 ** 2) {
+      const base = heightAt(x, z);
+      const level = (u, v) => [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].every(([dx, dz]) => Math.abs(heightAt(u + dx, v + dz) - base) < 1);
+      if (!level(x, z)) {
+        const spot = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([dx, dz]) => [x + dx, z + dz]).find(([u, v]) => level(u, v));
+        if (!spot) return false;
+        [x, z] = spot;
+        lift = 1.8;
+      }
+    }
     const spec = SPECIES[species];
     if (!force && !plantable(x, z, spec.reach * s, gap)) return false;
     const y = heightAt(x, z), limit = viewLimit(x, z);
-    if (y + spec.top * s > limit) s = (limit - y) / spec.top;
+    if (y + spec.top * s + lift > limit) s = (limit - y - lift) / spec.top;
     if (s < min || (!force && !free(x, z, spec.reach * s * space))) return false;
-    trees.push({ species, x, y, z, s, yaw: rnd() * Math.PI * 2, solid }); taken.push([x, z, spec.reach * s * space]);
+    trees.push({ species, x, y, z, s, yaw: rnd() * Math.PI * 2, solid, lift }); taken.push([x, z, spec.reach * s * space]);
     return true;
   };
   const alongRoad = (id, from, to, step, off, fn) => {
@@ -123,7 +142,7 @@ export function planting() {
   // 既有位置：九舍中庭、十舍花園、宿舍旁與山居一帶。碰撞由各自的檔案登記的，這裡 solid 給 false。
   for (const t of COURTYARD_TREES) put('camphor', t.x, t.z, t.scale * 0.85, { solid: false, force: true });
   for (const [x, z, s] of GARDEN_TREES) put('camphor', x, z, s * 0.85, { solid: false, force: true, min: 0.3 });
-  for (const [x, z, s] of SHANJU_TREES) put('camphor', x, z, s * 0.95, { force: true });
+  for (const [x, z, s, lift] of SHANJU_TREES) put('camphor', x, z, s * 0.95, { force: true, lift });
   for (const [x, z, s] of treeSpots()) {
     const wall = Math.sqrt(Math.min(...BUILDINGS.map(b => projectToPath(x, z, b.pts).distance)));
     put('camphor', x, z, Math.min(s * 0.95, Math.max(0.62, (wall + 0.9) / 2.3)), { force: true });
@@ -149,7 +168,12 @@ export function planting() {
   alongRoad('ring', 18, ring.at[9] - 3, 6.2, 5.9, (x, z) => put('liquidambar', x, z, 1 + rnd() * 0.3, { space: 0.5 }));
 
   // 櫻花坡：安九南側到環山二道之間的草坡。
-  for (let x = 11; x < 56; x += 5) for (let z = 13.4; z < 27; z += 4.3) put('cherry', x + (rnd() - 0.5) * 2.4 + (Math.round(z) % 2) * 2, z + (rnd() - 0.5) * 1.6, 1.05 + rnd() * 0.35, { space: 0.62 });
+  const flowers = ['cherry', 'peach', 'cherry', 'plum', 'cherry', 'camellia', 'cherry', 'ceiba', 'cherry'];
+  let planted = 0;
+  for (let x = 11; x < 56; x += 5) for (let z = 13.4; z < 27; z += 4.3) {
+    const species = flowers[planted % flowers.length];
+    if (put(species, x + (rnd() - 0.5) * 2.4 + (Math.round(z) % 2) * 2, z + (rnd() - 0.5) * 1.6, 1.05 + rnd() * 0.35, { space: 0.62 })) planted++;
+  }
 
   // 闊葉林：走得進去的林地（groves.js），樹幹立著、樹冠相連。
   for (const [poly, step, s0, s1] of GROVES) {
@@ -192,9 +216,11 @@ export function planting() {
   return cached;
 }
 
-/** 山居學習中心與安九前面、停車場南緣的樹（照片 9041 到 9051、9068 到 9072），[x, z, 縮放]。 */
+/** 山居學習中心與安九前面、停車場南緣的樹（照片 9041 到 9051、9068 到 9072），[x, z, 縮放, 樹幹加高]。 */
 export const SHANJU_TREES = [[-2, -9, 1.2], [-2.2, -3, 1.1], [-1.8, 2.6, 1], [-4, 21.5, 1.3], [17.5, 21.6, 1.4], [21, 22, 1.2],
-  [24.5, 10.6, 1.3], [31, 10.8, 1.4], [37.5, 10.6, 1.3], [44, 10.4, 1.4], [49.5, 10, 1.2], [20.5, 0.1, 1], [27, -0.1, 1.1], [-13.8, 10.6, 1.2]];
+  [24.5, 10.6, 1.3], [31, 10.8, 1.4], [37.5, 10.6, 1.3], [44, 10.4, 1.4], [49.5, 10, 1.2],
+  // 保留西段棚前兩棵樟樹，樹幹移入花台，樹冠從雙頭路燈上方展開。
+  [18.3, 0.55, 1, 1.9], [22.4, 0.35, 1.1, 1.9], [-13.8, 10.6, 1.2]];
 
 /** 樹幹碰撞（方盒，半寬約樹幹加一點），併進 greyboxColliders()。 */
 export function plantColliders() {
@@ -236,16 +262,57 @@ export const farCrownGeometry = () => clump(6, [[-0.5, 0.78, 0.62], [-0.06, 1.05
 /** 圖外樹林離玩家至少幾十公尺，用再省一點的 27 面。 */
 export const outerCrownGeometry = () => clump(9, [[-0.5, 0.95, 0.66], [0.5, 0.84, 1]], [0.04, 0.97, -0.02], false);
 
+// 只修剪朝向牆面的一側。以樹幹到外牆最近點的方向作切面，五至八舍另留冷氣外機的深度。
+const FACADES = BUILDINGS.filter(b => DORMS.some(d => d.osm === b.osm));
+function crownLimits(t) {
+  const limits = [];
+  function clear(x, z, margin) {
+    const dx = t.x - x, dz = t.z - z, d = Math.hypot(dx, dz);
+    if (d > 0 && d - margin < SPECIES[t.species].reach * t.s + 1)
+      limits.push({ x, z, nx: dx / d, nz: dz / d, margin });
+  }
+  if (t.species === 'camphor') {
+    for (const b of FACADES) {
+      let closest = Infinity, px, pz;
+      for (let i = 1; i < b.pts.length; i++) {
+        const [x, z] = b.pts[i - 1], dx = b.pts[i][0] - x, dz = b.pts[i][1] - z;
+        const k = THREE.MathUtils.clamp(((t.x - x) * dx + (t.z - z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+        const d = Math.hypot(t.x - x - dx * k, t.z - z - dz * k);
+        if (d < closest) { closest = d; px = x + dx * k; pz = z + dz * k; }
+      }
+      clear(px, pz, 0.44);
+    }
+    if (t.x < SHANJU.x0) {
+      clear(SHANJU.x0, THREE.MathUtils.clamp(t.z, SHANJU.z0, SHANJU.z1), 0.1);
+      clear(SHANJU.x0, 1.2, 1.38); // 西側半圓陽台含樓板與描邊。
+    }
+    if (t.lift) clear(t.x, -2.6, 0.5); // 安九二樓窗下的花台。
+  }
+  for (const a of STAIR_TOWERS) clear(THREE.MathUtils.clamp(t.x, a.x0, a.x1), THREE.MathUtils.clamp(t.z, a.z0, a.z1), 0.1);
+  return limits;
+}
+
 /** 全部葉叢：{ x, y, z, rx, ry, yaw, color, tree 樹的序號或 -1 }。 */
 export function crownLumps() {
   const { trees, mass } = planting(), rnd = dice(4242), list = [], c = new THREE.Color(), hsl = {};
   const vary = hex => { c.set(hex).getHSL(hsl); return c.setHSL(hsl.h + (rnd() - 0.5) * 0.02, hsl.s, Math.min(0.75, hsl.l * (0.93 + rnd() * 0.14))).getHex(); };
   trees.forEach((t, i) => {
     const spec = SPECIES[t.species], cs = Math.cos(t.yaw), sn = Math.sin(t.yaw), tone = spec.colors.map(set => set[Math.floor(rnd() * set.length)]);
+    const limits = crownLimits(t);
     spec.lumps.forEach(([dx, dy, dz, r, h, k], n) => {
       // 一棵樹以一個底色為主，三成的葉叢換鄰近色；欒樹蒴果與山櫻花顏色混得比較開。
       const set = spec.colors[k], color = rnd() < (t.species === 'camphor' || t.species === 'forest' ? 0.3 : 0.6) ? set[Math.floor(rnd() * set.length)] : tone[k];
-      list.push({ x: t.x + (dx * cs + dz * sn) * t.s, y: t.y + dy * t.s, z: t.z + (dz * cs - dx * sn) * t.s, rx: r * t.s, ry: h * t.s, yaw: t.yaw + dy, color: vary(color), tree: i, far: spec.keep.includes(n) });
+      const l = { x: t.x + (dx * cs + dz * sn) * t.s, y: t.y + dy * t.s + t.lift, z: t.z + (dz * cs - dx * sn) * t.s, rx: r * t.s, ry: h * t.s, yaw: t.yaw + dy, color: vary(color), tree: i, far: spec.keep.includes(n) };
+      // 葉叢最寬處約為半徑的 1.2 倍，另留描邊空間。收窄半徑並將中心往外推，保留迎光面。
+      for (const a of limits) {
+        const cut = 1.2 * (l.rx + 0.055) + a.margin - (l.x - a.x) * a.nx - (l.z - a.z) * a.nz;
+        if (cut <= 0) continue;
+        const shrink = Math.min(l.rx * 0.7, cut / 2.4);
+        l.rx -= shrink;
+        l.x += a.nx * (cut - 1.2 * shrink); l.z += a.nz * (cut - 1.2 * shrink);
+      }
+      l.trimmed = limits.length > 0;
+      list.push(l);
     });
   });
   for (const m of mass) list.push({ x: m.x, y: m.y, z: m.z, rx: m.r, ry: m.h, yaw: m.yaw, color: vary(m.color), tree: -1, far: true });
@@ -275,7 +342,7 @@ function trunkGeometry() {
   const paint = (g, hex) => { const c = new THREE.Color(hex), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); return g; };
   for (const t of planting().trees) {
     const spec = SPECIES[t.species], [h, r] = spec.trunk, split = spec.fork ? h * 0.62 : h;
-    parts.push(paint((t.species === 'forest' ? slim : base).clone().scale(r * t.s, (split + 0.35) * t.s, r * t.s).rotateY(t.yaw).translate(t.x, t.y - 0.3 * t.s, t.z), spec.bark));
+    parts.push(paint((t.species === 'forest' ? slim : base).clone().scale(r * t.s, (split + 0.35) * t.s + t.lift, r * t.s).rotateY(t.yaw).translate(t.x, t.y - 0.3 * t.s, t.z), spec.bark));
     if (spec.fork) for (let k = 0; k < 3; k++) {
       const a = t.yaw + k * 2.1 + 0.4;
       parts.push(paint(bough.clone().scale(r * 0.62 * t.s, h * 0.62 * t.s, r * 0.62 * t.s).rotateZ(-spec.fork).rotateY(-a).translate(t.x, t.y + (split - 0.05) * t.s, t.z), spec.bark));
@@ -307,7 +374,8 @@ export function createTrees({ reach = 5 } = {}) {
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), radius);
       const m = new THREE.InstancedMesh(g, material, items.length);
       items.forEach((l, i) => {
-        o.position.set(l.x - center.x, l.y - center.y, l.z - center.z); o.rotation.set(0, l.yaw, 0); o.scale.set(l.rx + grow, l.ry + grow, l.rx + grow); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+        const rx = l.rx + (l.trimmed && material === far ? 0 : grow);
+        o.position.set(l.x - center.x, l.y - center.y, l.z - center.z); o.rotation.set(0, l.yaw, 0); o.scale.set(rx, l.ry + grow, rx); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
         if (material !== ink) m.setColorAt(i, c.setHex(l.color));
         if (l.tree >= 0) (fades.get(l.tree) ?? fades.set(l.tree, []).get(l.tree)).push([alpha, i]);
       });
@@ -332,7 +400,7 @@ export function fadeList(root) {
   const { trees } = planting(), { fades } = root.userData;
   return trees.map((t, i) => {
     const spec = SPECIES[t.species], slots = fades.get(i) ?? [];
-    return { x: t.x, z: t.z, r: spec.reach * t.s, y0: t.y + spec.clear * t.s, y1: t.y + spec.top * t.s, parts: [],
+    return { x: t.x, z: t.z, r: spec.reach * t.s, y0: t.y + spec.clear * t.s + t.lift, y1: t.y + spec.top * t.s + t.lift, parts: [],
       setFade(a) { for (const [attr, k] of slots) { attr.array[k] = a; attr.needsUpdate = true; } } };
   });
 }
