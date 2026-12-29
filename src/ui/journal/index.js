@@ -367,11 +367,14 @@ function refreshWay(force) {
 onGuide(paintGoal);
 /** 有在帶路時目標卡會變高，手機上別的東西要往下讓開：互動提示看 state.hudBottom（feel.js 的 placePrompt），地名大字和小提示看 --goal-bottom（journal.css）。沒在帶路時都是 0，位置跟原本一樣 */
 function measureGoal() {
-  const r = (guiding || flagged) && !goalCard.hidden ? goalBox.getBoundingClientRect() : null;
+  // 沒有插旗時也可能顯示一般任務。讓門口提示和讀者心聲能避開它，不必每幀量版面。
+  state.goalRect = goalCard.hidden ? null : goalBox.getBoundingClientRect();
+  const r = (guiding || flagged) ? state.goalRect : null;
   state.hudBottom = r && r.width > innerWidth * 0.45 ? r.bottom + 48 : 0;
   document.documentElement.style.setProperty('--goal-bottom', `${r ? Math.ceil(Math.max(r.bottom, mapHint.getBoundingClientRect().bottom)) : 0}px`);   // 「點這裡打開地圖」排在目標卡下面，沒顯示時量到 0
 }
 if (typeof ResizeObserver === 'function') { const sizes = new ResizeObserver(measureGoal); sizes.observe(goalBox); sizes.observe(mapHint); }
+window.addEventListener('resize', measureGoal);
 setInterval(refreshWay, 100);   // 跑步 0.25 秒就走 2 公尺，更新太慢會在轉角衝過頭；沒變時一次不到 1 微秒
 /** 每秒看兩次，不放進每一幀的更新。會影響畫面的進度都沒變就立刻回來；有變才重算，算出來真的不同才改畫面 */
 function refreshGoal() {
