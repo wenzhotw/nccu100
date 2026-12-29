@@ -14,6 +14,7 @@ import { resolve } from '../../core/collision.js';
 import { AU } from '../audio.js';
 import { player } from '../../actors/player.js';
 import { groundH, indoor, lerpA, pos, spots, vel, zoneOf } from '../../core/gameplay.js';
+import { sameWalkLevel } from '../../core/walk-level.js';
 import { dlg, toast } from '../../ui/dialog.js';
 import { achieve } from '../../ui/achievement.js';
 import { canvasTex } from '../../render/kit.js';
@@ -57,12 +58,12 @@ const S = {
   seen: false,                   // 玩家看過它沒（第一次看到跳提示）
   held: false, pickedAt: null,   // 搬起來的位置（成就判斷用）
   sayT: rand(4, 8),
-  lastOutdoor: { x: 0, z: 0 },
+  lastOutdoor: { x: 0, y: 0, z: 0 },
 };
 state.holdNaiwa = false;
 
-function placeAt(x, z, yaw) {
-  nw.position.set(x, groundH(x, z), z); nw.rotation.y = yaw; body.position.set(0, 0, 0); body.rotation.set(0, 0, 0);
+function placeAt(x, z, yaw, feet = 0) {
+  nw.position.set(x, groundH(x, z, null, feet), z); nw.rotation.y = yaw; body.position.set(0, 0, 0); body.rotation.set(0, 0, 0);
   S.home = { x, z }; S.target = null; S.hopT = 0; S.pauseT = rand(1, 3);
 }
 function goToSpot(i) { S.spot = i; const s = N.spots[i]; placeAt(s.x, s.z, s.yaw || 0); remap(); }
@@ -96,9 +97,9 @@ function putDown(msg) {
   if (!S.held) return;
   S.held = false; state.holdNaiwa = false;
   const fx = Math.sin(player.rotation.y), fz = Math.cos(player.rotation.y);
-  const p = { x: S.lastOutdoor.x + fx * 1.1, z: S.lastOutdoor.z + fz * 1.1, y: 0 };
+  const p = { x: S.lastOutdoor.x + fx * 1.1, z: S.lastOutdoor.z + fz * 1.1, y: S.lastOutdoor.y };
   resolve(p, 0.45);
-  placeAt(p.x, p.z, player.rotation.y + Math.PI);   // 放下時正面朝向玩家
+  placeAt(p.x, p.z, player.rotation.y + Math.PI, p.y);   // 放下時正面朝向玩家
   remap();
   S.relocateT = RELOCATE_AFTER_DROP;
   AU.sfx('land');
@@ -113,7 +114,7 @@ function takePhoto() {
 }
 
 const spot = { id: 'naiwa', x: 0, z: 0, r: 2.2, label: N.labels.pick, room: null,
-  ok: () => !S.held && !state.holdPang && !state.driving && !indoor(), fn: pickUp,
+  ok: () => !S.held && !state.holdPang && !state.driving && !indoor() && sameWalkLevel(nw.position), fn: pickUp,
   alt: { label: N.labels.photo, fn: takePhoto } };
 const dropSpot = { id: 'naiwa-drop', x: 0, z: 0, r: 5, label: N.labels.drop, room: null,
   ok: () => S.held && !state.driving && !indoor(), fn: () => putDown() };
@@ -131,7 +132,7 @@ function inView() {
 function updateHeld(dt) {
   if (indoor()) { S.held && putDown(N.toasts.dropIndoor); return; }
   if (state.driving) { putDown(N.toasts.dropCar); return; }
-  S.lastOutdoor.x = pos.x; S.lastOutdoor.z = pos.z;
+  S.lastOutdoor.x = pos.x; S.lastOutdoor.y = pos.y; S.lastOutdoor.z = pos.z;
   const fx = Math.sin(player.rotation.y), fz = Math.cos(player.rotation.y);
   nw.position.set(pos.x + fx * 0.55, pos.y + 0.12, pos.z + fz * 0.55);
   nw.rotation.y = player.rotation.y;
@@ -165,7 +166,7 @@ function updateFree(dt) {
   if (S.hopT > 0) {
     S.hopT -= dt; const k = 1 - Math.max(0, S.hopT) / HOP.time;
     p.x = S.hopFrom.x + (S.hopTo.x - S.hopFrom.x) * k; p.z = S.hopFrom.z + (S.hopTo.z - S.hopFrom.z) * k;
-    p.y = groundH(p.x, p.z);
+    p.y = groundH(p.x, p.z, null, p.y);
     body.position.y = Math.sin(Math.PI * k) * HOP.height; body.rotation.z = Math.sin(Math.PI * 2 * k) * 0.08;
     if (S.hopT <= 0) { body.position.y = 0; body.rotation.z = 0; S.pauseT = rand(...HOP.pause); }
     return;
@@ -177,7 +178,7 @@ function updateFree(dt) {
     S.pauseT = rand(2, 6); return;   // 走到一個點就站一下
   }
   const dx = S.target.x - p.x, dz = S.target.z - p.z, d = Math.hypot(dx, dz), step = Math.min(HOP.dist, d);
-  const to = { x: p.x + dx / d * step, z: p.z + dz / d * step, y: 0 }; resolve(to, 0.45);
+  const to = { x: p.x + dx / d * step, z: p.z + dz / d * step, y: p.y }; resolve(to, 0.45);
   if (Math.hypot(to.x - p.x, to.z - p.z) < 0.05) { S.target = null; S.pauseT = 1; return; }   // 卡住就換目標
   nw.rotation.y = lerpA(nw.rotation.y, Math.atan2(dx, dz), 0.6);
   S.hopFrom = { x: p.x, z: p.z }; S.hopTo = to; S.hopT = HOP.time;

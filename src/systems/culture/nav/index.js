@@ -64,12 +64,18 @@ function indoorRule(def) {
   return null;
 }
 
+// 地圖的格子記錄地面與緩坡。橋上起步要先沿長梯走回平台，不能切過橋邊護欄。
+function stairExit(room, p) {
+  if (room || p.x < 130.82 || p.x > 141 || Math.abs(p.z+10)>1.16) return null;
+  const feet = p.y ?? (Math.hypot(p.x-pos.x,p.z-pos.z)<.2 ? pos.y : 0);
+  return feet>1.19 ? {x:129.7,z:-10} : null;
+}
 /** 一個場景的格子。door 是目標剛好就是走到會換場景的地方，那裡不用繞開 */
 export function gridOf(room, list, door = null) {
   const def = room && rooms[room].def;
   return createGrid({
     bounds: def ? def.bounds : { x0: MAP_BOUNDS.x0, x1: MAP_BOUNDS.x1, z0: MAP_BOUNDS.z1, z1: MAP_BOUNDS.z0 },
-    colliders: room ? list : list.filter(c => !isBus(c)), lanes: room ? [] : LANES,
+    colliders: room ? list : list.filter(c => !isBus(c) && c.bottom === undefined), lanes: room ? [] : LANES,
     avoid: spots.filter(s => s.auto && s !== door && (s.room || null) === room).map(s => ({ x: s.x, z: s.z, r: s.r + 0.4 })),
     ground: def ? def.heightAt : heightAt, valid: def ? indoorRule(def) : outdoor, climb: def?.validatePosition ? 0.5 : 0,
   });
@@ -115,22 +121,27 @@ export function navTick(dt) {
 function work() {
   const { grid, flow, path } = map;
   if (!map.chart.painted) { paint(map.chart, 12); return true; }
-  const home = grid.at(pos.x, pos.z);
-  if (home !== map.home) { map.home = home; map.cell = grid.nearest(pos.x, pos.z, 1.2); }
+  const exit = stairExit(map.room, pos), origin = exit ?? pos;
+  const home = grid.at(origin.x, origin.z);
+  if (home !== map.home) { map.home = home; map.cell = grid.nearest(origin.x, origin.z, 1.2); }
   if (map.goal < 0 && map.cell >= 0) {
     map.goal = grid.nearest(target.x, target.z, 3); map.x = target.x; map.z = target.z; map.traced = -1;
     if (map.goal >= 0) flow.start(map.goal, map.cell);
   }
   if (map.cell < 0 || map.goal < 0) { way.ready = false; return false; }   // 站在算不到的地方，或目標整個被擋住
   if (!flow.run(120, map.cell)) return true;
-  if (map.traced === map.cell || (way.ready && map.age < REFRESH)) return false;
+  if ((map.traced === map.cell && !exit && !map.onStair) || (way.ready && map.age < REFRESH)) return false;
   map.traced = map.cell; map.age = 0;
-  way.ready = path.trace(pos.x, pos.z, map.cell, map.x, map.z);
+  map.onStair = !!exit;
+  way.ready = path.trace(origin.x, origin.z, map.cell, map.x, map.z, exit ? pos : null);
   if (!way.ready) return false;
-  path.ahead(AHEAD, ahead); way.meters = Math.max(1, Math.round(path.length));
+  if (exit) Object.assign(ahead,exit);
+  else path.ahead(AHEAD, ahead);
+  way.meters = Math.max(1, Math.round(path.length));
   if (path.length > CLOSE && state.grounded) {
     const place = map.room ? rooms[map.room].scene : scene; if (trail.parent !== place) place.add(trail);
-    lay(path, groundH, calm.matches);
+    if(exit) clear(); // 上下層共用的平面範圍只顯示方向，平台以外才鋪足跡
+    else lay(path, groundH, calm.matches);
   }
   return false;
 }
@@ -152,15 +163,16 @@ export function navPlan(room, from, to) {
   const plan = { done: false, none: false, straight: false, meters: 0, pts: [], at: { x: to.x, z: to.z }, step: () => true };
   const finish = (pts, meters) => { plan.pts = pts; plan.meters = Math.max(1, Math.round(meters)); return (plan.done = true); };
   if (FLOORS.test(room || '')) { plan.straight = true; finish([[from.x, from.z], [to.x, to.z]], Math.hypot(to.x - from.x, to.z - from.z)); return plan; }
+  const exit = stairExit(room, from), origin = exit ?? from;
   const chart = chartOf(room, doorAt(room, to)), { grid } = chart, flow = createFlow(grid), path = createPath(grid, flow); let cell = -1;
   const work = () => {
     if (!paint(chart, 12)) return false;
     if (cell < 0) {
-      cell = grid.nearest(from.x, from.z, 3); const goal = grid.nearest(to.x, to.z, 3); if (cell < 0 || goal < 0) return (plan.none = plan.done = true);
+      cell = grid.nearest(origin.x, origin.z, 3); const goal = grid.nearest(to.x, to.z, 3); if (cell < 0 || goal < 0) return (plan.none = plan.done = true);
       if (Math.hypot(grid.xOf(goal) - to.x, grid.zOf(goal) - to.z) > 0.5) plan.at = { x: grid.xOf(goal), z: grid.zOf(goal) }; flow.start(goal, cell);
     }
     if (!flow.run(400, cell)) return false;
-    if (!path.trace(from.x, from.z, cell, plan.at.x, plan.at.z)) return (plan.none = plan.done = true);
+    if (!path.trace(origin.x, origin.z, cell, plan.at.x, plan.at.z, exit ? from : null)) return (plan.none = plan.done = true);
     return finish(Array.from({ length: path.n }, (_, k) => [path.pts[k * 2], path.pts[k * 2 + 1]]), path.length);
   };
   plan.step = ms => { const until = performance.now() + ms; while (!plan.done && !work() && performance.now() < until); return plan.done; };

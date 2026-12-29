@@ -63,8 +63,8 @@ export function installBuilding(def) {
 }
 
 /** 地面高度：問過所有登記的高度函式，沒有人回答就是 0 */
-export function heightAt(x, z) {
-  for (const f of world.heights) { const h = f(x, z); if (h !== null && h !== undefined) return h; }
+export function heightAt(x, z, feet = 0) {
+  for (const f of world.heights) { const h = f(x, z, feet); if (h !== null && h !== undefined) return h; }
   return 0;
 }
 

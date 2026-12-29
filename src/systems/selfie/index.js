@@ -13,6 +13,7 @@ import './selfie.css';
 import * as THREE from 'three';
 import { state } from '../../core/state.js';
 import { rayCameraCollider, sightCameraCollider } from '../camera-colliders.js';
+import { inWestCampus, westSelfieAngle, westCameraLimit } from '../west-camera.js';
 import { late } from '../../core/late.js';
 import { $ } from '../../core/dom.js';
 import { camera, contextRecovery } from '../../core/engine.js';
@@ -116,11 +117,21 @@ const focusOn = new THREE.Vector3();
 function pose3() {
   const near = S.shot === 'selfie', flying = state.isEagle && !state.grounded, tan = Math.tan(camera.fov * Math.PI / 360), hat = toyHero?.toy?.look.parts[0] === 'head.gcap', tall = near ? (hat ? 1.5 : 1.34) : 2.0, wide = near ? (hat ? 1.3 : 1.12) : 1.35, [cx, cy, cw, ch] = crop;
   const goal = Math.max(tall / (2 * tan * ch / innerHeight), wide / (2 * tan * cw / innerHeight)) * zoom + (flying ? 0.4 : 0);
-  aim.set(pos.x, pos.y + (near ? (hat ? 0.9 : 0.87) : 0.74) + (flying ? 0.05 : 0), pos.z); const e = tilt - (flying ? 0.22 : 0); way.set(Math.sin(face) * Math.cos(e), Math.sin(e), Math.cos(face) * Math.cos(e));
+  aim.set(pos.x, pos.y + (near ? (hat ? 0.9 : 0.87) : 0.74) + (flying ? 0.05 : 0), pos.z); const e = tilt - (flying ? 0.22 : 0);
+  const west = !flying && !room() && inWestCampus(pos);
+  if (west) face = westSelfieAngle(aim, face, e);
+  way.set(Math.sin(face) * Math.cos(e), Math.sin(e), Math.cos(face) * Math.cos(e));
   let d = sightCameraCollider(aim, way, goal, { pad: 0.3, minDist: 0.55, side: 0.25, fallbackOcc: state.OCC, raycaster: ray });
   eye.copy(aim).addScaledVector(way, d); const RC = ROOMS.current?.def?.camera;
   if (RC) { if (Number.isFinite(RC.x0)) eye.x = clamp(eye.x, RC.x0, RC.x1); if (Number.isFinite(RC.z0)) eye.z = clamp(eye.z, RC.z0, RC.z1); if (RC.ceil) eye.y = Math.min(RC.ceil, eye.y); }
-  eye.y = Math.max(eye.y, groundH(eye.x, eye.z) + 0.12); d = eye.distanceTo(aim); cramped = d < goal * 0.72;
+  eye.y = Math.max(eye.y, groundH(eye.x, eye.z) + 0.12); d = eye.distanceTo(aim);
+  if (west && d > 0) {
+    // 確認抬到階梯或橋面之後，鏡頭仍在牆的同一邊。
+    way.subVectors(eye, aim).divideScalar(d);
+    d = westCameraLimit(aim, way, d, state.OCC, ray);
+    eye.copy(aim).addScaledVector(way, d);
+  }
+  cramped = d < goal * 0.72;
   /* 人物在畫面上多大，算出還能往旁邊移多少；近拍時下半身可以出鏡 */
   const f = innerHeight / 2 / tan, px = f / d, edge = Math.min(1, Math.abs(want[0])), sec = Math.hypot(1, cw / 2 / f), grow = 1 + (sec - 1) * edge;   // 廣角鏡頭越靠邊，人會被拉得越大
   const hw = (state.isEagle ? 0.68 : hat ? 0.58 : 0.52) * px * (1 + (sec * sec - 1) * edge) + 6, up = (near ? 0.62 : 0.74) * px * grow + 4, down = (near ? 0.3 : 0.84) * px * grow + 4, X = Math.max(0, 1 - hw / (cw / 2)), top = Math.max(0, 1 - up / (ch / 2)), low = Math.max(0, 1 - down / (ch / 2));

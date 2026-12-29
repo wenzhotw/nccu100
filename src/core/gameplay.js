@@ -30,7 +30,8 @@ const roomDef=id=>(rooms[id]&&rooms[id].def)||null;
  * 地面高度。戶外由各建築與地形登記在 world/registry.js 的 heightAt 決定；
  * 室內由房間自己的 heightAt 決定。第三個參數可以指定要問哪個房間（NPC 用），預設是主角所在的地方。
  */
-const groundH=(x,z,room=state.room)=>{ if(!room) return heightAt(x,z); const d=roomDef(room), h=d&&d.heightAt?d.heightAt(x,z):null; return h??0; };
+// 主角、NPC 查腳下時才帶入自身高度，地圖和任務放置預設取地面。
+const groundH=(x,z,room=state.room,feet=(x===pos.x&&z===pos.z&&room===state.room)?pos.y:0)=>{ if(!room) return heightAt(x,z,feet); const d=roomDef(room), h=d&&d.heightAt?d.heightAt(x,z):null; return h??0; };
 carry(player); carry(shadowBlob);
 /** 走進房間：換場景、把主角放到房間的出生點 */
 function enterRoom(id,via){ const d=roomDef(id); d.arrive?.(via); transition(()=>{
@@ -55,7 +56,7 @@ function placeInRoom(id,s){ if(!outdoorRoom(id)||!finiteSpot(s)) return false;
 /** 讀檔／救援與移動共用碰撞判定，不直接把任意座標寫入玩家位置。 */
 function canStand(s,id=state.room){
   if(!finiteSpot(s)) return false;
-  const p={x:s.x,z:s.z,y:groundH(s.x,s.z,id)};
+  const p={x:s.x,z:s.z,y:groundH(s.x,s.z,id,s.y??0)};
   // 已知泳池底部在負高程，不把水中／池底當作安全站立點。溪流依既有碰撞體驗證。
   if(!Number.isFinite(p.y)||p.y<-.3||nearAutoPortal(p,id,spots)) return false;
   return id===state.room?isPositionClear(p):clearInRoom(id,p);
@@ -70,7 +71,7 @@ function standAt(s){
   camT.set(pos.x,pos.y+.9,pos.z); state.camD=state.dist;
 }
 function restoreOutdoorSpot(s){
-  if(s&&canStand(s,null)){ standAt({...s,y:groundH(s.x,s.z,null)}); return true; }
+  if(s&&canStand(s,null)){ standAt({...s,y:groundH(s.x,s.z,null,s.y??0)}); return true; }
   const gate=arrival(MAIN_GATE,null);
   if(gate){ standAt(gate); return true; }
   return false;

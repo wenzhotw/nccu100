@@ -34,7 +34,9 @@ function progress(d) {
     check([s.x, s.z].every(n => Number.isFinite(n) && Math.abs(n) < 1000));
     check(s.yaw === undefined || Number.isFinite(s.yaw));
     if (s.room != null) list([s.room], id);
-    game.spot = { x: s.x, z: s.z, yaw: s.yaw ?? 0, ...(s.room ? { room: s.room } : {}) };
+    // 大智樓連橋與橋下共用平面座標，舊存檔沒有高度時仍從地面開始。
+    const layer = !s.room && Number.isFinite(s.y) && s.y > 0 && s.y < 100 ? { y: s.y } : {};
+    game.spot = { x: s.x, z: s.z, ...layer, yaw: s.yaw ?? 0, ...(s.room ? { room: s.room } : {}) };
   }
   return game;
 }

@@ -25,6 +25,8 @@ const walkAreas=[];
 const addWalkArea=(x0,x1,zMax)=>walkAreas.push({x0,x1,zMax});
 /** 檢查與推開使用同一套幾何，允許浮點誤差但不容許實際重疊。 */
 function pushShape(p,c,r,move){
+  // 跨道梯的上層欄杆只在橋面生效，橋下保留完整的行人動線。
+  if(c.bottom!==undefined&&p.y<c.bottom) return false;
   if(c.top!==undefined&&p.y>=c.top) return false;
   if(c.c){
     const dx=p.x-c.x,dz=p.z-c.z,m=c.r+r;

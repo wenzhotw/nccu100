@@ -30,8 +30,13 @@ function openMap(){
   // 角色停在原地：放開按住的鍵和搖桿；打開時按鍵都由地圖接手（下面的 mapKeys），傳不到遊戲
   resetHeldInput(); vel.set(0,0,0); mapBack=document.activeElement?.matches?.('button:focus-visible')?document.activeElement:null;
   mapw.hidden=false; mapNote.hidden=!!campusMap; mapNote.textContent='正在攤開地圖'; $('mapClose').focus({preventScroll:true}); late.mapOpened?.(); AU.sfx('open');
-  import('../ui/map/index.js').then(m=>{ campusMap=m; if(mapw.hidden) return; mapNote.hidden=true; m.openMap(mapHost,{ go:closeMap }); m.focusStage(); },
-    error=>{ console.warn('[map]',error); mapNote.textContent='地圖沒有下載成功。檢查網路，重新整理網頁再試一次。'; });
+  // 重開時地圖已能接收點擊，當下就要初始化，避免稍後才清掉玩家剛選的旗點。
+  const show=()=>{ mapNote.hidden=true; campusMap.openMap(mapHost,{ go:closeMap }); campusMap.focusStage(); };
+  if(campusMap) return show();
+  import('../ui/map/index.js').then(m=>{
+    if(campusMap) return; // 第一次下載途中關掉又打開，只顯示一次
+    campusMap=m; if(!mapw.hidden) show();
+  },error=>{ console.warn('[map]',error); mapNote.textContent='地圖沒有下載成功。檢查網路，重新整理網頁再試一次。'; });
 }
 function closeMap(){
   if(mapw.hidden) return; mapw.hidden=true; campusMap?.closeMap(); resetHeldInput();

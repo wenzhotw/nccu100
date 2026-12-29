@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 import { person, troupe } from '../../../../world/past/people.js';
-import { LINE } from './trail.js';
+import { LINE, ORIGIN } from './trail.js';
+import { colliders, isPositionClear } from '../../../../core/collision.js';
 
 const LOOKS = [['#d98a94', '#5b4a5e', 'long'], ['#6fa3c4', '#4a5570', 'side'], ['#8fb06a', '#4b4f5e', 'bob'], ['#eeece4', '#33466e', 'bun'], ['#a48cc0', '#4a5570', 'short'], ['#d8784a', '#3c4a60', 'side'], ['#7fb3a8', '#5d5548', 'bob'], ['#e58a8f', '#4b4f45', 'short'], ['#e9b949', '#3b4a66', 'short']];
 export const PEOPLE = 8, CHI = 8;
@@ -16,7 +17,27 @@ export function route(pts) {
 }
 /** 行政大樓側門 → 步道 → 小路 → 綜合院館門口 */
 export const DOOR = [[-25.2, 4.8], [-21.6, 4.4], [-19.4, 2.6]];
-const DAILY = route([...DOOR, ...LINE, [21, -1.4], [24.2, -2.6]]);
+// 兩列從長椅和攤位中間走入穿堂，走到連儂牆轉角再折返。
+export const FOYER = [[21, -.94], [24.3, -.87], [27.4, -.87]];
+const DAILY = route([...DOOR, ...LINE, ...FOYER]);
+
+// 避讓只查詢戶外碰撞，不用 resolve，以免改到主角的上一步。前方太窄就沿牆側移。
+const outside = { colliders };
+function yieldToPlayer(p, me) {
+  const dx = p.x - me.x, dz = p.z - me.z, gap = Math.hypot(dx, dz);
+  if (gap >= 1.4) return;
+  const x = gap ? dx / gap : 0, z = gap ? dz / gap : 1;
+  const tryStep = (u, v) => {
+    const q = { x: ORIGIN.x + u, z: ORIGIN.z + v, y: 0 };
+    if (!isPositionClear(q, 0.4, outside)) return false;
+    p.x = u; p.z = v;
+    return true;
+  };
+  if (tryStep(me.x + 1.4 * x, me.z + 1.4 * z)) return;
+  // 往旁邊讓半步仍不通時，留在已檢查過的原路線上。
+  const side = Math.sign(dx) || 1;
+  if (!tryStep(p.x + side * 0.8, p.z)) tryStep(p.x - side * 0.8, p.z);
+}
 
 /** 一個一個捏，每捏好一個就停一下；最後合併。回傳可以指揮的一群人 */
 function* build(looks, far) {
@@ -45,7 +66,7 @@ export function strollers() {
   const walk = (t, me = null) => { if (crowd) for (let i = 0; i < 4; i++) {
     const v = 1.5 + i * 0.13, rest = DAILY.len + 14, s = (t * v + i * 17.3) % rest, back = i % 2 === 1; if (s > DAILY.len) { crowd.put(i, away, 0, 0); continue; }
     const p = DAILY.at(back ? DAILY.len - s : s); if (back) p.turn += Math.PI; p.z += back ? -0.32 : 0.28;
-    if (me) { const x = p.x - me.x, z = p.z - me.z, gap = Math.hypot(x, z) || 0.01; if (gap < 1.4) { p.x = me.x + x / gap * 1.4; p.z = me.z + z / gap * 1.4; } }
+    if (me) yieldToPlayer(p, me);
     crowd.put(i, p, s, Math.min(1, s * 1.4, (DAILY.len - s) * 1.4));
   } };
   // 不靠道具的 tick：玩家設定減少動態時，人也要在，只是站著不動

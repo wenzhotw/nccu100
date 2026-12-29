@@ -17,8 +17,8 @@ import { circC, obbC } from '../../../core/collision.js';
 import { defineBuilding } from '../../registry.js';
 import { windowWall } from '../../building-kit.js';
 
-const JY = { x: 117.5, z: -20, th: 0.436 };    // 中心、旋轉（rotation.y）
-const L = 26, D = 16;                            // 長邊、短邊
+const JY = { x: 115.28, z: -21.6, th: 0.125 };    // 中心、旋轉（rotation.y）
+const L = 24.25, D = 16;                            // 長邊、短邊
 const LX0 = -L / 2, LX1 = L / 2, LZB = -D / 2, LZG = D / 2 - 1.6, LZF = D / 2;   // 背面、一樓牆面、二三樓挑出後的正面
 const LXM = -3;                                  // 左邊白色高量體和右邊挑出量體的分界
 const GF = 3.6, TOP = 13;
@@ -126,7 +126,11 @@ export default defineBuilding({
   id: 'jiying-hall',
   name: '集英樓',
   build,
-  zones: [{ priority: 74, test: p => { const [lx, lz] = toL(p.x, p.z); return (lx > LX0 - 1.5 && lx < LX1 + 1 && lz > LZB - 1 && lz < LZF + 1.2) ? '集英樓' : null; } }],
+  zones: [{ priority: 74, test: p => {
+    const [lx, lz] = toL(p.x, p.z);
+    const front = LZF + (lx < LXM ? 2.2 : 1.2); // 書局前留出停步看招牌的位置。
+    return lx > LX0 - 1.5 && lx < LX1 + 1 && lz > LZB - 1 && lz < front ? '集英樓' : null;
+  } }],
   map: [{ draw(g, mx, my) {
     g.fillStyle = '#d9cdb6'; g.strokeStyle = '#6b4a2a'; g.lineWidth = 3; g.beginPath();
     corners.forEach(([x, z], i) => i ? g.lineTo(mx(x), my(z)) : g.moveTo(mx(x), my(z))); g.closePath(); g.fill(); g.stroke();

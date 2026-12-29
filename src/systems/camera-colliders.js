@@ -360,7 +360,7 @@ export class CameraColliderLayer {
    * 第三人稱鏡頭退讓：三射線夾距；在窄巷裡被夾得很近時稍微往上抬鏡頭（低矮室內不抬）。
    * 會依平滑後的抬升角微調 dir，回傳最終目標距離。
    */
-  resolve(from, dir, want, dt, { pad = 0.38, minDist = 0.9, side = 0.3, lift = true, maxLift = 1.05 } = {}) {
+  resolve(from, dir, want, dt, { pad = 0.38, minDist = 0.9, side = 0.3, lift = true, maxLift = 1.05, limitPitch = false } = {}) {
     const opts = { pad, minDist, side };
     const flat = Math.hypot(dir.x, dir.z) || 1e-6;
     const a = Math.atan2(dir.y, flat);
@@ -377,7 +377,9 @@ export class CameraColliderLayer {
         if (dk > bestD + 0.25) { bestD = dk; to = cand; }
         if (bestD > 2.4) break;
       }
-      if (!to && d0 < 1.35) {
+      // 連儂牆和方柱間若抬高仍放不下角色，保留玩家看的方向，避免只看見腳下。
+      if (limitPitch && bestD < 1.8) to = 0;
+      if (!limitPitch && !to && d0 < 1.35) {
         // 貼著高牆退不開時，抬高仰角讓鏡頭從角色頭頂上方俯看，不會貼進角色頭部模型
         const cand = Math.max(0, Math.min(1.30 - a, maxLift, 0.95 * (1.35 - d0) / 0.45));
         if (cand > 0) {
@@ -388,6 +390,8 @@ export class CameraColliderLayer {
     }
     const alpha = dt > 0 ? 1 - Math.exp(-dt * (to > this.tilt ? 10 : 4)) : 1;
     this.tilt += (to - this.tilt) * alpha;
+    // 急轉時上一幀的抬升尚未退完，不能再疊到俯仰角上越過角色頭頂。
+    if (limitPitch) this.tilt = Math.min(this.tilt, Math.max(0, 1.35 - a));
     if (this.tilt < 0.005) {
       this.tilt = 0;
       return d0;
@@ -484,11 +488,11 @@ export function sightCameraCollider(from, dir, want, { pad = 0.3, minDist = 0.55
 const INDOOR_MAX_LIFT = 0.55;
 
 /** 第三人稱主鏡頭退讓（core/loop.js 用） */
-export function resolveCameraCollider(from, dir, want, dt, { indoor = false, ceil = null, fallbackOcc = null, raycaster = null } = {}) {
+export function resolveCameraCollider(from, dir, want, dt, { indoor = false, ceil = null, limitPitch = false, fallbackOcc = null, raycaster = null } = {}) {
   const canLift = !indoor || (ceil ? ceil - from.y > 3.0 : false);
   let d = want;
   if (active) {
-    d = active.resolve(from, dir, want, dt, { pad: 0.38, minDist: 0.9, side: 0.3, lift: canLift, maxLift: indoor && ceil && ceil < 30 ? INDOOR_MAX_LIFT : 1.05 });
+    d = active.resolve(from, dir, want, dt, { pad: 0.38, minDist: 0.9, side: 0.3, lift: canLift, limitPitch, maxLift: indoor && ceil && ceil < 30 ? INDOOR_MAX_LIFT : 1.05 });
     if (fallbackOcc?.length && raycaster && !active.scan.idle && active.scan.pending(from.x, from.z) < want + 1.0) {
       raycaster.set(from, dir); raycaster.far = want + 0.6;
       const hit = raycaster.intersectObjects(fallbackOcc, false)[0];

@@ -32,7 +32,11 @@ registerZone(120, p => { const d = p.z - bdZ(p.x); return ((p.x > -88 && p.x < 9
   || (p.x > 12 && p.x < 92.5 && d > -5.6 && d < 4.8)      // 東段：樂活館到電算中心
   || (p.x > -85.2 && p.x < -7 && d > -5.8 && d < 3.6)) ? '八德道' : null; });   // 西段：學思樓、商學院之間
 registerZone(130, p => (p.x > SIWEI.x0 && p.x < SIWEI.x1 && Math.abs(p.z - swZ(p.x)) < 5.2) ? '四維道' : null);
-registerZone(131, p => onLine(WEST_LANE, p.x, p.z)[0] < 5 && p.x > 66 ? '四維道西段' : null);
+registerZone(131, p => {
+  // 新聞館到大勇樓兩側有紅磚人行道，外緣距車道中心 2.7 + 4.1 公尺。
+  const width = p.x >= 104 && p.x <= 167 ? 6.8 : 5;
+  return p.x > 66 && onLine(WEST_LANE, p.x, p.z)[0] < width ? '四維道西段' : null;
+});
 registerZone(132, p => creekRoadDist(p.x, p.z) < 2.6 ? '醉夢溪畔道路' : null);
 registerZone(141, p => (Math.abs(p.x + 15.9) < 2 && p.z < swZ(p.x) - 5 && p.z > -160) ? '四維堂東側車道' : null);
 registerZone(140, p => (p.x > 19.5 && p.x < 27.3 && p.z < -62) ? '行政大樓旁車道' : null);
