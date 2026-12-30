@@ -220,14 +220,35 @@ try {
       await openJournalTab(page,'map');
       await page.getByRole('button',{name:'活動地圖 G',exact:true}).click();await capture('guide-D26-selected');
       await page.getByRole('button',{name:'關閉',exact:true}).click();
-      const lifecycle=await page.evaluate(()=>{const b=window.__bz26;const active=b.venueFocus.counts();b.leave();const off=b.venueFocus.counts();const signOff={visible:b.activitySign.group.visible,spot:window.__game.spots.includes(b.activitySign.spot),button:document.querySelector('#bz-activity-button').hidden};b.accept();return {active,off,signOff,again:b.venueFocus.counts()};});
-      assert.deepEqual(lifecycle.signOff,{visible:false,spot:false,button:true});assert.ok(lifecycle.active.trees>0);assert.ok(lifecycle.active.npcs>0);assert.equal(lifecycle.off.trees,0);assert.deepEqual(lifecycle.active,lifecycle.again);
+      const lifecycle = await page.evaluate(() => {
+        const b = window.__bz26, game = window.__game;
+        // Campus65 的樹已合併到地景，開關會場不應拆除地景或其碰撞。
+        const landscape = () => ({
+          chunks: game.scene.getObjectByName('Campus65').children.length,
+          walls: game.colliders.filter(c => c.campus65).length,
+        });
+        const active = b.venueFocus.counts(), before = landscape();
+        b.leave();
+        const off = b.venueFocus.counts(), after = landscape();
+        const signOff = { visible:b.activitySign.group.visible, spot:game.spots.includes(b.activitySign.spot), button:document.querySelector('#bz-activity-button').hidden };
+        b.accept();
+        return { active, off, signOff, again:b.venueFocus.counts(), before, after, reentry:landscape() };
+      });
+      assert.deepEqual(lifecycle.signOff, {visible:false,spot:false,button:true});
+      assert.ok(lifecycle.before.chunks > 0 && lifecycle.before.walls > 0);
+      assert.deepEqual(lifecycle.after, lifecycle.before);
+      assert.deepEqual(lifecycle.reentry, lifecycle.before);
+      assert.equal(lifecycle.active.trees, 0);
+      assert.equal(lifecycle.active.treeColliders, 0);
+      assert.ok(lifecycle.active.npcs > 0 && lifecycle.active.spots > 0);
+      assert.deepEqual(lifecycle.off, {trees:0,treeColliders:0,npcs:0,spots:0});
+      assert.deepEqual(lifecycle.active, lifecycle.again);
       await capture('venue-reentry',{lifecycle});
       assert.deepEqual(runtimeErrors, [], '瀏覽器出現錯誤，截圖不得標為通過');
     } catch (error) { manifest.errors.push({ profile: name, message: String(error), stack: error.stack }); try { await capture('failure-context',{error:String(error)}); } catch {} }
     finally { await context.close(); save(); }
   }
-  // 獨立存檔與場景驗證正常距離觸發，不呼叫 encounter、wakeLion 等劇情捷徑。
+  // 獨立存檔與場景驗證正常距離觸發，不呼叫 encounter 等劇情捷徑。
   for (const subject of ['lion-festival-pause', 'missionary-festival-pause']) {
     console.log(`[scenery] ${subject} ${new Date().toISOString()}`);
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -252,8 +273,11 @@ try {
       await page.waitForFunction(() => window.__game.state.started);
       await page.evaluate(subject => {
         window.__bz26.accept();
-        if (subject === 'lion-festival-pause') window.__game.teleport(-46, -79);
-        else { const p = window.__missionaries.lead.g.position; window.__game.teleport(p.x, p.z + 1); }
+        if (subject === 'lion-festival-pause') {
+          const p = window.__game.campus65.fromBase(108.6, -32);
+          window.__game.teleport(p.x, p.z);
+        }
+        else { const p = window.__missionaries.lead.g.position; window.__game.teleport(p.x, p.z + 3.4); }
       }, subject);
       check.pausedWaitMs = subject === 'lion-festival-pause' ? 2000 : 16000;
       await page.waitForTimeout(check.pausedWaitMs);
@@ -261,15 +285,59 @@ try {
       assert.ok(check.paused.active && !check.paused.busy && !check.paused.raining, '活動中不得觸發石獅或雨劇情');
       assert.equal(check.paused.dialogVisible, false, '活動中不得彈出劇情對話');
       if (subject === 'lion-festival-pause') {
-        await page.evaluate(() => { window.__bz26.leave(); window.__game.teleport(-46, -79); });
-        await page.waitForFunction(() => window.__game.state.busy, null, { timeout: 15000 });
+        await page.evaluate(() => {
+          window.__bz26.leave();
+          const p = window.__game.campus65.fromBase(108.6, -32);
+          window.__game.teleport(p.x, p.z);
+        });
+        check.resumedWaitMs = 2500;
+        await page.waitForTimeout(check.resumedWaitMs);
+        const atLibrary = await snapshot();
+        assert.ok(!atLibrary.busy && !atLibrary.raining && !atLibrary.dialogVisible, '離場後石獅也不會攔路');
+        // 每幀最多模擬 50 ms。軟體繪圖以遊戲內 6 秒判定卡路，另設瀏覽器停擺上限。
+        const walkToDoor = async id => {
+          const start = await page.evaluate(() => window.__game.state.time);
+          await page.keyboard.down('w');
+          try {
+            await page.waitForFunction(({id,start}) => {
+              const {state,pos} = window.__game;
+              if (state.time - start > 6) throw new Error(`走不到 ${id}，角色停在 ${pos.toArray()}`);
+              return state.near?.id === id;
+            }, {id,start}, {timeout:240000});
+          } finally { await page.keyboard.up('w'); }
+          await page.keyboard.press('e');
+        };
+        // 由原本觸發石獅的階梯下方走上平台，實際按鍵進出，不直接切換房間。
+        await page.evaluate(() => { window.__game.state.yaw = 0; });
+        await walkToDoor('library-enter');
+        await page.waitForFunction(() => window.__game.state.room === 'library' && !window.__game.state.busy);
+        check.library = { entrance:await snapshot(), views:[] };
+        // 以下只定位兩張跟隨鏡頭截圖，分別比對中庭近景和玻璃外的商學院。
+        for (const [file,x,z,yaw] of [['library-tree.png',11.86,3.537,1.242], ['library-commerce.png',.6,21.35,Math.PI]]) {
+          await page.evaluate(([x,z,yaw]) => {
+            const g = window.__game;
+            g.teleport(x,z); g.state.yaw = yaw; g.state.pitch = .21;
+          }, [x,z,yaw]);
+          const t = await page.evaluate(() => window.__game.state.time);
+          await page.waitForFunction(t => window.__game.state.time >= t + .5 && getComputedStyle(document.querySelector('#banner')).opacity === '0', t);
+          await page.screenshot({ path:path.join(output,file) });
+          check.library.views.push({ file, sha256:sha(fs.readFileSync(path.join(output,file))), x,z,yaw });
+        }
+        await walkToDoor('library-exit');
+        await page.waitForFunction(() => window.__game.state.room === null && !window.__game.state.busy);
+        check.library.returned = await snapshot();
+        assert.ok(!check.library.returned.raining && !check.library.returned.dialogVisible);
       } else {
         assert.equal(check.paused.missionaryMet, false, '活動中不得消耗傳教士首次遭遇旗標');
         for (const n of check.paused.missionaries) {
           assert.equal(n.visible, false, `${n.id} 活動中應隱藏`);
           assert.notEqual(n.state, 'chase', `${n.id} 活動中不得追逐`);
         }
-        await page.evaluate(() => { window.__bz26.leave(); window.__game.teleport(0, 14); });
+        await page.evaluate(() => {
+          window.__bz26.leave();
+          const gate = window.__game.campus65.fromBase(45.8, -133.3);
+          window.__game.teleport(gate.x, gate.z);
+        });
         check.resumedWaitMs = 16000;
         await page.waitForTimeout(check.resumedWaitMs);
         await page.evaluate(() => { const p = window.__missionaries.lead.g.position; window.__game.teleport(p.x, p.z + 1); });
@@ -281,6 +349,7 @@ try {
       check.status = 'passed';
     } catch (error) {
       check.status = 'failed'; check.error = String(error);
+      console.error(subject, error);
       try { check.failureContext = await snapshot(); } catch {}
       manifest.errors.push({ subject, message: String(error), stack: error.stack });
     } finally { await context.close(); save(); }

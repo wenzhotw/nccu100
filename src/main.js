@@ -56,7 +56,7 @@ import './ui/achievement.js';   // 獲得成就的畫面（台詞 then 寫 achie
 import './systems/pangolin-grab.js';
 import './systems/missionaries/index.js'; // 學生傳教士與寶可夢式戰鬥
 import './systems/old-principal/index.js'; // 老校長：騎馬、歷史問答、精神堡壘任務信函
-import './systems/weather/index.js'; // 天氣：石獅子、下雨、偷傘、淋雨體力、四維道噴水磁磚
+import './systems/weather/index.js'; // 天氣：下雨、偷傘、淋雨體力、四維道噴水磁磚
 import './systems/swimming/index.js'; // 游泳館：換泳衣、救生員、下水游泳
 import './systems/fountain-swim/index.js'; // 穿泳衣出游泳館：路人議論、噴水池噴水游泳、生日快樂、噴水池曝露狂成就
 import './systems/naiwa/index.js'; // 奶蛙立牌：校園流動迷因，會自己出沒、自己跳，可以搬著走、打卡拍照

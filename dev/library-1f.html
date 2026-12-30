@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>中正圖書館一樓 ︱ NCCU100</title>
+<link rel="stylesheet" href="../src/ui/styles.css">
+<style>
+  :root { --ink:#232a4d; --paper:#fffaef; --teal:#2fc4ae;
+    --gap:clamp(14px,2.5vw,32px); --bottom:max(var(--gap),env(safe-area-inset-bottom));
+    font:700 16px/1.35 "Noto Sans TC","PingFang TC",sans-serif; color:var(--ink) }
+  * { box-sizing:border-box }
+  [hidden] { display:none!important }
+  body { margin:0; overflow:hidden; background:var(--ink); user-select:none }
+  #stage,canvas { position:fixed; inset:0; touch-action:none; cursor:grab }
+  canvas:active { cursor:grabbing }
+  button { display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:manipulation;
+    font:inherit; border:0; background:none; color:inherit; padding:0; transition:transform .14s,background .14s }
+  button:focus-visible { outline:3px solid var(--teal); outline-offset:3px }
+  button:active { transform:translateY(2px) }
+  svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-linejoin:round; stroke-linecap:round; stroke-width:2.15 }
+  .paper { border:2.5px solid var(--ink); box-shadow:0 4px 0 #242947; background:var(--paper); border-radius:30px }
+  header,footer,.tools,.brand,.guide,.control,.keys { display:flex; align-items:center }
+  header { position:fixed; left:var(--gap); top:max(var(--gap),env(safe-area-inset-top)); right:var(--gap);
+    justify-content:space-between; pointer-events:none }
+  .tools { pointer-events:auto; gap:12px }
+  .brand { padding:5px 15px 5px 6px; gap:10px; font-size:20px; letter-spacing:.055em; font-weight:900 }
+  .brand svg { width:40px; height:40px }
+  .brand b { font:900 14px/1.5 Arial,sans-serif; border-radius:7px; color:var(--paper);
+    padding:1px 7px; letter-spacing:.02em; background:var(--ink) }
+  .guide { height:48px; padding:0 17px; gap:8px; font-size:15px }
+  .icon { width:48px; height:48px }
+  footer { --gold:#ffbd37; position:fixed; bottom:var(--bottom); left:50%; transform:translateX(-50%);
+    padding:6px; min-height:58px; gap:9px; border-radius:40px }
+  .control { border:2px solid var(--ink); border-radius:50%; width:41px; height:41px; background:var(--gold) }
+  .control svg { stroke-width:3 }
+  #place { min-width:142px; padding:0 4px; flex-direction:column; gap:6px; font-size:17px; font-weight:900; letter-spacing:.06em }
+  #dots { display:flex; gap:3px }
+  #dots i { display:block; width:4px; height:5px; border-radius:5px; background:#d7cbb6 }
+  #dots .on { width:17px; background:#168e88 }
+  .keys,output { color:var(--paper); background:#1f2444dc; font-size:13px; border-radius:12px; padding:9px 12px; gap:5px;
+    position:fixed; bottom:var(--bottom); left:var(--gap) }
+  .keys kbd { font:bold 12px/20px Arial,sans-serif; min-width:20px; text-align:center; border:1px solid #fff8; border-radius:5px }
+  .keys svg { width:18px; height:18px; margin-left:8px }
+  output { left:auto; right:var(--gap); white-space:pre-line }
+  #stick { display:none; position:fixed; bottom:calc(var(--bottom) + 81px); left:var(--gap); width:88px; height:88px;
+    background:#232a4d59; border:2px solid #fffadbb3; border-radius:50%; touch-action:none; place-items:center }
+  #stick span { width:40px; height:40px; border-radius:50%; border:2px solid var(--ink); background:var(--paper); box-shadow:0 3px var(--ink) }
+  .clean .brand,.clean .guide,.clean .keys,.clean footer,.clean #stick,.clean output { visibility:hidden }
+  .clean #toggle { opacity:.38 }
+  dialog { width:min(600px,94vw); max-height:92dvh; padding:22px; color:var(--ink); overflow:auto }
+  dialog::backdrop { background:#15193785; backdrop-filter:blur(3px) }
+  .bar { display:flex; align-items:center; justify-content:space-between; margin:0 0 18px }
+  h2 { margin:0; font-size:20px; letter-spacing:.05em }
+  #close { width:36px; height:36px; border-radius:50%; background:#eae2cf }
+  #photo { margin-left:auto; margin-right:12px; font-size:14px; padding:7px 10px; gap:6px;
+    background:#ffe5a5; border-radius:18px }
+  #photo svg { width:18px; height:18px }
+  #print { width:min(1100px,94vw); padding:14px; text-align:center }
+  #print img { display:block; max-width:100%; max-height:65dvh; margin:auto; border-radius:17px }
+  #read-poem { position:fixed; bottom:calc(var(--bottom) + 74px); left:50%; transform:translateX(-50%);
+    background:var(--paper); border-radius:24px; gap:7px; padding:6px 18px; color:var(--ink); font-size:15px }
+  #read-poem[hidden],.clean #read-poem { display:none }
+  .clean #prompt,.talk footer,.talk .keys,.talk .tools,.talk #read-poem,.talk #perf { visibility:hidden }
+  #prompt button,#prompt kbd { line-height:normal; font-family:var(--sans) }
+  #prompt kbd { font-family:var(--round) }
+  #dlg { line-height:normal }
+  #print.scroll { width:min(1470px,96vw); max-height:96dvh; color:#463932; background:#f3ede2; border-color:#665344 }
+  #print.scroll .bar { margin:0 2px 12px 8px }
+  #print.scroll h2 { font:900 clamp(17px,2.6vw,24px)/1.4 "Noto Serif TC","Songti TC",serif; letter-spacing:.12em }
+  #print.scroll a { padding:7px 23px; background:#564334; color:#fff6e3; font-size:14px }
+  #print.scroll #sheet { overflow:auto; direction:rtl; overscroll-behavior:contain; border-radius:5px; scrollbar-color:#b18a54 #e8dcc3 }
+  #print.scroll img { width:100%; max-width:none; max-height:none; border-radius:0 }
+  #print.scroll.detail img { width:max(100%,min(244%,1890px,156dvh)); }
+  #print.scroll #sections { display:inline-flex; vertical-align:middle; gap:3px; margin:10px 14px 0 0 }
+  #sections { display:none }
+  #sections button { font-size:15px; padding:7px 13px; color:#674c37; border-radius:20px }
+  #sections button[aria-pressed=true] { background:#e1d4be; color:#302419 }
+  #print.scroll a { margin-top:10px; vertical-align:middle }
+  @media(max-width:460px) {
+    #sections button { font-size:14px; padding:8px 9px }
+    #print.scroll a { padding:8px 13px }
+  }
+  @media(max-height:520px) {
+    #print.scroll { padding:8px 12px }
+    #print.scroll .bar { margin-bottom:6px }
+    #print.scroll.detail img { width:max(100%,min(232%,1000px)) }
+    #read-poem { bottom:var(--bottom); left:auto; right:var(--gap); transform:none }
+  }
+  #print .bar { margin:6px 6px 12px }
+  #print a { display:inline-block; padding:10px 24px; margin-top:14px; text-decoration:none;
+    background:var(--gold); border-radius:22px; color:var(--ink) }
+  .map-body { display:grid; grid-template-columns:1.08fr 1fr; gap:16px; align-items:center }
+  #plan { width:100%; height:auto; overflow:visible; stroke-width:.32; background:#f5ecd6; border-radius:18px }
+  #plan text { fill:var(--ink); stroke:none; font:bold 2px Arial,sans-serif; text-anchor:middle; dominant-baseline:central }
+  #plan g[data-place] { cursor:pointer }
+  #plan g[data-place] circle { fill:var(--paper) }
+  #plan g.active circle { fill:var(--gold) }
+  #list { display:grid; gap:4px; overflow-y:auto; max-height:min(50dvh,430px); overscroll-behavior:contain }
+  #list button { justify-content:flex-start; padding:6px 8px; gap:10px; border-radius:16px; font-size:15px }
+  #list b { color:var(--ink); background:#f4e9d3; width:27px; height:27px; border-radius:50%; display:grid; place-items:center; font:900 14px Arial }
+  #list button.active { background:var(--ink); color:var(--paper) }
+  #list button.active b { color:var(--ink); background:var(--gold) }
+  .note { font-weight:500; font-size:13px; line-height:1.65; color:#575066; margin:16px 0 0 }
+  a { color:#196569; text-underline-offset:3px }
+  @media(hover:hover) {
+    button.paper:hover,.control:hover,#close:hover,#list button:not(.active):hover { background:#ffe4a0 }
+    #place:hover { color:#187970 }
+    .clean #toggle:hover { opacity:1 }
+  }
+  @media(pointer:coarse),(max-width:849px) {
+    .keys { display:none }
+    #stick { display:grid }
+  }
+  @media(max-width:650px),(max-height:480px) {
+    .brand { font-size:16px; padding:4px 10px 4px 4px; gap:6px }
+    .brand svg { width:32px; height:32px }
+    .brand b { font-size:12px; padding:1px 5px }
+    .tools { gap:8px }
+    .guide span { display:none }
+    .guide,.icon { width:43px; height:43px; padding:0 }
+    footer { padding:4px; min-height:0; gap:3px }
+    #place { font-size:15px; min-width:126px }
+    #stick { width:80px; height:80px; bottom:calc(var(--bottom) + 66px) }
+    output { bottom:calc(var(--bottom) + 70px); font-size:11px }
+    .map-body { gap:6px; grid-template-columns:1fr 1fr }
+    dialog { padding:16px }
+    #list button { padding:9px 4px; gap:4px; font-size:13px }
+    #list b { width:21px; height:21px; font-size:12px }
+  }
+  @media(max-width:360px) {
+    .brand svg { display:none }
+    .brand { padding:9px }
+    .tools { gap:5px }
+    .guide,.icon { width:40px; height:40px }
+  }
+  @media(max-height:480px) {
+    #stick { bottom:var(--bottom) }
+    #plan { max-height:56vh }
+    #list { grid-template-columns:1fr 1fr }
+    .map-body { grid-template-columns:1fr 1.5fr }
+  }
+</style>
+<style>
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<header>
+  <div class="brand paper">
+    <svg viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="21" fill="#ffbd37"/>
+      <path d="M6 14Q15 12 22 17Q29 12 38 14V32Q29 30 22 35Q15 30 6 32Z" fill="#2fc4ae"/>
+      <path d="M9 10Q16 10 22 14Q28 10 35 10V28Q28 28 22 32Q16 28 9 28Z" fill="#fffaef"/>
+      <path d="M22 14V32M13 16L18 17M13 21L18 22" stroke-width="1.6"/>
+      <path d="M27 12L27 22L29.5 19L32 20V11" fill="#e85739" stroke-width="1.4"/>
+    </svg>
+    中正圖書館<b>1F</b>
+  </div>
+  <div class="tools">
+    <button class="paper guide" id="view" aria-label="切換至第一人稱" aria-pressed="false" title="切換至第一人稱（V）">
+      <svg viewBox="0 0 24 24"><path d="M2 8V4H7M17 4H22V8M22 16V20H17M7 20H2V16"/><circle cx="12" cy="9" r="3.8" fill="#ffbd37"/><path d="M6 19C6 11 18 11 18 19Z" fill="#86e1c4"/></svg><span>第一人稱</span>
+    </button>
+    <button class="paper guide" id="guide" aria-label="樓層地圖" title="樓層地圖（M）">
+      <svg viewBox="0 0 24 24"><path fill="#86e1c4" d="M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22Z"/><path d="M9 2V19M15 5V22"/></svg><span>樓層地圖</span>
+    </button>
+    <button id="toggle" class="paper icon" title="隱藏介面（H）" aria-label="隱藏介面">
+      <svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.3" fill="#ffbd37"/><path id="slash" d="M3 3L21 21" visibility="hidden"/></svg>
+    </button>
+  </div>
+</header>
+<div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動
+  <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6V10"/></svg> 拖曳轉向
+</div>
+<div id="stick" aria-hidden="true"><span></span></div>
+<div id="prompt" style="display:none">
+  <button id="act" type="button" hidden><kbd>E</kbd><span id="actText">交談</span></button>
+</div>
+<div id="dlg" role="dialog" aria-labelledby="dname" aria-describedby="dtext" hidden>
+  <div id="dname"></div><div id="dtext"></div><div class="dnext"></div>
+</div>
+<button class="paper" id="read-poem" hidden aria-label="讀詩">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/><path d="M6 9V14M17 9V14" stroke="#b64b35"/></svg>讀詩
+</button>
+<footer class="paper"  aria-label="導覽視角">
+  <button class="control" id="prev" aria-label="上一站"><svg viewBox="0 0 24 24"><path d="M14 6L8 12L14 18"/></svg></button>
+  <button id="place" title="重設目前視角"><span id="zone" aria-live="polite"></span><span id="dots"></span></button>
+  <button class="control" id="next" aria-label="下一站"><svg viewBox="0 0 24 24"><path d="M10 6L16 12L10 18"/></svg></button>
+</footer>
+<output id="perf" hidden></output>
+<dialog class="paper" aria-labelledby="heading">
+  <div class="bar">
+    <h2 id="heading">一樓導覽</h2>
+    <button id="photo" title="儲存無介面的場景截圖">
+      <svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg>儲存畫面
+    </button>
+    <button id="close" aria-label="關閉地圖"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M6 18L18 6"/></svg></button>
+  </div>
+  <div class="map-body">
+    <svg id="plan" viewBox="-18 -28 42 56" aria-hidden="true">
+      <path fill="#fffaf0" d="M-13 19V-13H-8V8H8V-8H-4V-25H14V8H19V19H8V24.5H-8V19Z"/>
+      <path fill="#f1c68c" d="M-4 -8V-25H14V8H8V-8Z"/>
+      <circle cx="5" cy="-16.5" r="5" fill="#f9e6b1"/><circle cx="5" cy="-16.5" r="2" fill="#deb37e"/>
+      <path fill="#cae5b5" d="M-8 8V-8H8V8Z"/>
+      <path fill="#8abb82" stroke="none" d="M-6 5Q-9 1 -5 -2Q-8 -7 -3 -6Q1 -8 1 -3Q-1 0 -3 0Q-1 5 -6 5M4 6Q0 6 1 2Q4 1 3 -3Q7 -7 7 -2V4Z"/>
+      <path fill="#fffaf0" d="M8 19V24.45H12.6V22.5H10.5V19H13V20.5H15V19Z"/>
+      <path d="M8 21H10.5M8 22H10.5M8 22.5H10.5M9 22.5V24.45M10 22.5V24.45M11 22.5V24.45M-8 19H-2M2 19H8M14 8H19M-8 8V15.8M8 8V14M-2 25.5H2"/>
+      <g id="pins"></g>
+      <path id="location" d="M0 -2.1L1.25 1.38L0 .88L-1.25 1.38Z" stroke="#fff" fill="#155dc1" pointer-events="none"/>
+    </svg>
+    <div id="list"></div>
+  </div>
+  <p class="note">點地圖或捲動右側清單選地點。按 1 至 9 跳到前九站，按 V 切換視角。<br>
+    可對照<a href="https://www.lib.nccu.edu.tw/p/404-1000-563.php?Lang=zh-tw" target="_blank" rel="noopener">館方平面圖</a>與<a id="video" target="_blank" rel="noopener">校園散步影片</a>。右側可下至平台，上樓梯由紅龍封閉。</p>
+</dialog>
+<dialog id="print" class="paper" aria-labelledby="shot-title">
+  <div class="bar"><h2 id="shot-title"></h2>
+    <button id="back" aria-label="關閉截圖"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M6 18L18 6"/></svg></button>
+  </div>
+  <div id="sheet"><img alt="館內場景截圖"></div>
+  <div id="sections" role="group" aria-label="詩牆閱讀範圍">
+    <button data-section="wall">全牆</button>
+    <button data-section="title">題序</button>
+    <button data-section="verse">溪口</button>
+  </div>
+  <a download>下載 PNG</a>
+</dialog>
+<script type="module" src="./library-1f.js"></script>
+</body>
+</html>

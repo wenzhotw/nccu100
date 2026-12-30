@@ -1,5 +1,6 @@
 /** 候選入口只載入有房間的建築，避開舊版山下地形的模組副作用。 */
 import { installBuilding, world } from '../world/registry.js';
+import { libraryRoom } from '../world/buildings/library/room.js';
 import { connectRooms, gate, mountTransit } from './rooms.js';
 
 const definitions = import.meta.glob([
@@ -17,6 +18,8 @@ const definitions = import.meta.glob([
 for (const { id, name, interior } of Object.values(definitions)) {
   installBuilding({ id, name, interior });
 }
+// 舊中圖外觀會連帶建立舊版草地，這裡只登記一樓。
+installBuilding({ id: 'library', name: '中正圖書館', interior: libraryRoom });
 connectRooms(world.interiors);
 // 手帳從建築資料找任務目的地，使用實際的門口或候車點。
 for (const building of world.buildings) {
