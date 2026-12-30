@@ -33,7 +33,8 @@ export function drawnBy(snap, name) {
     // 優先選共用範圍最小的函式。範圍相同時保留離繪製位置最近的那一層。
     const f = trail.reduce((a, b) => owners.get(key(b)).size < owners.get(key(a)).size ? b : a);
     const k = key(f), users = owners.get(k);
-    const g = picked.get(k) ?? { file: f[0], fn: f[2], own: users.size === 1, others: [...users].filter(n => n !== name), from: f[1], to: f[1], count: 0 };
+    const g = picked.get(k) ?? { file: f[0], fn: f[2], own: users.size === 1, others: [...users].filter(n => n !== name), from: f[1], to: f[1], count: 0, sites: new Set() };
+    g.sites.add(f[1]);
     g.count++; g.from = Math.min(g.from, f[1]); g.to = Math.max(g.to, f[1]); picked.set(k, g);
   }
   return [...picked.values()].sort((a, b) => a.others.length - b.others.length || b.count - a.count);
@@ -51,9 +52,11 @@ function nearby(by, words, onlyBuilding) {
       const l = src[n - 1];
       if (!words.every(w => l.includes(w))) continue;
       const key = `${g.file}:${n}`, distance = Math.max(0, g.from - n, n - g.to);
-      // 共用檔前後可能是另一棟。精簡模式只採用實際繪製範圍、函式宣告或本棟資料夾。
+      // 同一函式的首尾呼叫之間可能在畫別棟。共用檔只採用本棟實際呼叫行、緊鄰的註解或函式宣告。
       const definition = l.match(/^\s*(?:export\s+)?function\s+([\w$]+)\s*\(/)?.[1] === g.fn;
-      if (onlyBuilding && distance && !definition && !g.file.startsWith(`walk/buildings/${onlyBuilding}/`)) continue;
+      if (onlyBuilding && !definition && !g.sites.has(n) && !g.file.startsWith(`walk/buildings/${onlyBuilding}/`)) {
+        if (!l.trimStart().startsWith('//') || !g.sites.has(n + 1)) continue;
+      }
       const previous = hits.get(key);
       if (previous && (previous.distance < distance || (previous.distance === distance && !previous.g.own))) continue;
       hits.set(key, { f: g.file, n, l, g, distance, src, definition });
@@ -64,14 +67,14 @@ function nearby(by, words, onlyBuilding) {
 
 function briefBuilding(e, by, words, hits) {
   const out = [`${e.code} ${e.name}${words.length ? '｜' + words.join(' ') : ''}`];
-  const show = g => `${MODEL}/${g.file}:${g.from}-${g.to} ${g.fn}()${coUsers(g)}`;
+  const show = g => `${MODEL}/${g.file}:${g.from}${g.own && g.to !== g.from ? '-' + g.to : ''} ${g.fn}()${coUsers(g)}`;
   if (hits.length) {
     // 優先顯示緊鄰繪製位置的註解和參數定義，不把整個函式印出來。
     const candidates = hits.map(h => {
       const comment = h.l.trim().startsWith('//'), next = h.src[h.n]?.trim() ?? '';
       const label = h.l.trim().replace(/^\/\/\s*/, '');
       const params = comment && words.some(w => label.slice(0, 4).includes(w)) && /^(?:const|let|var)\s+\w+\s*=\s*\{/.test(next);
-      const end = params ? h.n + 1 : comment ? Math.min(h.n + 2, h.src.length) : h.n;
+      const end = params ? h.n + 1 : comment ? Math.min(h.n + (h.g.own ? 2 : 1), h.src.length) : h.n;
       const snippet = (params ? next : label).slice(0, 64);
       return { ...h, end, snippet, rank: params || h.definition ? -1 : h.distance };
     }).sort((a, b) => a.rank - b.rank || b.g.own - a.g.own || a.snippet.length - b.snippet.length);

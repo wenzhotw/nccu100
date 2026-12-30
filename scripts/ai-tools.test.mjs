@@ -149,3 +149,12 @@ test('共用程式保留警示，新聞館查詢不會把相鄰的集英樓當�
   assert.doesNotMatch(find('--brief', 'B25', '屋頂'), /集英樓各翼/);
   assert.match(find('--brief', 'B23', '沒有這個關鍵字'), /無法確認命中.*--brief/);
 });
+
+test('共用函式兩次呼叫之間的其他建築，不列為精簡查詢命中', () => {
+  for (const code of ['B21', 'B22']) {
+    const result = find('--brief', code, '柱');
+    assert.doesNotMatch(result, /東側門|整列黃柱/);
+    assert.match(result, new RegExp(`ai:check -- ${code}$`));
+  }
+  assert.doesNotMatch(find('--brief', 'B06', '階梯'), /法學院與游泳館間的草地斜徑/);
+});
