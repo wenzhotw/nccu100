@@ -333,46 +333,6 @@ function dormRoofs(k,n,parts){
  }
 }
 
-// 兩段沿街宿舍的舍牌皆被遮住。只補街景能辨識的百葉、分縫、圍欄。
-function rearDorm(k,parts,striped){
- const f=perimeter(k,parts[0])[striped?4:7],{B,P,W,len:l,h}=f,fl=(h-.52)/5;
- if(striped){
-  const shade=k.paint(64,128,g=>{
-   for(let i=0;i<4;i++){
-    g.fillStyle=i%2?'#edcf87':'#f4efdd';g.fillRect(2+i*16,0,8,128);
-    g.fillStyle='#887655';g.fillRect(10+i*16,0,2,128)
-   }
-  },true,true);
-  shade.map.wrapS=T.RepeatWrapping;shade.map.repeat.x=2;
-  for(let i=0;i<5;i++){
-   for(let j=-2;j<=2;j++){
-    const u=j*l/5;
-    P(u,(i+.5)*fl+.08,.806,3.18,fl-.34,shade);
-    for(const side of [-1,1])B(u+side*1.68,(i+.5)*fl+.08,.73,.081,fl-.18,.26,'#d2c3a1')
-   }
-   B(0,i*fl+.18,.768,l+.14,.165,.18,'#855e45')
-  }
- }else{
-  const count=Math.round(l/3.8),pitch=l/count;
-  const wall=k.paint(64,128,g=>{
-   g.fillStyle='#f4f3eb';g.fillRect(0,0,64,128);
-   for(let j=0;j<128;j+=32){g.fillStyle='#adaea7';g.fillRect(0,j,64,2)}
-  });
-  wall.map.wrapT=T.RepeatWrapping;wall.map.repeat.y=5;
-  for(let i=1;i<count;i+=2)P(((i+.5)/count-.5)*l,fl*2.5,.132,pitch-.93,fl*5,wall);
-  for(let i=1;i<count;i++)B(i*pitch-l/2,fl*2.5,.341,.49,fl*5,.239,'#92999b');
-  B(0,.43,1.03,l,.86,.75,'#628d54',0,.17);
-  W(0,1.03,l,.75)
- }
- const v=striped?1.08:1.57;
- const iron=k.paint(128,128,g=>{
-  g.fillStyle='#303c41';g.fillRect(0,6,128,6);g.fillRect(0,110,128,6);
-  for(let i=0;i<128;i+=16)g.fillRect(i,0,i?3:7,128)
- },true,true);
- iron.map.wrapS=T.RepeatWrapping;iron.map.repeat.x=Math.round(l/1.5);
- P(0,.898,v,l,1.275,iron);B(0,.141,v,l,.282,.29,stone);W(0,v,l,.26)
-}
-
 function arcadeDorm(k,parts){
  const f=perimeter(k,parts[0])[1],{B,W,len:l,h}=f,n=Math.round(l/4.33);
  for(let i=0;i<=n;i++){
@@ -896,7 +856,7 @@ function eastGroves(k){
 
 export function eastDetail(k,D){
  const buildings=D.buildings||D,glass=glazing(k);
- const build={38:pool,39:arcadeDorm,40:firstDorm,41:(k,p)=>rearDorm(k,p,true),42:(k,p)=>rearDorm(k,p,false),44:kindergarten,45:residence,46:education,47:social};
+ const build={38:pool,39:arcadeDorm,40:firstDorm,44:kindergarten,45:residence,46:education,47:social};
  for(const b of buildings){
   const n=+b.code.slice(1),fn=build[n];
   if([39,40,41,42,45].includes(n))dormRoofs(k,n,b.parts);

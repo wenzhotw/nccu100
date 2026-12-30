@@ -7,6 +7,22 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const dir=process.env.AERIAL_DIR || 'test-results/aerial';
 mkdirSync(dir,{recursive:true});
 const views={
+  researchCurb:[62,2.55,-145,85,8,-126],
+  researchWall:[82,2.4,-148,82,5,-126],
+  researchUpper:[99,9,-150,86,13,-126],
+  researchPass:[107,2.1,-145,107,2.5,-122],
+  bikeBay:[127,2.45,-148,127,5.2,-125],
+  streetEntry:[145,2.65,-150,146,3,-120],
+  walkWest:[137,1.8,-135,99,2.25,-134],
+  dormWest:[162,2.4,-148,164,5.6,-125],
+  dormBars:[183,2.5,-149,183,6,-126],
+  dormWood:[198,2.4,-147,198,5.5,-125],
+  dormShade:[216,2.5,-145,211,5.6,-124],
+  dormTurn:[226,2.5,-139,225,4,-120],
+  dormWalk:[154,1.8,-135,195,2.25,-134],
+  bendBack:[243,2.5,-132,220,3,-129],
+  schoolFront:[105,49,-191,105,0,-128],
+  eastFront:[195,41,-185,195,0,-127],
   crossShops:[4,2.6,-137,3.5,3.9,-154],
   streetFork:[73,92,-60,38,1,-188],
   bridgeWest:[-164,56,-45,-183,0,-155],

@@ -18,10 +18,24 @@ export function streetBlocks(k,{rear,lanes,curve,corner,faces},strip){
  // 指南路彎角白模 B43，沿不規則外牆設碰撞。
  const [h,p]=corner;
  poly(p,0,h,'#cdb89c');poly(p,h,h+.22,'#b4b0a2');
+ // 彎道只在原作看得到的多角樓大面開窗。折角與設備面維持實牆。
+ const sash=k.paint(128,96,g=>{
+  g.fillStyle='#b6b8b3';g.fillRect(0,0,128,96);
+  g.fillStyle='#516873';g.fillRect(6,6,116,84);
+  g.fillStyle='#809693';g.fillRect(6,6,116,21);
+  g.fillStyle='#d9d9c9';g.fillRect(62,6,4,85);g.fillRect(5,27,118,4)
+ });
  for(const [i,[x,z]] of p.entries()){
   const [a,b]=p[(i+1)%p.length],length=Math.hypot(a-x,b-z),yaw=-Math.atan2(b-z,a-x);
   k.wall((x+a)/2,(z+b)/2,length+.02,.2,yaw);
-  for(const y of [3.48,h+.38])box((x+a)/2,y,(z+b)/2,length+.08,.31,.24,ivory,.018,0,yaw)
+  if([0,13,14,17,20].includes(i)){
+   const w=Math.min(length*.64,1.94);
+   for(const y of [1.32,3.69,6.05]){
+    k.plane((x+a)/2+.06*Math.sin(yaw),y,(z+b)/2+.06*Math.cos(yaw),w,1.14,sash,yaw);
+    box((x+a)/2,y-.59,(z+b)/2,w+.14,.11,.426,ivory,0,0,yaw)
+   }
+  }
+  for(const y of [2.38,4.76,h+.38])box((x+a)/2,y,(z+b)/2,length+.08,.31,.24,ivory,.018,0,yaw)
  }
  box(234.6,h+.85,-111,4.4,1.7,4.52,ivory,.032);
  // 三角地後方依街廓收邊，避免把道路外側的樹地全鋪上水泥。
@@ -36,9 +50,11 @@ export function streetBlocks(k,{rear,lanes,curve,corner,faces},strip){
  strip(bend,6.42,.021,asphalt);
  poly([[210.75,-150.62],[216.53,-146.27],[227.53,-141.62],[226,-137],[215,-138.83],[210.75,-139.6]],-.22,.017,asphalt);
  for(const s of [-1,1]){
-  strip(bend,.104,.033,'#f5cb66',s*.12);
+  // 197 巷斑馬線到達兩側路緣，中央黃線在穿越處斷開。
+  strip([bend[0],bend[1],[225.72,-138.69]],.104,.033,'#f5cb66',s*.12);
+  strip([[228.34,-137.67],...bend.slice(3)],.104,.033,'#f5cb66',s*.12);
   strip(bend,.114,.032,ivory,s*3.09);
-  strip(bend,1.5,.015,'#b6b8b3',s*3.97)
+  strip(s>0?[[248,-127.8],...bend.slice(5)]:bend,1.5,.012,'#b6b8b3',s*3.97)
  }
  // 道南橋沿舊白模橋軸，銜接新光路口附近已加寬的道路。橋面在兩側落地。
  const spans=[[-344,-53,0],[-300.2,-80.44,0],[-273.87,-96.51,1.36],[-216.5,-135.95,1.36],

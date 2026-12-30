@@ -41,6 +41,18 @@ try {
  });
  console.log(initial);
  assert(initial.model>0);
+ const street=await page.evaluate(()=>{
+  const {campus65:{fromBase,canStand}}=__game;
+  const clear=(x,z)=>canStand({...fromBase(x,z),y:0},null);
+  const blocked=[];
+  for(let i=0;i<=307;i++){
+   const x=70+i*.5;
+   if(!clear(x,-133.1))blocked.push(x)
+  }
+  return {blocked,fence:[[178,-130.55],[196,-130],[226,-126.86]].map(p=>clear(...p))};
+ });
+ assert.deepEqual(street,{blocked:[],fence:[false,false,false]});
+ console.log('整合版校側步道 308 點，圍欄、兩扇木門碰撞通過');
  await page.screenshot({path:dir+'/gate.png'});
 
  await page.evaluate(()=>__game.view(8,116,10,0,0,-83));
@@ -252,6 +264,23 @@ try {
  await stick.dispatchEvent('pointerdown',{pointerId:6,pointerType:'touch',clientX:rect.x+rect.width/2,clientY:rect.y+rect.height*.18});
  await page.waitForFunction(p=>Math.hypot(__game.pos.x-p.x,__game.pos.z-p.z)>.3,before);
  await stick.dispatchEvent('pointerup',{pointerId:6,pointerType:'touch'});
+ // 在舊檔與搖桿測試結束後取景，避免干擾效能抽樣、進度或鏡頭回復。
+ // 保留前面的原始介面截圖。以下鏡頭沿路取景，隱藏仍指向角色位置的地名與效能面板。
+ await page.addStyleTag({content:'body > *:not(#stage):not(canvas),#stage canvas + canvas[aria-hidden="true"]{visibility:hidden !important}'});
+ for(const [orientation,width,height] of [['landscape',844,390],['portrait',390,844]]){
+  await page.setViewportSize({width,height});
+  for(const [subject,x,z,aim,y] of [['research',85.82,-149,83.7,5.96],['eastGate',145,-150,146,3],['dorm',184,-149,184,7.6]]){
+   const triangles=await page.evaluate(async([x,z,aim,y])=>{
+    const {campus65:{fromBase},view,perf}=__game;
+    const a=fromBase(x,z),b=fromBase(aim,-126);
+    view(a.x,2.03,a.z,b.x,y*.8125,b.z);
+    for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);
+    return perf.snapshot().triangles
+   },[x,z,aim,y]);
+   assert.ok(triangles>1000,subject);
+   await page.screenshot({path:dir+'/'+orientation+'-'+subject+'.png'})
+  }
+ }
  }
  await page.close();
  }

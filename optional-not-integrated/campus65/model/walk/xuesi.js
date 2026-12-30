@@ -22,10 +22,20 @@ function finishes(k){
    g.fillStyle=['#a7aca9','#afb2ad','#aaafab'][(i+2*j)%3];g.fillRect(i*64+1,j*64+1,62,62)
   }
  });
- for(const m of [window,tile])m.map.wrapS=m.map.wrapT=RepeatWrapping;
+ // 指南路側外掛的白色網罩。每兩個模組共用一塊托板。
+ const grille=k.paint(128,128,g=>{
+  g.scale(1,4/3);
+  g.fillStyle='#859594';g.fillRect(0,0,128,96);
+  g.fillStyle='#b4bdb6';g.fillRect(8,8,112,80);
+  g.fillStyle='#e3e5dc';
+  for(let i=0;i<15;i++)g.fillRect(8+i*8,6,3,84);
+  for(let i=0;i<10;i++)g.fillRect(4,7+i*9,120,3);
+  g.strokeStyle=cream;g.lineWidth=12;g.strokeRect(0,0,128,96)
+ });
+ for(const m of [window,tile,grille])m.map.wrapS=m.map.wrapT=RepeatWrapping;
  // 八德道 2024 年 10 月街景中，一樓三扇玻璃較深，二樓仍是淺色。
  const green=window.clone();green.color.set('#7ba998');
- const set={window,green,tile};materials.set(k,set);return set
+ const set={window,green,tile,grille};materials.set(k,set);return set
 }
 
 // 跨廊下方保留兩層後退窗帶，轉角白柱和欄牆立在前緣。最上層才連成整排高窗。
@@ -73,26 +83,43 @@ function wing(k,F,j,len,h){
  const front=j===2||j===6,inner=j===3||j===5;
  const rear=j===12||j===20;
  if(!front&&!inner&&!rear&&![1,7,11,21].includes(j))return;
- const {window,green}=finishes(k);
+ const {window,green,grille}=finishes(k);
  const groups=rear?(j===12?2:3):1;
- const count=front?3:inner?4:rear?3:5,pitch=front?1.21:inner?1.06:rear?.98:.9;
+ const count=front?3:inner?4:rear?3:5,pitch=front?1.21:inner?1.06:rear?1.12:.9;
  for(let group=0;group<groups;group++){
   const u=(group-(groups-1)/2)*len/groups,w=count*pitch;
   for(let i=0;i<3;i++){
    const y=floor2+(h-floor2)*(i+.53)/3;
    B(u,y,.053,w+.06,1.88,.038,'#766049');
    P(u,y,.084,w,1.81,window,count);
-   B(u,y-.934,.127,w+.06,.075,.209,cream)
+   B(u,y-.934,.127,w+.06,.075,.209,cream);
+   if(rear){
+    B(u,y-1.36,.451,2.02,.676,.699,'#d8ded8',.016);
+    P(u,y-1.36,.811,1.99,.638,grille,2);
+    B(u,y-1.715,.423,2.13,.084,.815,'#b9c3bd');
+    k.near(54,()=>{
+     for(const s of [-1,1]){
+      B(u+s*.987,y-1.36,.447,.055,.69,.737,cream);
+      B(u+s*.87,y-1.811,.302,.064,.143,.526,'#889391')
+     }
+    })
+   }
   }
-  if(front||inner){
+  if(front||inner||rear){
    const y=3.14;
    P(u,y,.08,w,1.45,green,count);
    B(u,y+.35,.096,w,.061,.061,cream);
    B(u,y-.74,.119,w+.04,.066,.171,'#bdc6bf')
-  }else if(!rear){
+   if(rear){
+    // 帶窗下方另有一排接近地面的氣窗，中間留出淺色實牆。
+    B(u,.671,.064,w-.31,.497,.049,slate);
+    P(u,.672,.103,w-.42,.39,green,4);
+    B(u,.411,.123,w-.28,.076,.206,'#bcc5bf')
+   }
+  }else{
    for(const side of [-1,1])P(side*pitch*.5,3.32,.081,.43,1.05,green)
   }
-  const start=front||inner?2.03:2.61,end=h-.54;
+  const start=front||inner||rear?2.03:2.61,end=h-.54;
   for(let i=0;i<=count;i++)B(u-w/2+i*pitch,(start+end)/2,.224,.112,end-start,.405,cream,.009)
  }
  if(j===6)F.text(2.46,4.58,.083,1.13,.29,'學思樓','#59423a');
@@ -145,8 +172,33 @@ function bicycleBay(k,F){
  })
 }
 
+// 臨街梯塔不沿用教室窗格。灰白牆面延續到地下室採光口和弧形雨棚。
+function streetTower(F,j,len){
+ const {box:B}=F;
+ B(0,floor2/2,.015,len,floor2,.058,base);
+ for(const y of [.84,1.68,2.52,3.36])B(0,y,.047,len,.018,.013,'#afb7b7');
+ if(j!==4)return;
+ B(0,.791,.087,2.33,1.31,.121,slate,.009);
+ for(let i=0;i<4;i++)B((i-1.5)*.56,.788,.154,.52,1.19,.064,'#617d80');
+ for(const y of [.202,1.39])B(0,y,.176,2.35,.069,.154,'#aab2ad');
+ // 七段棚板和金屬壓條共用半徑，兩側收在梯塔的寬度內。
+ const r=1.84,step=.228;
+ for(let i=-3;i<=3;i++){
+  const angle=i*step,u=r*Math.sin(angle),y=.245+r*Math.cos(angle);
+  const width=2*r*Math.tan(step/2)+.009;
+  for(const [v,d,t,c] of [[.54,.989,.049,'#9cb9bd'],[1.049,.071,.09,'#708789']]){
+   const part=B(u,y,v,width,t,d,c);
+   part.rotation.order='YXZ';part.rotation.z=-angle
+  }
+ }
+ for(const s of [-1,1])B(s*1.3,1.5,.539,.061,.081,1.046,'#708789')
+}
+
 export function xuesiFace(k,F,id,j,len,h,style,mat,entranceSteps){
- if(id!==0)return;
+ if(id!==0){
+  if(id===1&&[3,4,5].includes(j))streetTower(F,j,len);
+  return
+ }
  if(j===2)bicycleBay(k,F);
  if(j===4)xuesiPorch(k,F,style,mat,h,entranceSteps);
  else if(j<13||j>19)wing(k,F,j,len,h)

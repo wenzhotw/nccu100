@@ -1,6 +1,7 @@
 // 白模座標。只取空拍中的邊界、動線及植栽，新地坪沿用 makePaving 的材質與全校磚縫。
 import {westCourt,parking} from './air-district.js';
 import {palmRow} from './avenue.js';
+import {schoolWalk} from './school-edge.js';
 import {asphalt} from './road-materials.js';
 const ivory='#f4f4ee', yellow='#f2d36b', red='#ce6254', curb='#c4bdad';
 
@@ -97,15 +98,14 @@ export function aerialRoads(k,{area,patch,line,cross},walk){
    stripe(x+side*.11,-154,38.35+side*.11,-181.63,yellow,.096)
   }
  }
- for(const [a,b] of [[-157,-52],[152,210]])for(const s of [-1,1])stripe(a,-145.13+s*.13,b,-145.13+s*.13,yellow,.103);
- for(const [a,b] of [[-41.8,39.5],[58.33,137.45]]){
-  foot(a,b,-139.57,-133.04);
-  for(const z of [-138.86,-133.75])stripe(a,z,b,z,'#bda48c',.19)
- }
- for(const x of [-50,39.26,58.52,145.8])cross(x,-145.15,10.63,0,2.56);
- for(const [a,b] of [[-48.28,37.03],[60.45,144.26]]){
+ for(const [a,b] of [[-157,-52],[153.34,210.84]])for(const s of [-1,1])stripe(a,-145.13+s*.13,b,-145.13+s*.13,yellow,.103);
+ foot(-41.8,39.5,-139.57,-133.04);
+ for(const z of [-138.86,-133.75])stripe(-41.8,z,39.5,z,'#bda48c',.19);
+ schoolWalk(k,patch,walk,cross,hatch);
+ for(const x of [-50,39.26,58.52,151.17])cross(x,-145.15,10.63,0,2.56);
+ for(const [a,b] of [[-48.28,37.03],[60.45,140.25]]){
   for(const d of [-.13,.13])stripe(a,-145.13+d,b,-145.13+d,yellow,.101);
-  stripe(a,-139.92,b,-139.92,red,.15)
+  if(a<0)stripe(a,-139.92,b,-139.92,red,.15)
  }
  for(const s of [-1,1]){
   stripe(48.86+s*7.21,-148.86,48.86-s*7.21,-141.06,ivory,.16);

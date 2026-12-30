@@ -49,43 +49,129 @@ function gateSide(k,F,h,mat,style){
  coping(k,F,.1,h+3.05,-.84,6.97);
 }
 
-// 指南路空拍。上兩層是窄窗和通長挑簷，兩翼外緣只開扁窗。
-// 中央的兩層深廊在正中留空，下面六跨用淡粉色窗間牆連到菱形飾板。
+// 指南路二段 117 號對面，2025 年 4 月。金屬百葉門在偏校門的半側，
+// 沿街的淺青色基座連到兩邊牆角，和八德道的正門分開處理。
+function streetBase(k,F,len){
+ const {box:B,plane:P}=F;
+ const door=(79-F.x)/Math.cos(F.a);
+ B(0,.99,.079,len,1.98,.18,'#bbcaca',.012);
+ B(0,.082,.131,len,.164,.124,'#8d9c9b');
+ for(const y of [.69,1.33])B(0,y,.171,len,.027,.015,'#819494');
+ B(0,2,.136,len+.052,.099,.209,'#d8dfda');
+ // 兩階都收在樓腳，門扇的水平百葉共用同一面。
+ B(door,1.34,.198,1.78,2.25,.123,metal,.01);
+ B(door,2.49,.168,1.96,.133,.371,stone,.011);
+ for(let i=0;i<2;i++){
+  const d=.61-.29*i;
+  B(door,.074+i*.148,.095+d/2,1.99,.148,d,i?'#adb7b0':'#929d98',.011)
+ }
+ k.near(72,()=>{
+  const louver=k.paint(128,256,g=>{
+   g.scale(4/3,4/3);
+   g.fillStyle='#b2bfc3';g.fillRect(0,0,96,192);
+   g.fillStyle=metal;g.fillRect(6,6,84,176);
+   for(let y=8;y<182;y+=6){
+    g.fillStyle='#829398';g.fillRect(7,y,82,4);
+    g.fillStyle='#c4cbca';g.fillRect(7,y,82,1)
+   }
+  });
+  const notice=k.paint(128,128,g=>{
+   g.scale(1,.8);
+   g.fillStyle='#f6f4ea';g.fillRect(0,0,128,160);
+   g.fillStyle='#334553';g.fillRect(26,63,62,11);g.fillRect(92,63,6,11);
+   g.strokeStyle='#61737a';g.lineWidth=4;
+   g.beginPath();g.moveTo(94,57);g.bezierCurveTo(94,42,71,46,75,31);g.stroke();
+   g.strokeStyle='#d44b3a';g.lineWidth=10;
+   g.beginPath();g.arc(64,61,49,0,Math.PI*2);g.stroke();
+   g.beginPath();g.moveTo(29,26);g.lineTo(99,96);g.stroke();
+   g.fillStyle='#b83c30';g.font='900 25px "Noto Sans TC",sans-serif';g.textAlign='center';
+   g.fillText('禁止吸菸',64,146)
+  },false);
+  for(const s of [-1,1]){
+   P(door+s*.411,1.35,.272,.808,2.08,louver);
+   B(door+s*.107,1.22,.308,.049,.32,.09,'#dce1db');
+   const u=s*(len/2-.89);
+   B(u,1.45,.188,.59,.714,.064,metal);
+   P(u,1.45,.231,.55,.682,notice)
+  }
+ })
+}
+
+// 靠街的兩層挑廊，中間跨兩層挑空。後排深色圓柱、金屬橫欄和外側方柱分層。
+function gallery(k,F,bay,fl){
+ const {box:B,plane:P}=F;
+ P(0,5*fl,.083,bay*6,2*fl,'#344550');
+ for(const s of [-1,1]){
+  const u=s*2*bay;
+  for(const j of [1,3])B(s*bay*j,5*fl,.444,.35,2*fl,.846,wall,.018);
+  const x=s*.61*bay;
+  k.cyl(F.X(x,.375),5*fl,F.Z(x,.375),.24,.24,2*fl,'#4a555a',.015,10);
+  for(const i of [4,5]){
+   const y=i*fl;
+   P(u,y+.56*fl,.107,1.86*bay,fl*.78,'#4d6571');
+   B(u,y+.45,.797,2*bay,.67,.21,stone,.016);
+   B(u,y+.816,.796,2*bay,.088,.283,rim);
+   for(const j of [-.5,0,.5])B(u+j*bay,y+.55*fl,.132,.076,.79*fl,.071,metal);
+   if(i===5)B(u,y,.419,2*bay,.177,1.01,wall,.013);
+   B(u,y+1.08,.795,2*bay,.057,.073,metal);
+   k.near(65,()=>{
+    for(const j of [-.75,-.25,.25,.75])B(u+j*bay,y+.96,.795,.05,.29,.055,metal)
+   })
+  }
+ }
+ B(0,4*fl,.416,bay*6.22,.29,1.02,stone,.016);
+ B(0,4*fl+.23,.82,bay*6.24,.21,.32,wall,.012);
+ B(0,6*fl-.17,.402,bay*6.18,.34,.974,wall,.017);
+ for(const s of [-1,1])for(let i=0;i<3;i++){
+  const u=s*(1.46+i*.78);
+  k.ball(F.X(u,.7),4*fl+.45,F.Z(u,.7),.56,.217,.23,i%2?'#749655':'#699253')
+ }
+}
+
+// 空拍校對上部的窄窗與通長挑簷，白磚分縫及鋁框沿用原作研究大樓的比例。
+// 近街的一排長窗高於實牆，細鐵欄和窗框畫在同一張立面圖。
 function street(k,F,len,h){
- const {box:B,plane:P}=F, fl=h/8, bay=len/14;
- const blush='#d4b6a7',blue='#44566a',trim='#c0c8c4';
- // 一張圖畫出三種開窗和大片留白，橫向尺寸以開間、縱向尺寸以樓層計。
- const elevation=k.paint(896,512,(g,w,h)=>{
+ const {box:B,plane:P}=F, fl=h/8,bay=len/14;
+ const blush='#d6b4a8',blue='#405565',trim='#c0c8c4';
+ const elevation=k.paint(1024,512,(g,w,h)=>{
   g.scale(w/14,h/8);g.translate(7,0);
   const rect=(c,x,y,a,b)=>{g.fillStyle=c;g.fillRect(x-a/2,y,a,b)};
-  const window=(x,y,a,b,split=false)=>{
+  const window=(x,y,a,b,panes=1)=>{
    rect(blue,x,y,a,b);
-   rect('#607b87',x,y+.09,a-.07,b-.11);
-   rect('#a0b4b9',x,y+.09,a-.07,.053);
-   if(split)rect(trim,x,y,.052,b);
+   rect('#68828b',x,y+.083,a-.052,b-.11);
+   rect('#a5c1c1',x,y+.083,a-.052,.059);
+   rect('#d0d5cd',x,y+.069,a-.02,.024);
+   for(let i=1;i<panes;i++)rect(trim,x+a*(i/panes-.5),y,.027,b);
    rect('#a6aba8',x,y+b,a+.03,.043)
   };
   rect(wall,0,0,14,8);
+  for(let i=0;i<224;i++)rect('#d9dedb',i/16-7,0,.012,8);
+  for(let i=0;i<160;i++)rect('#d3d8d5',0,i/20,14,.014);
   for(let floor=0;floor<2;floor++){
    for(let j=-5;j<=5;j+=2)for(const s of [-1,1])window(j+s*.36,floor+.25,.43,.54);
-   for(const s of [-1,1])window(s*6.36,floor+.24,.89,.28);
+   for(const s of [-1,1])window(s*6.36,floor+.24,.89,.28,2)
   }
   for(const s of [-1,1]){
-   // 外側縫窗、梯間的小方窗與粉灰色窗間板。
-   for(const i of [2,3,4,6,7])window(s*6.19,i+.25,1.24,.28);
-   for(let i=2;i<8;i++){
+   for(const i of [2,3,4,6])window(s*6.19,i+.25,1.24,.28,3);
+   for(let i=2;i<7;i++){
     if(i!==5)window(s*5.11,i+.24,.51,.53);
-    rect(i%2?'#c5b5ae':'#cdbeb5',s*3.89,i+.41,.85,.61);
-    window(s*3.89,i+.03,.8,.46,true)
+    rect('#ccbdb7',s*3.89,i+.41,.85,.61);
+    window(s*3.89,i+.03,.8,.46,2)
    }
    for(let j=.5;j<3;j++){
     const x=s*j;
     for(const offset of [-.19,.19])window(x+offset,4.17,.29,.61);
-    for(const i of [5,6,7]){
-     if(j===.5&&i>=6)continue;
-     rect(blush,x,i+.69,.81,.39);
-     window(x,i+.09,.81,.62,true);
+    for(const i of [5,6]){
+     if(j===.5&&i===6)continue;
+     rect(blush,x,i+.69,.81,.35);
+     window(x,i+.09,.81,.62,2)
     }
+   }
+   for(const [centre,width] of [[2,1.81],[3.89,.82],[5.84,1.97]]){
+    const x=s*centre;
+    window(x,6.995,width,.288,width>1?5:2);
+    const bars=Math.round(width*13);
+    for(let i=1;i<bars;i++)rect('#394b56',x+width*(i/bars-.5),7.01,.017,.294)
    }
   }
  });
@@ -93,33 +179,25 @@ function street(k,F,len,h){
  for(const i of [6,7,8]){
   const y=i*fl;
   B(0,y-.13,.29,len+.19,.41,.87,wall,.016);
-  B(0,y+.105,.35,len+.21,.092,.84,rim);
+  B(0,y+.105,.35,len+.21,.092,.84,rim)
  }
  for(const s of [-1,1]){
   for(const col of [1,2,3,4.49]){
    const top=col<3?4:6;
-   B(s*col*bay,fl*top/2,.115,col<3?.45:.54,fl*top,.29,wall,.014)
+   B(s*col*bay,fl*top/2+1,.113,col<3?.39:.48,fl*top-2,.216,wall,.014)
   }
   for(const i of [2,6])B(s*5*bay,i*fl,.171,bay*4,.17,.39,trim,.011);
+  B(s*bay*4,fl+.035,.131,bay*6,.115,.255,trim,.009);
+  B(s*bay*4,fl-.208,.136,bay*6,.046,.06,metal);
+  k.near(70,()=>{
+   for(let i=2;i<7;i++)B(s*3.89*bay,(7.49-i)*fl,.097,.83*bay,.077,.187,stone)
+  })
  }
- // 兩側的廊板只探至中央缺口，頂部飾帶及下方花台跨接兩端。
- P(0,5*fl,.083,bay*6,2*fl,'#344550');
- for(const s of [-1,1]){
-  for(const i of [4,5]){
-   P(s*2*bay,(i+.6)*fl,.104,bay*1.89,fl*.62,blue);
-   B(s*2*bay,i*fl+.47,.351,bay*2,.88,.72,stone,.017);
-   B(s*2*bay,i*fl+.93,.688,bay*2,.13,.22,rim,.01);
-   for(const x of [1,3])B(s*bay*x,(i+.5)*fl,.381,.35,fl,.68,wall,.018);
-  }
- }
- B(0,4*fl,.331,bay*6.22,.29,.73,stone,.016);
- B(0,4*fl+.23,.63,bay*6.24,.21,.32,wall,.012);
- for(const s of [-1,1])for(let i=0;i<3;i++){
-  k.ball(F.X(s*(1.46+i*.78),.53),4*fl+.45,F.Z(s*(1.46+i*.78),.53),.56,.217,.23,i%2?'#749655':'#699253')
- }
- B(0,fl,.123,bay*1.98,fl*2,.16,wall);
- const lozenge=B(0,fl,.23,bay*1.1,bay*1.1,.14,blush,.01);
+ gallery(k,F,bay,fl);
+ B(0,fl+1,.107,bay*1.98,fl*2-2,.16,wall);
+ const lozenge=B(0,fl+1,.23,bay*1.1,bay*1.1,.14,blush,.01);
  lozenge.rotation.order='YXZ';lozenge.rotation.z=Math.PI/4;
+ streetBase(k,F,len);
  coping(k,F,0,h+.4,.13,len+.41);
 }
 

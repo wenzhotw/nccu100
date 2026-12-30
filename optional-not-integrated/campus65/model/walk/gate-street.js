@@ -1,12 +1,13 @@
 // 指南路二段。街景辨識騎樓、招牌和退縮深度，白模供給街廓輪廓與樓高。
+import {schoolEdge} from './school-edge.js';
 import district from './zhinan.json';
 import {shopSigns} from './shop-signs.js';
 import {streetBlocks} from './street-blocks.js';
 
 const ivory='#eee9d9',steel='#889698',tin='#b4c4c1',ink='#385565',glass='#5e8390';
 const covers=['#a44c42',ivory,tin,'#7b9e9f','#904d44'];
-export function gateStreet(k,hit,strip){
- const {box,flat,plane,tree,near,wall,cyl}=k;
+export function gateStreet(k,strip){
+ const {box,flat,plane,near,wall,cyl}=k;
  streetBlocks(k,district,strip);
  const signs=shopSigns(k,district.front);
  const shutter=k.paint(32,128,g=>{
@@ -115,7 +116,5 @@ export function gateStreet(k,hit,strip){
    if(u.roof==='tank'||i%5===2)cyl(x-w*.21,h+.78,z-s*d*.29,.5,.49,1.44,tin,.014)
   }
  }
- for(const [x,z,s] of [[71.8,-130,1.32],[76.5,-131.4,1.15],[85.6,-131,1.38],[89.8,-129.7,1.16],[93.6,-131.4,1.27],[101.8,-130.6,1.21]]){
-  if(!hit(x,z,1.1))tree(x,z,s)
- }
+ schoolEdge(k);
 }

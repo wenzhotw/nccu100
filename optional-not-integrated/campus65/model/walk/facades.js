@@ -7,6 +7,7 @@ import {commerceSides} from './commerce-sides.js';
 import {windowBands,gymAnnex} from './window-layout.js';
 import {north} from './north.js';
 import {researchFace} from './research.js';
+import {dormStreet} from './dorm-street.js';
 import {hipTiles} from './hip-tiles.js';
 const pi=Math.PI, cream='#f0eee3', slate='#415367', brass='#d2ad63', sill='#c4c6bd', teal='#337d71';
 const roman='"Noto Serif TC","Songti TC",serif';
@@ -738,9 +739,9 @@ export function facades(k,buildings){
         if(id===1&&j===4)podium(F,style,mat,id,h);
         continue
       }
-      if([39,41,42].includes(n)&&id===0&&len>3){
-        dorm(k,F,n,style,mat,len,h,j,false);
-        continue
+      if([39,41,42].includes(n)&&id===0){
+        if(dormStreet(k,F,n,style,mat,len,h,j))continue;
+        if(len>3){dorm(k,F,n,style,mat,len,h,j,false);continue}
       }
       if(isFront){feature(k,n,name,F,mat,style,h);continue}
       const bands=windowBands(n,id,j,len,y,h,rows,F,covered);
@@ -799,7 +800,7 @@ function zonghe(F,style,mat,top,len,base){
 function dorm(k,F,n,style,mat,len,h,j,front){
  const {box:B,plane:P,wall:W,post:C}=F,fl=(h-.52)/5;
  const count=Math.max(1,Math.round(len/(n===39?4.33:n===42?3.8:3))),pitch=len/count;
- const dark='#4b4a45',pale='#e6dcc0',ochre='#b08a4a';
+ const dark='#4b4a45',pale='#e6dcc0';
  if(n===39&&len>=10){
    P(0,fl*3,.03,len,4*fl,mat(style,'dorm'),count,4);
    for(const [i,u] of range(count,len).entries()){
@@ -834,7 +835,6 @@ function dorm(k,F,n,style,mat,len,h,j,front){
          }
        })
      }else if(i%2===1&&len>15){
-       if(j===7)continue;
        B(u,fl*2.5,.05,pitch-.96,fl*5,.1,'#eee5cb');
        k.near(64,()=>{for(let t=1;t<20;t++)B(u,fl*t/4,.106,pitch-.96,.061,.028,'#b3a48a')})
      }else if((j!==6&&j!==8)||i===1)P(u,fl*2.5,.042,pitch,fl*5,mat(style,'shutter'),1,5)
@@ -844,23 +844,12 @@ function dorm(k,F,n,style,mat,len,h,j,front){
      if(front&&Math.abs(u)<3)continue;
      C(u,.18,.26,h,'#b4b7b6');W(u,.18,.52,.52)
    }
- }else if(n===41&&j===4){
-   // 指南路沿街長牆每組窗間隔一段實牆。外層黃白格柵只由 rearDorm 建立。
-   for(const u of range(5,len))P(u,fl*2.5,.042,2.67,fl*5,mat(style,'dorm'),1,5)
  }else{
    const narrow=len<13;
    if(len>4.5)P(0,fl*2.5,.03,narrow?2.4:len,5*fl,mat(style,'dorm'),narrow?1:count,5);
    for(let i=1;i<=5;i++)B(0,i*fl,.05,len,.135,.13,n===39?'#a59b86':'#8f8c82')
  }
- if(n===41&&j===4){
-   W(0,.39,len,.78);
-   const x=-len/2+3.62;
-   B(x,h+1.37,-3.4,6.4,2.74,5.6,'#4a9c80',.028);
-   for(let i=0;i<=8;i++)for(let s of [-1,1])B(x-3.2+i*.8,h+1.45,-3.4+s*2.82,.07,2.6,.05,'#cfe6da');
-   for(let y of [.6,1.25,1.9,2.55])B(x,h+y,-3.4,6.5,.06,5.72,'#cfe6da');
-   for(let i=0;i<6;i++)B(x-2.9+i*1.16,h+1.9,-.4,.16,4.2,.16,ochre,.012);
-   B(0,h-.18,.36,len+.1,.68,.93,'#706e68',.018)
- }else B(0,h-.21,.19,len+.2,.74,.4,n===42?'#8b6a4d':n===39?pale:'#6f6d66',.019)
+ B(0,h-.21,.19,len+.2,.74,.4,n===42?'#8b6a4d':n===39?pale:'#6f6d66',.019)
 }
 
 // 取 gym 正面的梯形開口、柱間距、黃牆圖案及高窗。長度和朝向由體育館白模提供。
