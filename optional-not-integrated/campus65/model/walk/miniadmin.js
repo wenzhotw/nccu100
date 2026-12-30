@@ -1,4 +1,5 @@
 import {adminFront} from './adapt.js';
+import {solar, condenser} from './solar.js';
 import D from './base.json';
 /**
  * 行政大樓中庭與兩翼。樓名從右向左讀，寬高交由全區一起縮放。
@@ -99,6 +100,7 @@ export function miniadmin(k, percent) {
     })
   }
 
+  adminRoof(k,X,height+.029);
   adminFront(k,granite,pane);
 
   // 影片一 21:01–21:50。四維堂對面的東側廊柱、燈與玻璃布告欄，僅在既有外牆加細節。
@@ -176,4 +178,31 @@ export function miniadmin(k, percent) {
   });
   for(const s of [-1,1])P(s*11.93,3.201,-17.565,3.684,3.709,octagon);
   P(0,6.846,-18.771,5.134,2.932,transom);
+}
+
+// 空拍 2、6、8。門廊上三排連續橫板，靠田徑場兩列縱板，後翼依退縮分段。
+function adminRoof(k,X,y){
+  for(const z of [-19.78,-15.86,-11.94])solar(k,X,y,z,40.55,3.52,.84);
+  for(const x of [-19.62,-15.36])solar(k,x,y,5.21,29.46,3.93,.9,true);
+  for(let i=0;i<7;i++)solar(k,14.96,y,-7.82+i*4.21,i<4?9.28:8.58,3.81,.81);
+  for(const [x,z,w,d] of [[-11.34,24.46,6.24,5.64],[-4.89,24.46,6.02,5.64],
+     [1.71,24.46,6.59,5.64],[8.85,24.46,6.94,5.64]]){
+    solar(k,x,y,z,w,d,.85);
+  }
+
+  // 內側留設中庭、四座白模機房與管線檢修通道。
+  for(const x of [-5.55,-3.61,-1.67,.27,2.21,4.15])condenser(k,x,y,-7.38);
+  for(const x of [7.02,8.94])for(const z of [1.62,3.36,5.1])condenser(k,x,y,z);
+  for(const z of [-5.84,-5.48])k.box(-.67,y+.19,z,15.47,.17,.18,'#d9dcd1');
+  for(const [x,z] of [[-9.42,17.58],[7.83,-3.97]]){
+    k.box(x,y+.93,z,3.56,1.86,4.32,'#e7e8dd',.021);
+    for(const s of [-1,1]){
+      const m=k.box(x+s*.97,y+2.03,z,1.98,.16,4.64,'#83b989',.014);
+      m.rotation.z=-s*.14;
+    }
+  }
+  for(const x of [-5.38,2.28]){
+    k.cyl(x,y+.95,18.51,.89,.89,1.9,'#d9dad1',.02,12);
+    k.cyl(x,y+1.97,18.51,.18,.93,.19,'#f1eedf',0,12);
+  }
 }

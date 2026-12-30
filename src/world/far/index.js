@@ -20,7 +20,7 @@ import { createFarView } from './view.js';
 import stamp from './stamp.json';
 import { campus65, model, fromBase } from '../../campus65/coords.js';
 import { campusStops } from '../../campus65/stops.js';
-import { campusView } from './campus65.js';
+import { campusView, trimBridge } from './campus65.js';
 
 const ON = new URLSearchParams(location.search).get('far') !== '0';
 
@@ -33,7 +33,16 @@ async function fetchMap(map) {
 }
 const sceneOf = viewer => (ROOM_OF[viewer] ? ROOMS.rooms[ROOM_OF[viewer]].scene : campus);
 /** 一個網格放一張地圖；宿舍區看出去兩張都在同一邊，併成一個、只畫一次 */
-const fill = (viewer, s) => { for (const m of s.meshes) if (!m.geometry.index) { const list = m.userData.far.map(k => ({ data: decode(s.files[k], viewer, { lite: MOBILE }), ...PLACE[viewer][k] })); m.geometry = farGeometry(list.length > 1 ? join(list) : list[0].data); } };
+const fill = (viewer, s) => {
+  for (const m of s.meshes) if (!m.geometry.index) {
+    const list = m.userData.far.map(k => {
+      const data = decode(s.files[k], viewer, { lite: MOBILE });
+      if (campus65 && viewer === 'downhill' && k === 'teaching') trimBridge(data);
+      return { data, ...PLACE[viewer][k] };
+    });
+    m.geometry = farGeometry(list.length > 1 ? join(list) : list[0].data);
+  }
+};
 const HERE = { at: [0, 0, 0], turn: 0 };
 
 /** 正在畫的時候換背景：把現在的畫面抄下來蓋在上面，再慢慢淡掉 */

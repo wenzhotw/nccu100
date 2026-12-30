@@ -1,4 +1,5 @@
 import {siweiDoors,libraryDoors,lion} from './adapt.js';
+import campus from './base.json';
 /** 獨立示範區，四維堂與中正圖書館。底圖已依四維道旋轉，單位是遊戲公尺。 */
 import { DoubleSide, PlaneGeometry } from 'three';
 
@@ -114,26 +115,83 @@ function hallDoor(k){
  });
 }
 
+// 校門正軸空拍可見門廳的三格平頂，主堂向後另起一道低坡雙斜屋頂。
+function hallRoof(k,cx,stone) {
+  const {box,paint}=k;
+  const deck='#878e8c',cap='#d1d3c8',seam='#626f74';
+  // 補齊舊門廳和主堂間的缺口，兩側較低，正面匾額仍在前緣女兒牆上。
+  box(49,3.74,-21.94,11.08,7.48,3.58,stone,.032);
+  box(49,7.523,-23.17,11.03,.13,5.83,deck);
+  for(const s of sides){
+    const wing=49+s*8.32;
+    box(wing,3.065,-21.34,5.63,6.13,2.35,stone,.036);
+    box(wing,6.21,-22.38,5.6,.2,4.47,deck);
+    box(wing,6.42,-24.66,5.69,.36,.19,stone,.016);
+    box(wing+s*2.74,6.42,-22.39,.22,.36,4.69,stone,.016);
+    const side=49+s*5.44;
+    box(side,7.285,-23.16,.21,2.19,5.95,stone,.016);
+    box(side,8.408,-23.16,.25,.084,5.99,cap);
+    box(side,8.35,-20.27,.22,1.67,.32,stone,.012);
+  }
+  // 用兩道縱向隔牆劃分三格，後牆通風窗朝向入口一側。
+  for(const s of sides)box(49+s*1.85,8.05,-23.09,.16,.96,5.89,stone,.013);
+  for(const dx of [-3.62,0,3.62]){
+    box(49+dx,8.26,-20.26,1.28,.48,.18,slate,.014);
+    box(49+dx,8.26,-20.36,.06,.48,.07,cap);
+    box(49+dx,7.592,-23.2,.13,.052,5.65,seam);
+  }
+  // 金屬板細縫用同一張平塗圖，兩坡與山牆共用脊高和簷高。
+  const metal=paint(256,512,(g,w,h)=>{
+    g.fillStyle='#a4b0ad';g.fillRect(0,0,w,h);
+    for(let j=0;j<24;j++){
+      const z=j*h/24;
+      g.fillStyle='#728081';g.fillRect(0,z,w,1.8);
+      g.fillStyle='#ccd2c7';g.fillRect(0,z+2,w,1.1);
+      g.fillStyle='#84918e';
+      for(let i=1;i<5;i++)g.fillRect((i+j%2*.14)*w/5,z,1.8,h/24);
+    }
+  });
+  const half=11.54,rise=1.08,eave=8.98,ridge=eave+rise;
+  const span=Math.hypot(half,rise),front=-20.58,back=14.11;
+  const depth=back-front,z=(front+back)/2;
+  for(const s of sides){
+    const tilt=-s*Math.atan2(rise,half),x=cx+s*half/2;
+    box(x,eave+rise/2,z,span,.20,depth,metal,.016).rotation.z=tilt;
+    box(cx+s*half,eave-.035,z,.16,.24,depth+.06,seam,.012);
+    for(const end of [front,back]){
+      box(x,eave+rise/2,end,span,.245,.12,seam,.009).rotation.z=tilt;
+      // 山牆從簷底到屋脊封實，不另畫懸空端板。
+      const g=box(cx+5.6225*s,eave+rise/2-.085,end===front?-20.16:13.93,11.245,rise+.08,.12,stone);
+      g.geometry=g.geometry.clone();
+      const p=g.geometry.attributes.position;
+      for(let i=0;i<p.count;i++)if(p.getY(i)>0&&p.getX(i)*s>0)p.setY(i,-.45);
+      g.geometry.computeVertexNormals();
+    }
+    for(let i=1;i<=4;i++){
+      box(x,eave+rise/2+.12,front+i*depth/5,span,.054,.093,seam).rotation.z=tilt;
+    }
+  }
+  box(cx,ridge+.076,z,.29,.175,depth+.14,seam,.014);
+}
+
 function siwei(k) {
-  const {box,plane,paint,text,wall,near,ball,floor} = k;
-  const x = 49, stone = '#c8c3b4', stone2 = '#b4ae9e', roof = '#75888b';
+  const {box,plane,paint,text,wall,ball} = k;
+  const x=49,cx=49.18,stone='#acada6',stone2='#a0a39e';
   const sky=paint(256,256,(g,w,h)=>glazing(g,w,h,4,5),false);
   const pane=paint(256,128,(g,w,h)=>glazing(g,w,h,4,2),false);
-  // 四個白模主塊與金屬坡屋頂。入口牆退縮，讓簷下留有真正的門洞。
-  box(49.18,2.445,-5.2,22.49,4.89,30,stone2,.043);
-  box(50.38,6.045,-3.35,20.85,2.31,34.86,stone,.04);
-  wall(49.18,-5.2,22.49,30);
-  siweiDoors(k);hallDoor(k);
+  // 上下層沿兩側柱列對齊。保留主牆碰撞和室內入口。
+  box(cx,2.445,-5.2,22.49,4.89,30,stone2,.043);
+  box(cx,6.92,-3.12,22.49,4.08,34.16,stone,.04);
+  wall(cx,-5.2,22.49,30);
+  siweiDoors(k);hallDoor(k);hallRoof(k,cx,stone);
   for(const s of sides){
-    const flank = 49.18+11.3*s;
+    const flank=cx+11.3*s;
     // 影片一 21:30、第二段 13:43–14:00。兩側為高窗、低窗及朝中圖的側門。
-    const top=50.38+s*10.45;
     for(let j=0;j<8;j++){
       const z=-18.29+3.75*j;
-      const upper=top;
       if(j>0&&j<7){
-        plane(upper,6.01,z,3.15,1.995,sky,s*N/2);
-        box(upper,4.993,z,.261,.101,3.26,ivory);
+        plane(flank,6.97,z,3.26,3.12,sky,s*N/2);
+        box(flank,5.37,z,.261,.101,3.36,ivory);
       }
       if(j===1&&s>0){
         box(flank,1.225,z,.11,2.45,2.95,slate);
@@ -141,16 +199,10 @@ function siwei(k) {
         box(flank+.36,2.44,z,.94,.17,3.24,slate,.014);
         k.flat(64.02,.017,z,7.25,2.31,'#c3bda9')
       }else plane(flank,1.41,z,3.01,1.02,pane,s*N/2);
-      box(flank,2.45,z+1.77,.26,4.9,.26,sill);
-      box(top,5.93,z+1.77,.26,2.33,.26,sill)
+      box(flank,4.45,z+1.77,.26,8.9,.26,'#babbb1')
     }
     if(s<0)plane(flank-.06,3.34,8.45,.77,2.412,text('四維堂',null,'#4e4740',96,384,title),-N/2);
     box(flank,4.82,-5.20,.44,.17,30.1,slate);
-    const a = -s*.142;
-    box(50.38+s*5.34,7.93,-3.35,10.95,.22,35.1,roof,.019).rotation.z=a;
-    near(53,()=>{
-      for(let i=0;i<17;i++) box(50.38+s*5.34,8.07,-19.9+i*2.07,10.92,.058,.08,slate).rotation.z=a;
-    });
     const mx=x+8.97*s,mz=-26.02,board=hallBoards(k,s>0);
     for(let dx of [-3.18,0,3.18])box(mx+dx,1.18,mz,.132,2.36,.133,'#71513e',.012);
     box(mx,1.33,mz,6.37,1.53,.153,'#633f32',.013,.035);
@@ -164,24 +216,47 @@ function siwei(k) {
     k.tree(tx,-28.42,s<0?1.1:.82,.04);
     for(let n=0;n<7;n++)ball(tx+.75*Math.sin(n),.36,-28.42+.6*Math.cos(n),.63,.45,.543,n%2?'#7eac5b':'#5e8847')
   }
-  // 屋脊與兩端封板。將端板頂部提至屋脊，形成與屋面吻合的斜山牆。
-  box(50.38,8.745,-3.35,.26,.13,35.11,slate,.01);
-  for(const z of [-20.77,14.07]){
-    for(const s of sides){
-      const g = box(50.38+5.2*s,7.9,z,10.4,1.5,.12,stone);
-      const geo = g.geometry = g.geometry.clone(), p = geo.attributes.position;
-      for(let i=0;i<p.count;i++) if(p.getY(i)>0 && p.getX(i)*s>0) p.setY(i,-.48);
-      geo.computeVertexNormals();
-    }
-  }
 }
 
-const footprint = [
-  [83.24,-23.22],[97.54,-23.17],[102.51,-18.22],[114.53,-18.27],[119.42,-23.27],[133.86,-23.26],
-  [133.93,-8.63],[128.98,-3.81],[129.03,18.24],[134.09,23.11],[134.11,37.65],[119.70,37.77],
-  [114.80,32.71],[102.60,32.67],[97.92,37.60],[83.39,37.66],[83.38,23.04],[88.26,18.19],
-  [88.23,-3.83],[83.20,-8.80]
-];
+// 中圖空拍可見天井、樹冠和環繞的帶窗。沿用白模的實際開孔，外牆從面向四維道的左端開始。
+const libraryShell=campus.buildings.find(b=>b.code==='B07').parts[0];
+
+function libraryRoof(k,opening,rows,h){
+  const {box,plane,near,cyl}=k;
+  const cap='#e8e7de',post='#b6b9b2';
+  for(let i=0;i<opening.length;i++){
+    const [x0,z0]=opening[i],[x1,z1]=opening[(i+1)%opening.length];
+    const w=Math.hypot(x1-x0,z1-z0),a=-Math.atan2(z1-z0,x1-x0);
+    const x=(x0+x1)/2,z=(z0+z1)/2,c=Math.cos(a),s=Math.sin(a);
+    box(x,h+.33,z,w+.14,.59,.22,cap,.017,0,a);
+    box(x,h+.64,z,w+.25,.085,.28,ivory,0,0,a);
+    for(const y of [4.4,7.65,10.9,13.27]){
+      for(const u of [-w/4,w/4])plane(x+c*u+.055*s,y,z-s*u+.055*c,w/2-.51,1.18,rows,a);
+      box(x+.11*s,y-.67,z+.11*c,w,.16,.28,cap,0,0,a);
+    }
+    for(const u of [-w/2+.23,0,w/2-.23])box(x+c*u,7,z-s*u,.28,14,.39,post,0,0,a);
+  }
+  k.tree(105.92,8.92,1.75);
+  k.tree(111.45,4.87,1.64);
+  // 設備集中在正門一側，溪邊大片屋面保持淨空。屋突間的管槽折向天井邊。
+  const units=[[96.3,-6.27],[102.3,-6.27],[108.3,-6.27],[113.7,-6.27],[122.72,-8.18]];
+  for(const [x,z] of units){
+    box(x,h+.67,z,3.65,1.21,1.64,'#d6d7cd',.036);
+    box(x,h+1.28,z,3.79,.12,1.73,cap,.01);
+    for(const dx of [-1.12,0,1.12]){
+      cyl(x+dx,h+1.362,z,.46,.46,.08,slate,0,10);
+      cyl(x+dx,h+1.425,z,.15,.15,.061,steel,0,8);
+    }
+    near(85,()=>{
+      for(let j=0;j<4;j++)box(x,h+.44+j*.17,z-.844,3.43,.084,.08,'#889695');
+    });
+    box(x,h+.27,z+1.48,.27,.28,1.43,steel);
+  }
+  for(const [x,z,w,d] of [[106.02,-4.21,28.7,.39],[91.85,-7.47,.39,6.58],[112.16,-8.37,.39,8.44],[115.5,-12.43,6.78,.39],[122.8,-6.05,.45,2.53],[125.61,-6.97,5.9,.45],[128.36,-8.73,.45,3.83]]){
+    box(x,h+.23,z,w,.29,d,'#a3aaa8',.014);
+    box(x,h+.408,z,w,.078,d,cap);
+  }
+}
 
 function library(k) {
   const {box,plane,paint,text,wall,poly,near} = k, x = 108.6;
@@ -202,7 +277,11 @@ function library(k) {
     g.fillRect(0,86,w,42);
   });
   // 各凹角來自市府模型，凸出的四個方形翼和前門的兩個折角皆有獨立碰撞。
-  poly(footprint,0,14.38,'#ded8c8');
+  const footprint=libraryShell.p.map(k.xy).reverse();
+  const opening=libraryShell.holes[0].map(k.xy),h=libraryShell.h*.8;
+  poly(footprint,0,h,'#ded8c8',[opening]);
+  poly(footprint,h,h+.072,'#e7e6dc',[opening]);
+  libraryRoof(k,opening,rows,h);
   for(let i=0;i<footprint.length;i++){
     const [x0,z0]=footprint[i], [x1,z1]=footprint[(i+1)%footprint.length];
     const w=Math.hypot(x1-x0,z1-z0), a=-Math.atan2(z1-z0,x1-x0);
@@ -211,6 +290,8 @@ function library(k) {
     const trim=(u,y,d,b,h,t,col,out=0)=>box(px(u,d),y,pz(u,d),b,h,t,col,out,0,a);
     const face=(u,y,d,b,h,m)=>plane(px(u,d),y,pz(u,d),b,h,m,a+N);
     wall(px(0,-.3),pz(0,-.3),w+.3,.74,a);
+    trim(0,h+.29,-.085,w+.13,.48,.23,ivory,.014);
+    trim(0,h+.54,-.085,w+.17,.08,.28,'#c9ccc3');
     if(i<=4){trim(0,14.29,.17,w+.12,.29,.71,ivory,.021);continue}
     trim(0,14.19,.12,w+.28,.38,.69,ivory,.032);
     trim(0,11.33,.06,w+.2,.20,.5,post,.015);
@@ -282,7 +363,7 @@ function library(k) {
   mesh.computeVertexNormals(); cloth.geometry=mesh;
   libraryDoors(k);
   court(k,x);
-  balcony(k);
+  balcony(k,footprint);
   details(k);
   bridgeHead(k);
 }
@@ -355,7 +436,7 @@ export function hall(k) {
 
 // 影片二 06:17–06:52、08:28、13:10。橋側先順行上到平台再右轉，另一面沿四維堂下樓。
 // 外廊繞過四個凸角，後側投影按溪邊道路的淨寬收窄。
-function balcony(k){
+function balcony(k,footprint){
  const {box:B,wall:W,floor,poly,near}=k;
  const H=2.72;
  const out=[[80.61,-25.86],[99.35,-25.86],[99.35,-23.84],[117.85,-23.84],[117.85,-25.88],

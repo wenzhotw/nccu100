@@ -6,6 +6,7 @@ import { toon, GRAD } from '../src/render/kit.js';
 import { createSwimmingHall } from '../src/world/buildings/swimming-hall/model.js';
 import { SWIM, localHeightAt, localCollisionBoxes } from '../src/world/buildings/swimming-hall/layout.js';
 import { fit } from './kit.js';
+import {solar, condenser} from './solar.js';
 
 const ivory='#f4f1e6', silver='#dadcd4', slate='#40545b', stone='#b9b8aa', roof='#596361';
 const serif='"Noto Serif TC","Songti TC",serif';
@@ -170,6 +171,14 @@ function pool(k,parts,glass){
  }
  for(let i=0;i<=10;i++)B(left+(right-left)*i/10,start*(1-i/10)+.49,vz,.048,.59,.047,'#9caeab');
  // 修正原版前棟以外的裸露端牆、屋簷與粗柱。
+ // 空拍 4。高館沿長向分三片斜面，溪側狹長一排退讓兩個斜切角，前棟保留機電空間。
+ const deck=main[0].h+.072;
+ for(const [x,d] of [[191.54,12.06],[206.02,15.52],[222.74,16.48]]){
+   k.box(x,deck+.24,33.94,d-.16,.48,16.1,'#8a979e',.024);
+   solar(k,x,deck+.48,33.94,16.34,d,.2,true,.061);
+ }
+ solar(k,208.48,deck,45.13,39.16,4.96,.46);
+ for(const x of [190.12,192.03,193.94,195.85,197.76])condenser(k,x,front.h*8.94/8.7,21.61);
  for(const [j,f] of main.entries()){
   const {len:l,h,B}=f;
   B(0,h-.03,.02,l+.21,.36,.45,'#b4bdbc',.016);
@@ -317,16 +326,82 @@ function brass(k,letter){
   g.fillStyle='#ffdd86';g.fillText(letter,64,65)
  },false,true)
 }
+// 井塘樓空拍可見內外兩圈槽口。外圈花槽貼外檐，內弧的高女兒牆退到槽口後面。
+function educationRoof(k,part,faces){
+ const h=faces[0].h;
+ k.poly(part.p.map(k.xy),h+.072,h+.128,'#e6e1d2');
+ const trough=k.paint(256,96,g=>{
+  g.fillStyle=ivory;g.fillRect(0,0,256,96);
+  g.beginPath();g.moveTo(28,7);g.lineTo(228,7);g.quadraticCurveTo(249,7,249,28);
+  g.lineTo(249,73);g.quadraticCurveTo(249,89,230,89);g.lineTo(26,89);
+  g.quadraticCurveTo(7,89,7,73);g.lineTo(7,28);g.quadraticCurveTo(7,7,28,7);
+  g.fillStyle='#565d55';g.fill();
+  for(let i=0;i<17;i++){
+   g.fillStyle=['#688443','#8f9d54','#54673e'][i%3];g.beginPath();
+   g.arc(23+i*13,50+15*Math.sin(i*4.61),9+(i%4),0,2*Math.PI);g.fill()
+  }
+ });
+ for(const [j,f] of faces.entries()){
+  if(j>=9&&j<=14)continue;
+  const {B,F,len:l}=f,inner=j>=31&&j<=52;
+  const wing=j===30||j===53;
+  // 側牆留出屋頂檢修帶，連到內弧退縮的欄板。
+  const step=inner||wing?1.29:.67;
+  B(0,h+.44,-step,l+.18,.66,.22,'#bdbab0',.014);
+  B(0,h+.806,-step,l+.23,.084,.31,ivory);
+  if(wing||l<.92)continue;
+  const y=h+(inner?.324:.55),width=inner?.73:.92,offset=inner?.16:.025;
+  B(0,(y+h+.14)/2,offset,l+.05,y-h-.14,width,ivory);
+  F(0,y+.017,offset,l-.025,width-.015,trough);
+  if(!inner&&j%2===0&&l>1.7){
+   B(0,h+.36,-1.27,1.05,.46,.59,silver,.014);
+   B(0,h+.594,-1.27,1.13,.085,.64,ivory)
+  }
+ }
+}
+
+// 扇形雨棚循內院弧度收窄，深褐底板分成三扇，兩側白邊和中間放射肋一起轉折。
+function educationCanopy(k,f){
+ const {X,Z,B}=f,front=u=>4.26+.066*u*u,back=u=>1.73+.042*u*u;
+ const point=(u,v)=>[X(u,v),Z(u,v)];
+ const rim=(a,b,y,w,t)=>{
+  const dx=b[0]-a[0],dz=b[1]-a[1];
+  k.box((a[0]+b[0])/2,y,(a[1]+b[1])/2,Math.hypot(dx,dz)+.049,t,w,ivory,.009,0,Math.atan2(-dz,dx))
+ };
+ const outer=[],inner=[];
+ for(let i=-6;i<=6;i++){
+  const u=i*4.18/6,v=i*5.23/6;
+  outer.push(point(u,front(u)));
+  inner.push(point(v,back(v)))
+ }
+ k.poly([...outer,...inner.slice().reverse()],3.53,3.87,'#836749');
+ k.poly([...inner,point(4.64,-.16),point(-4.64,-.16)],3.53,3.88,ivory);
+ for(let i=0;i<12;i++)rim(outer[i],outer[i+1],3.718,.149,.47);
+ for(const i of [0,3,9,12])rim(inner[i],outer[i],3.748,.19,.51);
+ // 金字沿雨棚內緣布置，仍留出下方現有的電子看板。
+ for(let i=0;i<4;i++){
+  const u=(i-1.5)*1.25,v=back(u)-.03;
+  B(u,3.999,v-.056,.059,.26,.085,'#926c3d');
+  f.P(u,4.414,v,1.04,1.08,brass(k,'教育學院'[i])).rotation.y-=Math.atan(.084*u)
+ }
+ for(let i=-6;i<=6;i++){
+  const u=i*.74,v=back(u)-.47,x=X(u,v),z=Z(u,v);
+  k.cyl(x,4.063,z,.19,.143,.38,'#a97755',0,7);
+  k.ball(x,4.37,z,.214,.256,.205,i%2?'#6e984f':'#598149')
+ }
+}
+
 function education(k,parts,glass){
  // 井塘樓內弧面向九舍。外弧缺口由後棟與樓梯塔填滿，僅處理露在外面的牆。
  const faces=perimeter(k,parts[0]);
+ educationRoof(k,parts[0],faces);
  for(const [j,f] of faces.entries()){
   if(j>=9&&j<=14)continue;
   const {B,len:l,h}=f,inner=j>=31&&j<=52,wing=j===30||j===53;
   const n=Math.max(1,Math.round(l/2.2));
   const door=inner&&j>=39&&j<=44,base=door?3.25:.14;
   B(0,h-.042,.13,l+.18,.39,.84,ivory);
-  B(0,h+.136,.13,l+.19,.128,.94,roof);
+  B(0,h+.096,.13,l+.19,.085,.94,silver);
   // 第二段 157 秒確認兩端是整片白色山牆，靠弧廊的一側各嵌一列窄窗。
   if(wing){
    const dx=(j===30?1:-1)*(l/2-.92);
@@ -338,11 +413,11 @@ function education(k,parts,glass){
    continue
   }
   glass(f,'white',0,(base+h-.18)/2,.041,l+.012,h-.18-base,n,door?3:4);
-  if(inner&&j%2){
+  if(inner){
    const u=-l/2;
-   B(u,(base+h-.1)/2,.213,.347,h-.1-base,.59,ivory,.009);
-   k.cyl(f.X(u,.277),h-.642,f.Z(u,.277),.475,.208,.94,ivory,0,8);
-   B(u,h-.16,.38,.979,.176,.867,silver)
+   B(u,(base+h-.1)/2,.213,.285,h-.1-base,.59,ivory,.016);
+   B(u,h-.42,.257,.402,.58,.686,silver,.012);
+   B(u,h-.16,.31,.542,.16,.745,ivory)
   }
   k.near(78,()=>{
    for(let i=1;i<4;i++)B(0,h*i/4,.11,l+.15,.17,.41,ivory);
@@ -350,8 +425,8 @@ function education(k,parts,glass){
   })
  }
  const a=faces[42],f=frame(k,a.X(0,0),a.Z(0,0),Math.PI,9,faces[42].h);
- const {B,W,text}=f;
- B(0,2.05,.52,8.94,3.97,1.26,'#c4c5b8');
+ const {B,W}=f;
+ B(0,1.89,.52,8.94,3.65,1.26,'#c4c5b8');
  B(0,2.19,1.16,5.56,2.99,.19,slate,.018);
  glass(f,'door',0,2.11,1.27,4.64,2.68,3);
  for(let side of [-1,1]){
@@ -359,27 +434,7 @@ function education(k,parts,glass){
   W(side*3.57,3.45,.34,.34)
  }
  W(0,.63,8.88,1.2);
- // 2024 年 10 月，白色弧形雨篷的前緣有四個獨立金字，底下懸黑色電子看板。
- const arc=u=>4.62-.032*u*u;
- B(0,3.695,1.845,9.13,.34,4.102,ivory);
- const edge=[];
- for(let i=0;i<=8;i++){
-  const u=9.14*(i/8-.5);
-  edge.push([f.X(u,arc(u)),f.Z(u,arc(u))])
- }
- for(const u of [4.57,-4.57])edge.push([f.X(u,3.79),f.Z(u,3.79)]);
- k.poly(edge,3.52,3.87,ivory);
- for(let i=0;i<4;i++){
-  const u=(i-1.5)*1.25,v=arc(u)-.11;
-  B(u,3.999,v-.056,.059,.26,.085,'#926c3d');
-  f.P(u,4.414,v,1.04,1.08,brass(k,'教育學院'[i])).rotation.y+=Math.atan(.064*u)
- }
- k.near(86,()=>{
-  for(let i=-10;i<=10;i++){
-   const u=i*.393,v=arc(u)-.54;
-   k.ball(f.X(u,v),3.969,f.Z(u,v),.272,.16,.209,['#a34540','#ce594d','#8a5749'][(i+10)%3])
-  }
- });
+ educationCanopy(k,f);
  B(0,3.327,3.794,4.66,.396,.19,'#283130',.01,.025);
  f.P(0,3.334,3.905,4.49,.307,k.paint(512,32,g=>{
   g.fillStyle='#262b2c';g.fillRect(0,0,512,32);g.fillStyle='#fe6348';

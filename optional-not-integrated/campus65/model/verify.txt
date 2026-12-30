@@ -3,10 +3,10 @@
 範圍 / Scope    poly 輸入輪廓、孔洞、底面與頂高。獨立模型、立面及最終網格外緣不計入。
                 Polygon inputs only, excluding custom geometry, trim and final mesh extents.
 單位 / Units    65% 遊戲公尺 / game metres    基準 / reference walk/base.json    零起算 / zero-based indices
-場址 / Sites 47     參考分塊 / parts 231     poly 呼叫 / calls 221     配對 / matched 120
-未列入配對 / Unpaired    屋面薄層 / roof caps 95     其他構件 / other polygons 6
-完全相符 / exact 101     僅底面不同 / raised base 11     已知調整 / adjusted 8     獨立建模 / custom 111     待查 / review 0
-外輪廓相符 / outer ring 117     含孔洞相符 / incl. holes 116     頂高相符 / top 115     輪廓、孔洞及頂高均相符 / outline + holes + top 112
+場址 / Sites 47     參考分塊 / parts 231     poly 呼叫 / calls 224     配對 / matched 120
+未列入配對 / Unpaired    屋面薄層 / roof caps 96     其他構件 / other polygons 8
+完全相符 / exact 102     僅底面不同 / raised base 11     已知調整 / adjusted 7     獨立建模 / custom 111     待查 / review 0
+外輪廓相符 / outer ring 118     含孔洞相符 / incl. holes 117     頂高相符 / top 116     輪廓、孔洞及頂高均相符 / outline + holes + top 113
 逐站 / Per site    完全相符數 ÷ 白模分塊數 / exact out of total    其餘按索引 / exceptions by index
 B01 正門廣場中軸   0/4 custom ×4 門房、校門與廣場／gate and plaza
 B02 噴水池   0/3 custom ×3 圓形水池／fountain
@@ -14,7 +14,7 @@ B03 志希樓   1/4 custom ×3 四坡屋面／hipped roofs
 B04 四維堂   0/8 custom ×8 柱廊、屋脊與主體／portico, roof and hall
 B05 風雩樓   4/4
 B06 四維網球場   1/4 custom ×3 球場線與練習牆／court markings and wall
-B07 中正圖書館   0/7 0 adjust  5 adjust  custom ×5 屋突與梯段／roof structures and stairs
+B07 中正圖書館   1/7 5 adjust  custom ×5 屋突與梯段／roof structures and stairs
 B08 商學院   2/2
 B09 逸仙樓   8/8
 B10 研究大樓   3/3
@@ -56,7 +56,6 @@ B46 井塘樓（教育學院）   3/3
 B47 社會科學資料中心   5/5
 B48 濟賢橋   0/1 custom ×1 橋面／bridge
 局部差異 / Exceptions    外緣最大偏差 / max XZ    孔洞數 / holes    底面 / base    頂高 / top    白模 → 實作 / reference → built
-B07[0]    XZ 0.0054    holes 1→0    base 0.0000→0.0000    top 11.6805→11.6837    主體取整，未挖中庭／rounded shell without courtyard cutout
 B07[5]    XZ 2.9402    holes 0→0    base 0.0000→0.0000    top 2.2100→2.2100    階梯上平台／adapted upper landing
 B14[4]    XZ 0.0000    holes 0→0    base 0.0000→19.1425    top 23.3610→23.3610    屋面以上機房／rooftop room
 B14[5]    XZ 0.0000    holes 0→0    base 0.0000→19.1425    top 21.9830→21.9830    屋面以上機房／rooftop room
@@ -85,38 +84,38 @@ B27[11]    XZ 0.0000    holes 0→0    base 0.0000→3.8916    top 43.9855→43.
 B27[12]    XZ 0.0000    holes 0→0    base 0.0000→0.0000    top 19.4610→19.4610
 B27[13]    XZ 0.0000    holes 0→0    base 0.0000→0.0000    top 15.1905→15.1905
 B27[14]    XZ 0.0000    holes 0→0    base 0.0000→3.8916    top 21.6060→21.6060    穿堂架空／open passage
-區塊 3086 牆段 2017 [
-  '行政大樓 87',
-  '四維堂與中圖 146',
+區塊 3293 牆段 2141 [
+  '行政大樓 93',
+  '四維堂與中圖 149',
   '正門與校園大道 106',
-  '商院、電算與法學院 80',
+  '商院、電算與法學院 81',
   '綜合院館穿堂 36',
   '校舍 693',
-  '羅馬廣場與運動區 286',
-  '四維道與八德道 282',
-  '東側校舍 182',
+  '羅馬廣場與運動區 287',
+  '四維道與八德道 439',
+  '東側校舍 187',
   '西側校舍 194',
-  '環校道路與醉夢溪 948',
-  '道路與人行鋪面 46'
+  '環校道路與醉夢溪 971',
+  '道路與人行鋪面 57'
 ]
-全細節三角面數 522248 {
-  '行政大樓': { tri: 24556, detail: 10988 },
-  '四維堂與中圖': { tri: 46180, detail: 28412 },
+全細節三角面數 597182 {
+  '行政大樓': { tri: 27820, detail: 10988 },
+  '四維堂與中圖': { tri: 50532, detail: 28436 },
   '正門與校園大道': { tri: 27568, detail: 13736 },
-  '商院、電算與法學院': { tri: 7876, detail: 1368 },
+  '商院、電算與法學院': { tri: 9008, detail: 1368 },
   '綜合院館穿堂': { tri: 18962, detail: 17560 },
-  '校舍': { tri: 88392, detail: 38522 },
+  '校舍': { tri: 94268, detail: 38376 },
   '四維網球場': { tri: 788, detail: 144 },
   '八角亭': { tri: 2896, detail: 2732 },
   '羅馬廣場': { tri: 15223, detail: 3220 },
-  '田徑場': { tri: 4512, detail: 2564 },
+  '田徑場': { tri: 4538, detail: 2564 },
   '司令台': { tri: 4632, detail: 1056 },
   '風雨走廊起點': { tri: 7378, detail: 5174 },
   '河濱籃球場': { tri: 1516, detail: 704 },
   '棒球場': { tri: 1132, detail: 622 },
-  '體育館南側小球場': { tri: 58, detail: 0 },
-  '四維道與八德道': { tri: 63455, detail: 37256 },
-  '東側校舍': { tri: 22130, detail: 14268 },
+  '體育館南側小球場': { tri: 106, detail: 0 },
+  '四維道與八德道': { tri: 101732, detail: 47384 },
+  '東側校舍': { tri: 27234, detail: 12588 },
   '風雩樓': { tri: 2318, detail: 704 },
   '樂活館': { tri: 2644, detail: 1080 },
   '大仁樓': { tri: 3472, detail: 1440 },
@@ -124,7 +123,7 @@ B27[14]    XZ 0.0000    holes 0→0    base 0.0000→3.8916    top 21.6060→21.
   '大勇樓': { tri: 10418, detail: 8128 },
   '集英樓': { tri: 3924, detail: 2994 },
   '新聞館': { tri: 7190, detail: 4088 },
-  '環校道路與醉夢溪': { tri: 149678, detail: 42420 }
+  '環校道路與醉夢溪': { tri: 166533, detail: 43428 }
 }
 gate 正門 站位正常 12.7 / 12.7 0.02
 avenue 校園大道 站位正常 8.0 / 8 0.02
@@ -192,6 +191,12 @@ zh-deck 院牌與退縮平台 站位正常 1.6 / 1.59 0.02
 zh-glass 中庭弧形玻璃 站位正常 1.6 / 1.55 0.02
 zh-terrace 綜院廣場右側 站位正常 1.7 / 1.69 0.02
 zh-roof 雙塔上層與屋簷 站位正常 1.7 / 1.68 0.13
+通過 資訊樓庭院圓梯 423
+通過 電算、資訊前庭 283
+通過 中圖側道通沿溪道路 1140
+通過 行政後場通河堤 1660
+通過 網球場風雨走廊 673
+通過 井塘樓西側車道 743
 通過 羅馬廣場至綜院院名牆 845
 通過 綜院前場經連儂牆到操場 1141
 通過 綜院無階坡道往分館 763
@@ -270,5 +275,6 @@ zh-roof 雙塔上層與屋簷 站位正常 1.7 / 1.68 0.13
 通過 井塘樓前路 2678
 通過 集英樓支路 1298
 碰撞格網與逐牆判斷相符 5000 點
-水平柏油 519 面、鋪磚 1769 面，重疊 0 對，合計 0.000000 平方公尺
-道路最上層材質與同高重疊檢查通過 35 點
+水平柏油 644 面、鋪磚 2115 面，重疊 0 對，合計 0.000000 平方公尺
+道路最上層材質與同高重疊檢查通過 85 點
+兩橋雙向通行、橋下穿越、分層碰撞及渡賢橋回程高度通過 6129 步，烘焙面抽查 137 點

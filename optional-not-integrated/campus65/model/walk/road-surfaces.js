@@ -1,4 +1,5 @@
 import {BufferGeometry,Float32BufferAttribute,ShapeUtils,Vector2,Vector3} from 'three';
+import {informationCourt,aerialRoads} from './aerial.js';
 import {asphalt,halfPlaza,siweiZ} from './road-materials.js';
 
 // 位置沿用空照白模，柏油與人行道的分界參照街景。更新範圍依總務處
@@ -61,9 +62,9 @@ export function buildRoads(k,{walk,plaza,permeable,avenue}){
  area(walk,-46.6,westEdge,south,-24.6,.014);
  patch(walk,[[-46.6,north],[-42.8,north],[-42.8,-46.59],[-32.47,south],[-46.6,south]],.014);
  area(walk,-46.6,-25,-56.55,-52.95,.016);
- area(walk,-25,4,-75.45,-52.95,.014);
- area(walk,6.2,12.1,-97.7,-52.95,.014);
- area(walk,16.3,20.55,-97.7,-52.95,.014);
+ informationCourt(k,{area,line},walk);
+ area(walk,10.6,12.1,-97.7,-52.95,.014);
+ area(walk,16.3,17.5,-97.7,-52.95,.014);
  area(permeable,12.1,16.3,-97.7,-52.95,.018);
  for(const [a,b] of [[-73,-65],[-62,-55]]){
   area(green,8,10.52,a,b,.019);area(green,17.7,19.8,a,b,.019)
@@ -160,14 +161,21 @@ export function buildRoads(k,{walk,plaza,permeable,avenue}){
  for(const [x,w,end] of [[27.4,6,35.75],[69.8,5.3,38.2]]){
   area(walk,x-w/2-1.45,x+w/2+1.45,-24.6,end,.013);
   area(asphalt,x-w/2,x+w/2,-24.6,end);
-  for(const s of [-1,1])line(x+s*(w/2-.15),-20.92,x+s*(w/2-.15),x===27.4?end:end-.42,red,.12);
+  // 車格、臨停區和停車場出入口中斷紅線。
+  const edges=x===27.4
+   ? [[[-20.92,21.87]],[[-20.92,.72],[22.94,end]]]
+   : [[[-20.92,-15.8],[-3,1.1],[11.8,end-.42]],[[-20.92,-15.8],[-2.7,3],[14.8,20.97],[30,end-.42]]];
+  for(const [i,runs] of edges.entries()){
+   const u=x+(i?1:-1)*(w/2-.15);
+   for(const [a,b] of runs)line(u,a,u,b,red,.12)
+  }
   cross(x,-22.8,w,Math.PI/2)
  }
  // 空照上的乘車道到八角亭前（26.5，46.5）。車道於既有行道樹旁內收。
  area(walk,22.95,31.85,35.75,46.5,.013);
  patch(asphalt,[[24.4,35.75],[30.4,35.75],[27.43,39.12],[27.43,41.25],[28.51,44.17],
   [28.51,46.5],[24.49,46.5],[24.14,41.25],[24.14,39.12]]);
- line(24.55,35.75,24.29,39.12,red,.12);
+
  line(30.25,35.75,27.28,39.12,red,.12);
  line(27.28,39.12,27.28,41.25,red,.12);
  line(27.28,41.25,28.36,44.17,red,.12);
@@ -177,5 +185,6 @@ export function buildRoads(k,{walk,plaza,permeable,avenue}){
   line(25.64,z+(i<0?2.18:0),29.16,z+(i>0?2.18:0),yellow,.089,i>0?.03:.032)
  }
  for(let i=0;i<6;i++)line(28.22,1+i*4.32,30.14,1+i*4.32,white,.105);
- line(28.22,1,28.22,22.6,white,.1,.032)
+ line(28.22,1,28.22,22.6,white,.1,.032);
+ aerialRoads(k,{area,patch,line,cross},walk);
 }

@@ -231,15 +231,27 @@ function center(k,F,j,l,h,steps,door){
 function info(k,F,id,j,l,h,glass){
  const {box:B,plane:P,wall:W}=F;
  if(id===2){
-  if(j===3){
-   k.cyl(-9.04,h+.762,-83.045,1.33,1.33,1.44,'#f4e8d5',.014,16);
-   k.cyl(-9.04,h+1.522,-83.045,1.29,1.45,.134,'#a2917b',.011,16)
+  // 空拍 17、21，圓弧樓梯間各層的深色開口、外挑欄板和屋頂框架。
+  if(j===8){
+   const x=-9.04,z=-81.48;
+   for(let i=0;i<6;i++){
+    const y=h*i/6;
+    k.cyl(x,y+1.54,z,1.81,1.81,h/6,'#526672',0,16);
+    k.cyl(x,y+.46,z,1.94,1.94,.96,cream,.016,16);
+    for(const side of [-1,1])k.box(x+side*1.49,y+1.55,z+1,.14,3.11,.18,cream)
+   }
+   k.cyl(x,h+.11,z,1.95,1.95,.22,cream,.018,16);
+   for(const side of [-1,1])k.box(x+side*1.38,h+.68,z+1,.18,1.22,.18,cream);
+   k.cyl(x,h+1.31,z,1.76,1.76,.21,'#a7aca7',.016,16);
+   k.cyl(x,h+.66,z-1.65,.71,.74,1.44,'#e4e1d4',.014,12)
   }
   B(0,h-.107,.042,l+.09,.23,.186,dark);return true
  }
  if(id===1&&j===0){
   B(0,h-.13,.19,l+.32,.34,.72,'#3c545b',.017,.034);
   for(let i=0;i<4;i++)script(k,F,(i-1.5)*1.56,h-1.545,.101,1.34,1.41,'資訊大樓'[i],'#232c33');
+  B(0,h+.107,-5.9,l-.23,.064,11.38,'#94968d');
+  for(const side of [-1,1])B(side*(l/2-.12),h+.235,-5.95,.17,.39,11.86,cream);
   const height=h-3.02;
   const vent=tile(k,'vent',r=>{r(0,0,192,192,steel);for(let i=0;i<8;i++)r(0,i*24,192,17,'#d0cdc5')});
   for(let s of [-1,1]){
@@ -249,6 +261,29 @@ function info(k,F,id,j,l,h,glass){
    B(s*.12,height/2,.092,.147,height,.239,cream)
   }
   for(let r=0;r<=6;r++)B(0,r*height/6,.095,3.39,.146,.33,'#46606d');
+  return true
+ }
+ if(id===0&&j===15){
+  // 正面退縮走廊與六層水平欄板。保留既有白模牆及其碰撞。
+  const dy=h/6;
+  P(0,h/2,.035,l-.22,h-.28,glass,7,6);
+  for(let i=0;i<6;i++){
+   const y=dy*i;
+   B(0,y+.33,.42,l,.66,.88,'#e7e4dc',.016);
+   B(0,y+.87,.77,l,.07,.11,steel);
+   B(0,y+1.04,.77,l,.064,.11,steel)
+  }
+  for(let i=0;i<=5;i++)B((l-.35)*(i/5-.5),h/2,.72,.32,h,.38,cream,.013);
+  B(0,h,.36,l+.23,.43,1.31,cream,.018);
+  for(const x of [-.14,l/2-.18])B(x,h+.32,-5.31,.17,.59,10.64,'#c6c4b9');
+  B(-.07,h+.108,-4.9,l-.36,.068,9.34,'#92958e');
+  for(let i=0;i<=9;i++)B((i/9-.5)*(l-.38),h+.54,.09,.054,.88,.054,steel);
+  for(const y of [.53,.91])B(0,h+y,.09,l,.047,.068,steel);
+  for(let i=0;i<3;i++){
+   const u=-6.8+i*1.86;
+   B(u,h+.59,-7.8,1.52,.94,1.01,'#dbdbd0',.013);
+   B(u,h+.61,-7.26,1.24,.65,.049,steel)
+  }
   return true
  }
  if(id===0&&j===13){

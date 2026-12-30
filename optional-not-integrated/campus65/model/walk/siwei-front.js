@@ -11,11 +11,12 @@ import { glass, sequence, stone, facadePanes } from '../src/world/exterior-mater
 export function buildExterior() {
   const { pane, finish } = facadePanes();
   /* ---------- 四維堂外觀 ---------- */
-  const SW=stone('#bbb8ae',[3,3]), SW2=stone('#b2afa6',[2,2]);
-  const frame='#e7e4d7', edge='#b9b4a3', sill='#575752';
-  // 入口退入外牆 58 公分，兩旁牆墩和簷下樑維持原有外緣，屋頂仍在 12 公尺。
+  const SW=stone('#b5b5ad',[3,3]), SW2=stone('#a4a69f',[2,2]);
+  const frame='#eeefe8', edge='#c1c2b9', sill='#565e61';
+  // 中央門廳的前緣是女兒牆，後方留三格凹頂。門窗、簷下與踏階仍在原位。
   const hall=CAMPUS_GUIDE.hallFront;
-  block(hall.x,7.92,hall.z,hall.width,8.16,hall.depth,SW,.045);
+  block(hall.x,7.33,hall.z,hall.width,6.98,hall.depth,SW,.045);
+  block(hall.x,11.41,-76.12,hall.width,1.18,.24,SW,.018);
   block(hall.x,1.92,hall.z-.29,hall.width,3.84,hall.depth-.58,SW);
   for(const sign of [-1,1]) {
     block(sign*5.46,1.92,-76.3,3.08,3.84,.6,SW,.027);

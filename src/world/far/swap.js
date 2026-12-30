@@ -7,7 +7,7 @@ import { CORRIDOR_SIGN, FRAME, dormBlock, southBank, toSource, toViewer } from '
 import { dormFog } from './mesh.js';
 import { land, town } from '../environment/mountains.js';
 import { FOLIAGE } from '../vegetation.js';
-import { campus65, fromBase } from '../../campus65/coords.js';
+import { campus65, fromBase, model, scale } from '../../campus65/coords.js';
 
 const boxDist = (b, x, z) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)), v = new THREE.Vector3(), M = new THREE.Matrix4();
 const near = (viewer, map, x, z) => { const p = toSource(viewer, map, [x, 0, z]); return boxDist(FRAME[map], p[0], p[2]); };
@@ -39,18 +39,36 @@ const north = (x, z) => z < -96 || (x > 121 && z < -24);
 /** 教學區的地形只蓋到這裡，再往東沿用宿舍區自己的坡地，不然會看到一道斷面 */
 const eastern = (x, z) => x > 232 && z > -190;
 
-// 教學區遠景只烘焙到環山一道路口。從新橋面末端緩彎接到該處，不進入換場區。
+// 校內橋面和教學區遠景各有斜切的端面，依兩端的實際頂點補引道及兩側土坡。
 function bridgeEnd() {
-  const a = fromBase(-21, 214.3), [x, , z] = toViewer('downhill', 'teaching', [-104.5, 0, 134.2]);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([
-    a.x - 3.65, .215, a.z, a.x + 3.65, .215, a.z,
-    a.x - 2.45, .24, a.z - 3.1, a.x + 4.65, .24, a.z - 1.65,
-    x - 3.25, .32, z - 1.55, x + 3.25, .32, z + 1.55,
-  ], 3));
-  g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]);
+  const a = fromBase(-21.055, 214.45), h = model.ground(a.x, a.z + .2);
+  const half = 9.51 * scale / (2 * Math.hypot(1, .1));
+  // roadJoin 的北端兩角，來自 teaching.bin 量化後的同一條邊。
+  const rows = [
+    [[a.x - half, h, a.z + half * .1], [a.x + half, h, a.z - half * .1]],
+    [[a.x - 3.49, h + .03, a.z - 2.36], [a.x + 3.09, h + .03, a.z - 2.36]],
+    [[-107.09375, 1.25, 133.90625], [-101.90625, 1.25, 134.6875]].map(p => toViewer('downhill', 'teaching', p)),
+  ];
+  const pos = [], col = [], idx = [], g = new THREE.BufferGeometry();
+  const paint = (points, color) => {
+    const i = pos.length / 3, c = new THREE.Color(color);
+    for (const p of points) { pos.push(...p); col.push(c.r, c.g, c.b); }
+    idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  };
+  for (let i = 0; i < 2; i++) {
+    const at = (k, t, up = 0) => rows[k][0].map((v, j) => v + (rows[k][1][j] - v) * t + (j === 1 ? up : 0));
+    const stripe = (u, v, color) => paint([at(i, u, .022), at(i, v, .022), at(i+1, v, .022), at(i+1, u, .022)], color);
+    paint([...rows[i], rows[i+1][1], rows[i+1][0]], '#5b6270');
+    paint([at(i, -.35, -2.5), at(i, 0), at(i+1, 0), at(i+1, -.35, -2.5)], '#86b061');
+    paint([at(i, 1), at(i, 1.35, -2.5), at(i+1, 1.35, -2.5), at(i+1, 1)], '#86b061');
+    stripe(.039, .063, '#d0524a'); stripe(.937, .961, '#f4f4ee');
+    if (i === 0) stripe(.49, .51, '#f2c84b');
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ color: '#b7ae99', gradientMap: land.material.gradientMap }));
+  const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: land.material.gradientMap }));
   m.name = '遠看版 渡賢橋南端';
   m.userData.noOcc = true;
   return m;

@@ -20,12 +20,23 @@ export const PLACE = {
 };
 // 兩張山上地圖的相對位置不變。渡賢橋換場點在教學區的 (-109.4, 142.4)。
 const bridge = fromBase(...campusStops['duxian-bridge']);
-const dx = bridge.x + 109.4, dz = bridge.z - 142.4;
+// 山下看過去對準遠景內烘焙的引道中心 x=-104.5，從教學區回望仍對準換場點。
+const dx = bridge.x + 104, back = bridge.x + 109.4, dz = bridge.z - 142.4;
 if (campus65) {
   PLACE.downhill.teaching.at = [dx, -.9, dz];
   PLACE.downhill.dorm.at = [dx + 105, 18.15, dz - 148];
-  PLACE.teaching.downhill.at = [-dx, -1.6, -dz];
-  PLACE.dorm.downhill.at = [dx + 105, -20.65, dz - 165];
+  PLACE.teaching.downhill.at = [-back, -1.6, -dz];
+  PLACE.dorm.downhill.at = [back + 105, -20.65, dz - 165];
+}
+// 等候山下橋面建好後校正遠景。烘焙引道在當地高 1.25，橋北緣高 .05。
+// 保留兩張山上地圖的 19.05 公尺相對高差，橋頭換場不動平面座標。
+export function alignCampusBridge(ground) {
+  if (!campus65) return;
+  const height = ground(bridge.x, bridge.z);
+  PLACE.downhill.teaching.at[1] = height + .1 - 1.25;
+  PLACE.downhill.dorm.at[1] = PLACE.downhill.teaching.at[1] + 19.05;
+  PLACE.teaching.downhill.at[1] = .05 - height;
+  PLACE.dorm.downhill.at[1] = PLACE.teaching.downhill.at[1] - 19.05;
 }
 /** 被看的地圖上的點 → 看的人的座標。turn 只會是 0 或半圈 */
 export function toViewer(viewer, source, [x, y, z]) {

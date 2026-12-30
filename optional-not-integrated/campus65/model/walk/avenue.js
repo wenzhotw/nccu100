@@ -354,10 +354,10 @@ function frond(){
   const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(points,3));geo.computeVertexNormals();
   return geo
 }
-function boulevard(k,mat){
-  const {box,cyl,plane,near,tree,wall}=k;
+export function palmRow(k){
+  const {wall,cyl,near}=k;
   const leaf=frond();
-  function palm(x,z,h){
+  return function palm(x,z,h){
     wall(x,z,.65,.65);
     cyl(x,h/2,z,.223,.336,h,'#bcae96',.032,8);
     cyl(x,h+.509,z,.252,.237,1.21,'#7ea84c',.019,8);
@@ -367,6 +367,10 @@ function boulevard(k,mat){
     }
     near(45,()=>{for(let i=0;i<4;i++)cyl(x,h-.33-i*.729,z,.247+i*.012,.255+i*.012,.057,'#a48d70',0,8)})
   }
+}
+function boulevard(k,mat){
+  const {box,cyl,plane,near,tree,wall}=k;
+  const palm=palmRow(k);
   function lamp(x,z){
     wall(x,z,.367,.367);
     box(x,.239,z,.216,.466,.216,iron,.014,.035);

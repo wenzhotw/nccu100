@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as walk from 'virtual:campus65';
 import { scene, MOBILE } from '../core/engine.js';
 import { colliders, obbC } from '../core/collision.js';
+import { alignCampusBridge } from '../world/far/placement.js';
 import { registerHeight, registerZone } from '../world/registry.js';
 import { bindModel, fromBase, toBase, scale } from './coords.js';
 import { registerNativeCharacter } from '../actors/character-part-sources.js';
@@ -59,6 +60,7 @@ function update(camera,state) {
 // 標題先選取遠景，避免預熱時同時上傳近、遠兩版。
 walk.detail({x:X,z:Z+69},false,true,MOBILE);
 bindModel({...walk,ground,within,hit,update});
+alignCampusBridge(ground);
 registerHeight((x,z,h)=>{
   const y=ground(x,z,h);
   return y>.02 ? y : null; // 留給游泳等劇情註冊水面高度
@@ -68,15 +70,11 @@ for(const b of walk.walls) {
   obbC(x,z,b.w*scale,b.d*scale,Math.atan2(b.s,b.c));
   const c=colliders.at(-1);
   c.campus65=true;
+  // 與試走版共用橋欄與橋台的垂直範圍，保留濟賢橋下的沿溪道路。
+  if(b.bottom!==undefined)c.bottom=b.bottom*scale;
+  if(b.top!==undefined)c.top=b.top*scale;
   if(Math.abs(b.z+74.488)<.001 && Math.abs(b.w-.4125)<.001) c.fountain=true;
 }
-// 濟賢橋欄杆只限制橋面，橋下步道保持暢通。
-for(const side of [-1,1]) {
-  const {x,z}=fromBase(146.15+side*3.23,39.5);
-  obbC(x,z,.1*scale,7.5*scale,0);
-  colliders.at(-1).bottom=1.8;
-}
-
 const landmarks=walk.places.slice(0,26).concat(walk.places.filter(([key])=>
   ['dayong','daren','lohas','pool','nine','dazhi','library','fengyu','social','stand'].includes(key)));
 registerZone(10,p=>{

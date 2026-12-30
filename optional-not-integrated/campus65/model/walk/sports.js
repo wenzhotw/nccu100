@@ -276,7 +276,7 @@ function track(k,p,net){
  }
  const lane=k.plane(ox,.16,oz,1,1,lanes),geo=new BufferGeometry();
  geo.setAttribute('position',new Float32BufferAttribute(pos,3));geo.setAttribute('uv',new Float32BufferAttribute(uv,2));geo.setIndex(ind);geo.computeVertexNormals();lane.geometry=geo;
- k.poly(inner,.148,.164,'#bcc6c6');k.poly(p[2],.158,.175,'#85c85e');
+ k.poly(inner,.148,.164,'#69b6d9');k.poly(p[2],.158,.175,'#85c85e');
  k.floor((x,z)=>x>-91&&x<9&&z>13&&z<128&&inside(inner,x,z)?(inside(p[2],x,z)?.175:.164):0);
  for(let i=-7;i<=7;i++)if(i%2===0)t.flat(i*5.6,.181,0,5.6,58,'#7fc158');
  for(const s of [-1,1]){
@@ -289,6 +289,14 @@ function track(k,p,net){
    })
   }
  }
+ // 空拍 6、7、19。球門區與禁區各自從底線內縮，端部留藍色緩衝區。
+ for(const side of [-1,1]){
+  for(const [depth,w] of [[4.25,14.7],[12.6,30.2]]){
+   t.flat(side*(42.09-depth),.191,0,.116,w,'#e9eac1');
+   for(const edge of [-1,1])t.flat(side*(42.09-depth/2),.192,w*edge/2,depth,.114,'#e9eac1')
+  }
+ }
+ t.flat(0,.191,0,.117,50.62,'#e9eac1');
  // 930、963、1170 秒。草場兩端都是球門，綜院側另有高門柱及橫梁。
  for(const side of [-1,1]){
   t.flat(0,.188,side*25.33,84.28,.108,'#e9eac1');
@@ -554,7 +562,12 @@ function gymCourt(k,[p]){
   t.flat(0,.156,4.93*s,23.68,.113,white);
   t.flat(11.81*s,.156,0,.112,9.88,white)
  }
- t.flat(0,.156,0,.125,9.86,white)
+ t.flat(0,.156,0,.125,9.86,white);
+ for(let i=0;i<24;i++){
+  const a=i*PI/12;
+  const [x,z]=t.p(2.41*Math.cos(a),2.41*Math.sin(a));
+  k.flat(x,.16,z,.104,.645,white,t.a-a)
+ }
 }
 
 export function sports(k,buildings){

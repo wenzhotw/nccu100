@@ -8,7 +8,7 @@ import {makeLion} from './lions.js';
 import {buildExterior} from './siwei-front.js';
 import {businessParts} from './commerce.js';
 import {buildTower} from './tower.js';
-import {lawParts} from './law.js';
+import {lawParts,lawRoof} from './law.js';
 
 export function adminFront(k,granite,glass){
  // 原版門廊只有一道淺平台，現在中央門底接新平台。石材兩翼和頂樓的退縮分開對位。
@@ -106,8 +106,9 @@ export function computer(k){
 }
 export function law(k){
  // 主牆對齊兩個北側轉角，西端凸盒、石碑與入口各自使用自己的出挑深度。
- const z0=-37.94,X=188.44;
- fit(lawParts,v=>v.set(X-v.x*.955,v.y*.967,z0+(8-v.z)*(v.z>8?.94:1.29)+v.x*.006));
+ const z0=-37.94,X=188.44,sy=.967;
+ fit(lawParts,v=>v.set(X-v.x*.955,v.y*sy,z0+(8-v.z)*(v.z>8?.94:1.29)+v.x*.006));
+ lawRoof(k,sy);
  k.wall(X,-27.34,49.12,17.29);
  const door=X+4*.955,stone=X-4.08*.955;
  for(const s of [-1,1])k.wall(door+s*4.2*.955,-39.32,.09,2.17);

@@ -5,6 +5,7 @@ import {miniadmin} from './miniadmin.js';
 import {avenue} from './avenue.js';
 import {sports} from './sports.js';
 import {facades} from './facades.js';
+import {roofDetails} from './roof-details.js';
 import {eastDetail} from './east-detail.js';
 import {westDetail} from './west-detail.js';
 import {front} from './admin.js';
@@ -113,7 +114,10 @@ export function build(){
  section('正門與校園大道',()=>avenue(k));
  section('商院、電算與法學院',()=>{commerce(k);computer(k);law(k)});
  section('綜合院館穿堂',()=>zhPassage(k));
- section('校舍',()=>facades(k,group(3,5,8,9,10,11,13,15,16,17,18,19,20,21,22,23,24,25,27,28,38,39,40,41,42,44,45,46,47)));
+ section('校舍',()=>{
+  facades(k,group(3,5,8,9,10,11,13,15,16,17,18,19,20,21,22,23,24,25,27,28,38,39,40,41,42,44,45,46,47));
+  roofDetails(k,D.buildings);
+ });
  section('羅馬廣場與運動區',()=>sports(k,group(6,12,26,29,30,31,32,33,35)));
  const materials=makePaving(k);
  section('四維道與八德道',()=>{paving(materials);park()});

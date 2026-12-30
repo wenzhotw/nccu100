@@ -70,7 +70,9 @@ function stairExit(room, p) {
   if (campus65 && !room) {
     // 濟賢橋和溪邊道路重疊的區段，橋面先走回北側坡道。
     const { x, z } = toBase(p.x, p.z);
-    return Math.abs(x - 146.15) < 3.4 && z >= 32 && z < 78.3 && p.y > 1.8 ? fromBase(146.15, 31) : null;
+    if (Math.abs(x - 146.15) > 3.315 || z < 32 || z >= 78.3) return null;
+    // 未附高度的點採用該處預設樓層。只有沿溪車道重疊區才預設走下層。
+    return model.ground(p.x, p.z, p.y ?? 0) > 1.8 ? fromBase(146.15, 31) : null;
   }
   if (room || p.x < 130.82 || p.x > 141 || Math.abs(p.z+10)>1.16) return null;
   const feet = p.y ?? (Math.hypot(p.x-pos.x,p.z-pos.z)<.2 ? pos.y : 0);
@@ -131,9 +133,12 @@ export function navTo(stop) {
   way.ready = false; clear();
   if (!stop) { target = null; return; }
   const room = state.room || null;
-  target = { x: stop.x, z: stop.z, room, door: doorAt(room, stop) }; tint(stop.own);
+  const ramp = campus65 && !room && stairExit(room, stop);
+  const goal = ramp || stop;
+  target = { x: goal.x, z: goal.z, room, door: doorAt(room, stop), deck: ramp ? {x:stop.x, z:stop.z} : null };
+  tint(stop.own);
   if (!map) return;
-  map.traced = -1; if (Math.hypot(map.x - stop.x, map.z - stop.z) > 0.3) map.goal = -1;
+  map.traced = -1; if (Math.hypot(map.x - goal.x, map.z - goal.z) > 0.3) map.goal = -1;
 }
 
 export function navTick(dt) {
@@ -162,18 +167,20 @@ function work() {
   if ((map.traced === map.cell && !exit && !map.onStair) || (way.ready && map.age < REFRESH)) return false;
   map.traced = map.cell; map.age = 0;
   map.onStair = !!exit;
-  way.ready = path.trace(origin.x, origin.z, map.cell, map.x, map.z, exit ? pos : null);
+  way.ready = path.trace(origin.x, origin.z, map.cell, map.x, map.z, exit ? pos : null, target.deck);
   if (!way.ready) return false;
-  if (exit) Object.assign(ahead,exit);
+  if (exit) Object.assign(ahead,target.deck || exit);
   else path.ahead(AHEAD, ahead);
   way.meters = Math.max(1, Math.round(path.length));
   if (path.length > CLOSE && state.grounded) {
     const place = map.room ? rooms[map.room].scene : scene; if (trail.parent !== place) place.add(trail);
     if(exit) clear(); // 上下層共用的平面範圍只顯示方向，平台以外才鋪足跡
-    else lay(path, groundH, calm.matches);
+    else lay(path, target.deck && pos.y > 1.8 ? deckHeight : groundH, calm.matches);
   }
   return false;
 }
+
+const deckHeight = (x,z) => groundH(x,z,null,pos.y);
 
 export function navWay() {
   const dx = ahead.x - pos.x, dz = ahead.z - pos.z;
@@ -193,15 +200,18 @@ export function navPlan(room, from, to) {
   const finish = (pts, meters) => { plan.pts = pts; plan.meters = Math.max(1, Math.round(meters)); return (plan.done = true); };
   if (FLOORS.test(room || '')) { plan.straight = true; finish([[from.x, from.z], [to.x, to.z]], Math.hypot(to.x - from.x, to.z - from.z)); return plan; }
   const exit = stairExit(room, from), origin = exit ?? from;
+  const ramp = campus65 && !room && stairExit(room, to);
+  const dest = ramp || to;
   const chart = chartOf(room, doorAt(room, to)), { grid } = chart, flow = createFlow(grid), path = createPath(grid, flow); let cell = -1;
   const work = () => {
     if (!paint(chart, 12)) return false;
     if (cell < 0) {
-      cell = grid.nearest(origin.x, origin.z, 3); const goal = grid.nearest(to.x, to.z, 3); if (cell < 0 || goal < 0) return (plan.none = plan.done = true);
-      if (Math.hypot(grid.xOf(goal) - to.x, grid.zOf(goal) - to.z) > 0.5) plan.at = { x: grid.xOf(goal), z: grid.zOf(goal) }; flow.start(goal, cell);
+      cell = grid.nearest(origin.x, origin.z, 3); const goal = grid.nearest(dest.x, dest.z, 3); if (cell < 0 || goal < 0) return (plan.none = plan.done = true);
+      if (!ramp && Math.hypot(grid.xOf(goal) - to.x, grid.zOf(goal) - to.z) > 0.5) plan.at = { x: grid.xOf(goal), z: grid.zOf(goal) }; flow.start(goal, cell);
     }
     if (!flow.run(400, cell)) return false;
-    if (!path.trace(origin.x, origin.z, cell, plan.at.x, plan.at.z, exit ? from : null)) return (plan.none = plan.done = true);
+    const end = ramp || plan.at;
+    if (!path.trace(origin.x, origin.z, cell, end.x, end.z, exit ? from : null, ramp ? to : null)) return (plan.none = plan.done = true);
     return finish(Array.from({ length: path.n }, (_, k) => [path.pts[k * 2], path.pts[k * 2 + 1]]), path.length);
   };
   plan.step = ms => { const until = performance.now() + ms; while (!plan.done && !work() && performance.now() < until); return plan.done; };

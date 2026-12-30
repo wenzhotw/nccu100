@@ -125,13 +125,13 @@ export function resizeCampus(p){
  }
 }
 export const walls=[],floors=[];
-function wall(x,z,w,d,yaw=0){walls.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),w:w*.5,d:d*.5})}
+function wall(x,z,w,d,yaw=0,levels){walls.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),w:w*.5,d:d*.5,...levels})}
 export function hit(x,z,r=.4,level=0,all=false){
- if(level>1.8&&Math.abs(baseX(x)-146.15)<4&&baseZ(z)>=32&&baseZ(z)<=47&&Math.abs(baseX(x)-146.15)>3.13-r/factor)return true;
  x=baseX(x);z=baseZ(z);r/=factor;
  for(let b of (!all&&index&&r<=1.1?(index.get(key(Math.floor(x/8),Math.floor(z/8)))||empty):walls)){
   const dx=x-b.x,dz=z-b.z;
   if(Math.abs(dx)>b.w+b.d+r||Math.abs(dz)>b.w+b.d+r)continue;
+  if((b.bottom!==undefined&&level<b.bottom*factor)||(b.top!==undefined&&level>=b.top*factor))continue;
   const u=Math.abs(dx*b.c-dz*b.s)-b.w,v=Math.abs(dx*b.s+dz*b.c)-b.d;
   if(u<r&&v<r&&(u<0||v<0||u*u+v*v<r*r))return true;
  }

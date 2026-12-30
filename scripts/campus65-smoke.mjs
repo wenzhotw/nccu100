@@ -62,16 +62,28 @@ try {
  const routes=await page.evaluate(async()=>{
    const {pos,spots,campus65:{fromBase}}=__game, plan=await __guide.planner();
    const targets=Object.fromEntries(['siwei-hall','business-1f','gym','swimming-hall','zonghe-library','uphill-campus','uphill-teaching'].map(id=>[id,spots.find(s=>s.id===id+'-enter')]));
-   Object.assign(targets,{library:fromBase(108.6,-30),roman:fromBase(-49.2,-29.8),track:fromBase(-40.7,70.5),fountain:fromBase(50.1,-84.4),admin:fromBase(1.42,-46.6)});
+   Object.assign(targets,{library:fromBase(108.6,-30),roman:fromBase(-49.2,-29.8),track:fromBase(-40.7,70.5),fountain:fromBase(50.1,-84.4),admin:fromBase(1.42,-46.6),
+     info:fromBase(-9.16,-78),education:fromBase(265.8,-14),tennis:fromBase(31.68,83),bridge:fromBase(146.15,67)});
    const results={};
    for(const [id,target] of Object.entries(targets)) {
      const p=plan(null,pos,target);
      for(let k=0;k<300 && !p.done;k++) p.step(30);
      results[id]=p.done&&!p.none&&p.pts?.length?p.meters:0;
    }
+   // 兩層在同一個位置不可互通。上橋須繞到引道，同層則走直線。
+   const deck={...fromBase(146.15,67),y:4.75},low={...fromBase(146.15,40.4),y:0};
+   const ramp=fromBase(146.15,31);
+   for(const [id,a,b,via] of [['deckFromCreek',low,deck,true],['creekFromDeck',deck,low,true],
+     ['onDeck',deck,{...low,y:4.75},false],['alongCreek',fromBase(138,40.4),fromBase(154,40.4),false]]){
+     const p=plan(null,a,b);
+     for(let k=0;k<300 && !p.done;k++) p.step(30);
+     if(!p.done||p.none||!p.pts.length||p.pts.some(([x,z])=>Math.hypot(ramp.x-x,ramp.z-z)<.5)!==via)
+       throw Error('兩層路線不符 '+id+' '+JSON.stringify(p.pts));
+     results[id]=p.meters;
+   }
    return results;
  });
- console.log('從校門導航（公尺）',routes);
+ console.log('校門與橋上下層導航（公尺）',routes);
  await page.evaluate(()=>__bz26.accept());
  await page.waitForFunction(()=>__bz26arch.arch.active&&__bz26programs.active&&__bz26radio.active);
  const festival=await page.evaluate(()=>{
@@ -90,6 +102,18 @@ try {
  await page.evaluate(()=>__bz26.leave());
  await page.waitForFunction(()=>!__bz26programs.active&&!__bz26radio.active);
  assert.ok(Object.values(routes).every(x=>x>0));
+ // 在同一個 XZ 座標分別以行走中的橋面及橋下高度進入，檢查正式碰撞和角色腳底。
+ const deck=await page.evaluate(()=>{
+   const {heightAt,campus65:{fromBase,canStand}}=__game;
+   function at(x,z,feet){
+     const p=fromBase(x,z), y=heightAt(p.x,p.z,null,feet);
+     return {y,free:canStand({...p,y},null)};
+   }
+   return {upper:at(146.15,40.4,5),lower:at(146.15,40.4,0),rail:at(149.3,40.4,5),underRail:at(149.3,40.4,0)};
+ });
+ console.log('濟賢橋雙層碰撞',deck);
+ assert.ok(deck.upper.free&&Math.abs(deck.upper.y-5.85*.8125)<.001);
+ assert.ok(deck.lower.free&&deck.lower.y<.03&&!deck.rail.free&&deck.underRail.free);
  const checkDoors=await page.evaluate(()=>{
    const {world,spots,campus65:{canStand}}=__game;
    return Object.entries(world.interiors).filter(([,d])=>d.returnTo&&!d.returnRoom).map(([id,d])=>[id,canStand(d.returnTo,null),d.entrance?.auto||!d.entrance||canStand(d.entrance,null)]);
@@ -118,7 +142,7 @@ try {
    const out=await page.evaluate(id=>{
      const {pos,world,campus65:{canStand}}=__game;
      const d=world.interiors[id].returnTo;
-     return {x:pos.x,z:pos.z,clear:canStand(pos,null),error:Math.hypot(pos.x-d.x,pos.z-d.z)};
+     return {x:pos.x,y:pos.y,z:pos.z,clear:canStand(pos,null),error:Math.hypot(pos.x-d.x,pos.z-d.z)};
    },id);
    console.log('往返',...result,out);
    assert.ok(out.clear&&out.error<.5,id);
@@ -135,6 +159,7 @@ try {
  assert.ok(await page.evaluate(()=>__game.rooms['uphill-teaching'].scene.getObjectByName('遠看版 downhill')!==undefined));
  const bus=await visit('uphill-teaching','bus');
  assert.ok(Math.abs(foot.z-bus.z)>100);
+ assert.ok(Math.abs(foot.y-2.65*.8125)<.001 && bus.y<.05,'步行下山須站在渡賢橋上，公車到平地');
  await visit('uphill-campus','bus');
  await visit('dah-hsian','gate');
  assert.ok(checkDoors.every(([,a,b])=>a&&b));

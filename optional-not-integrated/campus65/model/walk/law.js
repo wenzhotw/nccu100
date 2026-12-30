@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { scene } from '../src/core/engine.js';
 import { GRAD, basic, block, canvasTex, hText, plane, toon } from '../src/render/kit.js';
+import {solar, condenser} from './solar.js';
 const LAW = { x:0,z:0 };
 const L = 54;          // 東西長
 const D = 16;          // 南北寬
@@ -167,11 +168,9 @@ export function lawParts() {
   for(let y of [3.66,3.85])side(1.8,y,-.68,9.4,.09,.1,'#a24e3d');
   side(0,.51,.02,16,1.03,.22,DARK);
   for(let z of [-7.58,-.65,7.58])side(z,2.25,.05,.86,4.5,.31,DARK);
-  /* 屋頂：白色挑出平板，下緣一條深色陰影線，屋頂上兩個機房 */
+  /* 屋頂的白色挑出平板及下緣收邊。機房與設備在校正後的屋面座標定位。 */
   block(0, TOP + 0.45, 0, L + 2.2, 0.9, D + 2.2, W, 0.05, G);
   block(0, TOP + 0.02, 0, L + 1.8, 0.1, D + 1.8, toon('#8b8e93'), 0, G);
-  block(L / 2 - 4, TOP + 2.6, 2, 5, 3.4, 7, toon('#4a4d52'), 0.04, G);
-  block(-6, TOP + 1.9, -1, 9, 2.2, 6, toon('#55585d'), 0.04, G);
 
   /* 西端：白色大框（北半部）、框內兩個橘色凸盒、框頂字牌 */
   const ex = L / 2 + 0.45, f0 = 0.2, f1 = 7.6;
@@ -221,4 +220,32 @@ export function lawParts() {
     }
   });
   face(stoneX,1.3,10.431,6.95,2.58,basic({map:plate,transparent:true}));
+}
+
+// 空拍 4。從院名端朝東看，左為小片光電與冷凝機列，右為沿溪側長條植栽。
+export function lawRoof(k,topScale){
+  const y=(TOP+.9)*topScale;
+  const stone='#535965',trim='#e4e5de';
+  k.box(188.48,y+.064,-27.64,50.91,.13,20.42,'#b7bab1');
+  k.box(188.48,y+.19,-20.69,48.89,.14,5.89,'#9da85e');
+  for(const z of [-37.68,-23.74,-17.6]){
+    k.box(188.48,y+.56,z,50.93,1.09,.23,stone,.018);
+    k.box(188.48,y+1.12,z,51.08,.09,.32,trim);
+  }
+  for(const x of [163.13,213.83])k.box(x,y+.56,-27.64,.23,1.09,19.84,stone,.018);
+  k.box(164.45,y+1.25,-31.43,2.4,2.5,11.98,stone,.036);
+  k.box(164.45,y+2.54,-31.43,2.56,.11,12.03,trim);
+  solar(k,174.02,y+.129,-34.11,13.95,5.11,.48);
+  for(const x of [171.55,181.83]){
+    k.box(x,y+.65,-27.53,6.5,1.08,4.56,stone,.028);
+    const cap=k.cyl(x,y+1.87,-27.53,.16,1,1.4,'#5287b8',.021,4);
+    cap.scale.set(6.99/Math.SQRT2,1.4,5/Math.SQRT2);
+    cap.rotation.y=Math.PI/4;
+  }
+  for(let i=0;i<4;i++){
+    const x=184.12+i*3.87;
+    for(const z of [-35.23,-33.77,-32.31])condenser(k,x,y+.129,z);
+    k.box(x,y+.32,-30.7,.16,.15,1.97,'#d4d8d1');
+  }
+  k.box(191.57,y+.32,-29.76,15.1,.15,.18,'#d4d8d1');
 }

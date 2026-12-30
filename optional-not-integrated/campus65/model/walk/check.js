@@ -1,3 +1,4 @@
+import {checkBridges} from './bridge-check.js';
 import {checkRoads} from './road-check.js';
 import {build,regions} from './site.js';
 import {recordPolygons} from './kit.js';
@@ -70,3 +71,4 @@ for(let i=0;i<5000;i++){
 }
 console.log('碰撞格網與逐牆判斷相符 5000 點');
 checkRoads();
+checkBridges();
