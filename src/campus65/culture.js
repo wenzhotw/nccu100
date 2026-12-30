@@ -8,7 +8,8 @@ const anchors = {
   eco: [40, -161.5, 25, 87],
   // 人物和偽裝一起退到草帶，保留沿溪腳印、大樹和橋頭引導的原位置。
   'eco-yue-creek': [40, -161.5, 23.1, 87],
-  history: [0, -18.4, 48.5, -45],
+  // 粉筆圖對準噴水池前的鋪面，以真與各階段的長桌一起落在志希樓側草地，讓出四維道。
+  history: [0, -18.4, 49.89, -81.5],
   'history-zhixi': [-14, -32, 59.5, -74.8],
   'history-guofu': [14, -32, 41, -74.5],
   'history-poster': [-7.1, -42.2, 54, -63],
@@ -89,7 +90,12 @@ export function campusPack(line, pack) {
     const id = step.place || step.items?.[0]?.place, p = c.places[id];
     if (!p || p.room || !(step.look || step.outroLook)) return step;
     const view = shiftScene(line, { x: p.x, z: p.z, look: step.look, outroLook: step.outroLook }, id);
-    const outroLook = step.activity === 'life-last' ? boothView(step.outroLook) : view.outroLook;
+    let outroLook = step.activity === 'life-last' ? boothView(step.outroLook) : view.outroLook;
+    // 結尾從兩棵樹之間拍向桌心，避免棕櫚樹幹遮住立體書。
+    if (step.activity === 'history-theme' && outroLook) {
+      const [, , , x, , z] = outroLook;
+      outroLook = [x + 3.75, 2.6, z - 1.18, ...outroLook.slice(3)];
+    }
     return { ...step, look: view.look, outroLook };
   }) }));
   const props = pack.props?.map(prop => {

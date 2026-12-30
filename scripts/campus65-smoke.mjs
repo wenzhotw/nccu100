@@ -152,7 +152,7 @@ async function checkResidents(page){
 }
 // 支線和道具會在玩家走近時才載入。只查起點與同組道具，不改任務旗標。
 async function checkQuestResidents(page){
- for(const [id,prop] of [['eco-yue-creek','eco-bush'],['local-acha','local-cart'],['life-qing','life-booth']]){
+ for(const [id,prop] of [['eco-yue-creek','eco-bush'],['local-acha','local-cart'],['life-qing','life-booth'],['history-yizhen','history-table-0']]){
    const start=await page.evaluate(line=>__culture.lines().find(l=>l.id===line).start,id.split('-')[0]);
    await page.evaluate(p=>__game.teleport(p.x-5,p.z-5),start);
    await page.waitForFunction(([id,prop])=>__culture.npcAt(id)&&__culture.prop(prop)?.visible,[id,prop]);
@@ -163,6 +163,29 @@ async function checkQuestResidents(page){
    },{id,prop,start});
    assert.ok(ok,id+' 的導航、角色和道具應在同一處');
  }
+ // 校史長桌有自己的碰撞，等支線載入後再檢查四維堂往商院方向的整段路口。
+ const result=await page.evaluate(async()=>{
+   const {campus65:{canStand,fromBase}}=__game;
+   const npc=__culture.npcAt('history-yizhen'),p=npc.g.position,table=__culture.prop('history-table-0').position;
+   const axis=fromBase(49.89,-44.12).z;
+   let samples=0;
+   for(let x=-14;x<=0;x+=.25)for(let dz=-3;dz<=3;dz+=.5){
+     if(!canStand({x,z:axis+dz},null))throw Error('四維道路口受阻 '+[x,axis+dz]);
+     samples++;
+   }
+   const plan=await __guide.planner(),route=plan(null,fromBase(45.8,-133.3),p);
+   for(let k=0;k<300&&!route.done;k++)route.step(30);
+   if(!route.done||route.none||route.straight||!route.pts?.length||Math.hypot(route.at.x-p.x,route.at.z-p.z)>npc.spot.r)
+     throw Error('校門無法導航到以真身邊');
+   if(p.x>=-7||p.z<=-44||p.z>=-38||table.x>=-7||canStand(table,null))
+     throw Error('以真與長桌應在噴水池前的志希樓側草地，並保留桌子碰撞');
+   // 從大道靠近草地，確認可以在長桌前交談。
+   __game.teleport(p.x+1.25,p.z-.42);
+   for(let i=0;i<12&&__game.state.near!==npc.spot;i++)await new Promise(requestAnimationFrame);
+   if(__game.state.near!==npc.spot)throw Error('噴水池前無法和以真交談');
+   return {samples,meters:route.meters};
+ });
+ console.log('四維道路口淨空與以真導航',result);
 }
 async function checkFestivalResidents(page,on){
  await page.evaluate(({ids,on})=>{
@@ -442,6 +465,7 @@ try {
  await eastRoutes(page);
  await checkResidents(page);
  await climbJiying(page,'mobile-jiying-landing');
+ await checkQuestResidents(page);
  // 在舊檔與搖桿測試結束後取景，避免干擾效能抽樣、進度或鏡頭回復。
  // 保留前面的原始介面截圖。以下鏡頭沿路取景，隱藏仍指向角色位置的地名與效能面板。
  await page.addStyleTag({content:'body > *:not(#stage):not(canvas),#stage canvas + canvas[aria-hidden="true"]{visibility:hidden !important}'});
