@@ -12,19 +12,24 @@ import { C, bundle, dice, piece, shrub } from '../../../../world/past/bits.js';
 import { person } from '../../../../world/past/people.js';
 import { createTaipeiView } from '../../../../world/buildings/uphill-campus/taipei-view.js';
 import { BUS, QING, ROUND, SPOTS, bus, dorm, holding, sheet, stand, standSign, tent, thumb } from './parts.js';
+import { lifeView } from '../../../../campus65/camera.js';
+import { shiftScene } from '../../../../campus65/culture.js';
 
 /** 每個取景自己的大拇指，拍別的取景時藏起來。沒寫位置就用一般的 */
 function thumbs(k, views, spots = {}) { const list = Object.entries(views).map(([n, v]) => { if (spots[n] === null) return [n, null]; const g = k.group(0, 0, 0, 0, () => thumb(k, v, spots[n])); g.name = `大拇指 ${n}`; return [n, g]; }); return n => { for (const [m, g] of list) if (g) g.visible = m === n; }; }
 
 /* ---------- 山下的四張 ---------- */
 const SNAP = { lion: [-33.6, 2.4, -86.6, -35.6, 2.6, -83.2, 46], pool: [8, 1.8, -20, -2, 6, -60, 44], booth: [-34.4, 2.3, -87.2, -28.2, 1.4, -79.8, 36], wave: [-32.4, 1.7, -84, -28.5, 1.36, -80, 36] };
+for (const key of Object.keys(SNAP)) SNAP[key] = lifeView(`life-${key}`, SNAP[key]);
+const offset = shiftScene('life', { x: 0, z: 0 });
 export const snap = {
-  title: '擋到鏡頭的照片', base: 'campus', alone: true, staged: ['booth', 'wave'], bounds: 16, center: [-29, -81], views: SNAP,
+  title: '擋到鏡頭的照片', base: 'campus', alone: true, staged: ['booth', 'wave'], bounds: 16, center: [-29 + offset.x, -81 + offset.z], views: SNAP,
   build(k) {
     const only = thumbs(k, SNAP, { pool: { tip: [0.38, -0.5], root: [1.2, -1.6], r: 0.34 }, booth: { tip: [0.56, -0.5], root: [1.35, -1.5] }, wave: { tip: [0.68, -0.6], root: [1.4, -1.45], r: 0.26 } });
-    if (!campus.getObjectByName('culture-prop-life-booth')?.visible) k.group(-27.5, 0, -78.3, 0, () => { piece(k, 0, 0, 0, 0, h => { stand(h); tent(h); }); standSign(k); });   // 還沒走近過攤子，校園裡就還沒有它
+    if (!campus.getObjectByName('culture-prop-life-booth')?.visible) k.group(-27.5 + offset.x, 0, -78.3 + offset.z, 0, () => { piece(k, 0, 0, 0, 0, h => { stand(h); tent(h); }); standSign(k); });
     const busy = bundle(k, '在忙的阿晴', () => { person(k, -26.4, -78.7, { ...QING, turn: -1.9, pose: 'hold' }).head.rotation.x = 0.3; person(k, -28.4, -77.5, { top: '#7fa3c4', pants: '#4a5570', hair: '#2f2622', turn: 1.9, pack: '#6a9a4a' }); person(k, -29.5, -76.8, { top: '#d98a94', skirt: '#4a5068', style: 'long', turn: 1.8, bag: '#c9a86a' }); });
     const wave = k.group(0, 0, 0, 0, () => holding(k, -28.9, -80.4, -2.35)); wave.name = '舉紙的阿晴';
+    for (const group of [busy, wave]) { group.position.x += offset.x; group.position.z += offset.z; }
     const look = n => { only(n); busy.visible = n === 'booth'; wave.visible = n === 'wave'; }; look('lion'); return { look };
   },
 };

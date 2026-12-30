@@ -8,6 +8,7 @@
  * - 從別處把它搬到正校門口放下，拿到成就「奶蛙搬運工」（致敬深夜把奶蛙從商院搬到校門口的同學）。
  * - 搬著它進室內或上車時，會自動先放在門口或路邊。
  */
+import { campus65, fromBase, safePoint } from '../../campus65/coords.js';
 import { state } from '../../core/state.js';
 import { scene, camera } from '../../core/engine.js';
 import { resolve } from '../../core/collision.js';
@@ -20,7 +21,16 @@ import { achieve } from '../../ui/achievement.js';
 import { canvasTex } from '../../render/kit.js';
 import { invalidateMapShapes, registerMapShape } from '../../world/registry.js';
 import * as THREE from 'three';
-import N from '../../content/naiwa.json';
+import original from '../../content/naiwa.json';
+const points = {'商學院':[112.4,-49],'正校門口':[47,-120],'四維堂前':[55,-39],
+  '中正圖書館前':[114,-34],'行政大樓前':[1.42,-46.6],'噴水池旁':[43,-75],
+  '八角亭':[15.8,54],'羅馬廣場':[-49.2,-29.8],'學思樓旁':[126.25,-102.11],'集英樓前':[-64.2,-72.07]};
+const N = campus65 ? {...original,spots:original.spots.map(s=>{
+  const point=points[s.name];
+  if(!point) return s;
+  const {x,z}=fromBase(...point);
+  return {...s,...safePoint(x,z,.7)};
+})} : original;
 import { STANDEE, createStandee } from './standee.js';
 
 const fill = (s, place) => s.replace('{place}', place);

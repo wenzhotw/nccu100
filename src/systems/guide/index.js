@@ -13,7 +13,9 @@ import { AU } from '../audio.js';
 import { toast } from '../../ui/dialog.js';
 import { guideLine, nextStop } from '../culture/guide.js';
 import { createArbiter } from './arbiter.js';
-import ROUTES from './routes.json' with { type: 'json' };
+import routes from './routes.json' with { type: 'json' };
+import { campusRoutes } from '../../campus65/stops.js';
+const ROUTES = campusRoutes(routes);
 
 const REACH = 3, HIGH = 4;   // 走到幾公尺內算到了；離地太高（飛過去、在屋頂上）不算
 const arbiter = createArbiter(), listeners = new Set();

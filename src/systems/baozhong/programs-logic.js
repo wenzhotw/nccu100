@@ -1,3 +1,5 @@
+import { campus65 } from '../../campus65/coords.js';
+import { exchange, hallRow } from '../../campus65/venue.js';
 // src/systems/baozhong/programs-logic.js（v1.70，Claude，依 Wenzel 2026-10-22 指示；v2.02 依 Wenzel 2026-10-27 指示改版）：跨域學程帳篷與友校交流的純邏輯，可在 Node 測。
 // 跨域學程帳篷：大道西側、噴水池看板南邊，一頂約 9 × 3.2 公尺、分 5 格的長帳篷，正面朝大道（+x）。
 //   v2.02 加第 5 格「運動學程」（運動產業與文化學士學位學程，SportX）；友校交流搬走後南邊空出來，帳篷往南加長。
@@ -7,19 +9,19 @@
 // 這些章不算學院勳章、不進大會考，也不進茶葉點數公式（passport-logic.js 只認既有旗標）。
 
 export const TENT = Object.freeze({ L: 9.0, D: 3.2, H: 2.5, BAYS: 5 });
-export const ROT_Y = Math.PI / 2;
+export const ROT_Y = campus65 ? 0 : Math.PI / 2;
 // 中心 z 的空間：北邊是噴水池旁活動看板（z 約 −36 到 −35.4），南邊是政大之聲電台棚（首選 z −49.0 起），兩邊各留 0.45 公尺，
 // 所以 9 公尺長的帳篷中心只能在約 −44.0 到 −40.95 之間；首選靠北，離電台遠一點。
-export const CANDIDATES = Object.freeze([
+export const CANDIDATES = Object.freeze(campus65 ? [{ x:-15.7, z:hallRow }] : [
   { x: -9.9, z: -41.2 }, { x: -9.3, z: -41.2 }, { x: -10.5, z: -41.2 }, { x: -9.9, z: -41.8 }, { x: -9.9, z: -42.4 },
 ]);
 
 export function tentFootprint({ x, z }) {
-  const hx = TENT.D / 2, hz = TENT.L / 2;
+  const hx = (campus65 ? TENT.L : TENT.D) / 2, hz = (campus65 ? TENT.D : TENT.L) / 2;
   return {
     x, z, rotY: ROT_Y,
     box: { x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz },
-    approach: { x0: x + hx + 0.1, x1: x + hx + 1.3, z0: z - hz + 0.3, z1: z + hz - 0.3 },
+    approach: campus65 ? { x0:x-hx+.3, x1:x+hx-.3, z0:z+hz+.1, z1:z+hz+1.3 } : { x0: x + hx + 0.1, x1: x + hx + 1.3, z0: z - hz + 0.3, z1: z + hz - 0.3 },
   };
 }
 /** 本地座標轉世界座標（rotY = π/2，本地 +z 是正面、朝大道 +x）。 */
@@ -76,11 +78,12 @@ export const tentColliders = fp => [{ x0: fp.box.x0, x1: fp.box.x1, z0: fp.box.z
  * 座標由 D01 中心沿那一排的方向（每公尺 x 增 0.9842、z 增 0.1772）算出；排列與帳篷要一起改。
  */
 export const PARTNER_TENTS = Object.freeze(['F03', 'F04']);
-export const PARTNER_SPOTS = Object.freeze([
+export const PARTNER_SPOTS = Object.freeze(campus65 ?
+  ['NTHU','NYCU','NCU','TNUA'].map((id,i) => ({ id, x:exchange.x+[-2,-1,1,2][i]*1.2, z:exchange.z })) : [
   { id: 'NTHU', x: -24.7, z: -69.51 }, { id: 'NYCU', x: -23.52, z: -69.3 }, { id: 'NCU', x: -21.15, z: -68.88 }, { id: 'TNUA', x: -19.97, z: -68.66 },
 ]);
-export const GUIDE_SPOT = Object.freeze({ x: -22.33, z: -69.09 });
-export const PARTNER_FACE = -0.1781;
+export const GUIDE_SPOT = Object.freeze(campus65 ? exchange : { x: -22.33, z: -69.09 });
+export const PARTNER_FACE = campus65 ? 0 : -0.1781;
 
 /** layout 帳篷（x, z, rotY，3 × 3 公尺）底下的東西：點在帳篷的旋轉方形內（外擴 margin）。給會場開時暫收樹與陽傘桌用。 */
 export function underLayoutTents(tents, items, margin = 0.9, half = 1.5) {

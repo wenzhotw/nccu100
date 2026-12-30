@@ -18,7 +18,7 @@ import { standing } from './eagle.js';
 import { LANDING, ROOF } from './props.js';
 
 const PERIOD = 1700, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
-const EDGE = { x: 62.11, y: 11.2, z: -116.89 };   // 屋簷的正上方
+const EDGE = { x: ROOF.x + 0.52, y: ROOF.y + 0.4, z: ROOF.z - 0.17 };   // 屋簷的正上方
 const WING = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 47C5 26 20 9 57 7c-1 8-5 13-12 16 6 0 9 1 10 3-4 8-11 11-18 11 5 1 7 2 8 4-6 9-16 12-24 11C14 56 8 53 7 47Z" fill="#9b623a" stroke="#2A2C4A" stroke-width="4" stroke-linejoin="round"/><path d="M57 7c-1 8-5 13-12 16l-3-9ZM55 26c-4 8-11 11-18 11l2-9ZM45 41c-6 9-16 12-24 11l6-9Z" fill="#ffd25e" stroke="#2A2C4A" stroke-width="3" stroke-linejoin="round"/></svg>';
 
 export function openFlap(spec) {

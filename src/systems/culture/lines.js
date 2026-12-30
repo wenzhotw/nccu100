@@ -10,8 +10,9 @@
  * 有些瀏覽器會記住失敗的 import()，再試幾次都一樣，所以失敗兩次以上就算 stuck，手帳會改請玩家重新整理。
  * 下載到了、但是接不起來（內容有錯），再試一次還是不行就不再自己試。
  */
+import { lineStart } from '../../campus65/culture.js';
 const packs = import.meta.glob('./lines/*/index.js');
-export const LINES = Object.values(import.meta.glob('./lines/*/meta.json', { eager: true, import: 'default' })).sort((a, b) => a.order - b.order);
+export const LINES = Object.values(import.meta.glob('./lines/*/meta.json', { eager: true, import: 'default' })).map(lineStart).sort((a, b) => a.order - b.order);
 
 const NEAR = 90, WAIT = 4000, LONGEST = 60000;
 const jobs = new Map(), waits = new Map(), begun = new Set();   // 代號 → 下載中或載好的 Promise；代號 → { until, ms, times } 失敗後等到什麼時候、失敗幾次；旗標說已經開始的線

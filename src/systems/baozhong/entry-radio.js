@@ -1,3 +1,5 @@
+import { campus65 } from '../../campus65/coords.js';
+import { avenueGuide } from '../../campus65/venue.js';
 import { readyNpcCharacter } from '../../actors/character-part-sources.js';
 // src/systems/baozhong/entry-radio.js（v1.69，Claude，依 Wenzel 2026-10-22 指示）：包種茶節入口與政大之聲電台棚的整合層。
 // 1. 邀請人頭上的泡泡：玩家走到 15 公尺內、還沒參加活動時顯示（文字沿用 festival-arch-logic 的 INVITE_BUBBLE，Wenzel 指定原文）。
@@ -7,7 +9,7 @@ import { readyNpcCharacter } from '../../actors/character-part-sources.js';
 import { scene } from '../../core/engine.js';
 import { dlg } from '../../ui/dialog.js';
 import { toon, basic, canvasTex } from '../../render/kit.js';
-import { CAMPUS_GUIDE } from '../../world/campus-guide-layout.js';
+import { CAMPUS_GUIDE as legacyGuide } from '../../world/campus-guide-layout.js';
 import CONTENT from '../../content/baozhong.json';
 import LAYOUT from './layout.json';
 import * as L from './passport-logic.js';
@@ -48,6 +50,9 @@ function acceptFestival() {
 }
 /** 活動看板的互動點（index.js 的看板也是用同一個 signPlacement 算的）；算不出來就站在噴水池北側。 */
 function signSpot() {
+  const CAMPUS_GUIDE = campus65 ? avenueGuide : legacyGuide;
+  const activeSign = spots.find(s => s.id === 'bz26-activity-map');
+  if (campus65 && activeSign) return activeSign;
   try { const p = signPlacement(CAMPUS_GUIDE.fountain.z, colliders.filter(c => !String(c.owner || '').startsWith('bz26-'))); return { x: p.x, z: p.z + 1.25 }; }
   catch { return { x: CAMPUS_GUIDE.fountain.x, z: CAMPUS_GUIDE.fountain.z + CAMPUS_GUIDE.fountain.radius + 2 }; }
 }

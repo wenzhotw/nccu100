@@ -34,6 +34,7 @@ import { button, calm, el, openSheet, sfx, stamp } from './shell.js';
 import { MID, RAD, bounds, centroid, facing, film, fit, glide, inside, makePose, resample, tilt, turn } from './camera-fit.js';
 import { openLens, paperBoat } from './lens.js';
 import { photo, shoot } from './photo.js';
+import { campusFrame } from '../../campus65/camera.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = t => t * t * (3 - 2 * t);
 const SVG = 'http://www.w3.org/2000/svg', INK = '#2A2C4A';
@@ -54,6 +55,7 @@ function handle(className, kind, label, html = '', slider = false) {
 }
 
 export function openCamera(spec, ctx = {}) {
+  spec = campusFrame(spec);
   const sheet = openSheet({ name: spec.id, kicker: spec.kicker, title: spec.title, className: 'cu-cam', see: true });
   const { root, main, foot } = sheet, place = ctx.place || {};
 
@@ -259,6 +261,7 @@ export function openCamera(spec, ctx = {}) {
   /** 叫場景自己的函式。丟錯就當作壞了 */
   const ask = fn => { try { fn(); } catch (error) { lens.fail(error); } };
   function pastPose() {
+    if (spec.pastAim) return fit(then, spec.pastAim, hx, hy);
     const { views = {}, pins = {} } = past.def, v = views[spec.pastView], pin = pins[spec.pastPin]; if (!v) return turn(tilt(then, aimed));
     if (pin) return fit(then, { at: v.slice(0, 3), points: pin, into: spec.pastInto || spec.aim.into }, hx, hy);
     return framed(then, v);

@@ -20,6 +20,7 @@ import { colliders, isPositionClear } from '../../../core/collision.js';
 import { rooms } from '../../../core/rooms.js';
 import { groundH, pos, spots } from '../../../core/gameplay.js';
 import { heightAt } from '../../../world/registry.js';
+import { campus65, fromBase, model, scale, toBase } from '../../../campus65/coords.js';
 import { CREEK_ROAD, MAP_BOUNDS, SIDE_ROAD, WEST_LANE, WEST_ROAD } from '../../../world/layout.js';
 import { driveCar } from '../../../actors/campus-bus.js';
 import { police } from '../../../actors/police-car.js';
@@ -66,6 +67,13 @@ function indoorRule(def) {
 
 // 地圖的格子記錄地面與緩坡。橋上起步要先沿長梯走回平台，不能切過橋邊護欄。
 function stairExit(room, p) {
+  if (campus65 && !room) {
+    // 濟賢橋和溪邊道路重疊的區段，橋面先走回北側坡道。
+    const { x, z } = toBase(p.x, p.z);
+    if (Math.abs(x - 146.15) > 3.315 || z < 32 || z >= 78.3) return null;
+    // 未附高度的點採用該處預設樓層。只有沿溪車道重疊區才預設走下層。
+    return model.ground(p.x, p.z, p.y ?? 0) > 1.8 ? fromBase(146.15, 31) : null;
+  }
   if (room || p.x < 130.82 || p.x > 141 || Math.abs(p.z+10)>1.16) return null;
   const feet = p.y ?? (Math.hypot(p.x-pos.x,p.z-pos.z)<.2 ? pos.y : 0);
   return feet>1.19 ? {x:129.7,z:-10} : null;
@@ -73,12 +81,36 @@ function stairExit(room, p) {
 /** 一個場景的格子。door 是目標剛好就是走到會換場景的地方，那裡不用繞開 */
 export function gridOf(room, list, door = null) {
   const def = room && rooms[room].def;
+  const site = !room && campus65 && model;
   return createGrid({
-    bounds: def ? def.bounds : { x0: MAP_BOUNDS.x0, x1: MAP_BOUNDS.x1, z0: MAP_BOUNDS.z1, z1: MAP_BOUNDS.z0 },
-    colliders: room ? list : list.filter(c => !isBus(c) && c.bottom === undefined), lanes: room ? [] : LANES,
+    bounds: def ? def.bounds : site ? { x0: -252, x1: 208, z0: -320, z1: 16 } : { x0: MAP_BOUNDS.x0, x1: MAP_BOUNDS.x1, z0: MAP_BOUNDS.z1, z1: MAP_BOUNDS.z0 },
+    colliders: room ? list : list.filter(c => !isBus(c) && c.bottom === undefined),
+    lanes: room ? [] : site ? campusLanes(site) : LANES,
     avoid: spots.filter(s => s.auto && s !== door && (s.room || null) === room).map(s => ({ x: s.x, z: s.z, r: s.r + 0.4 })),
-    ground: def ? def.heightAt : heightAt, valid: def ? indoorRule(def) : outdoor, climb: def?.validatePosition ? 0.5 : 0,
+    ground: def ? def.heightAt : site ? campusLevel : heightAt,
+    valid: def ? indoorRule(def) : site ? site.within : outdoor, climb: site || def?.validatePosition ? 0.5 : 0,
   });
+}
+// 多數路段可由碰撞體直接決定。僅在立體交叉、階梯和高台密集處逐格查高度。
+// 實際鋪足跡仍逐步問 groundH，不將顯示位置壓平。
+function campusLevel(x, z) {
+  const { x: u, z: v } = toBase(x, z);
+  const bridge = Math.abs(u - 146.15) < 4 && v > -28 && v < 79;
+  const stairs = (u > 92 && u < 124 && v > -31 && v < -16) ||
+    (u > -22 && u < 22 && v > -40 && v < -10) ||
+    (u > -18 && u < 6 && v > 30 && v < 56) ||
+    (u > -139 && u < -74 && v > -18 && v < 61);
+  const daonan = u < -175 && v < -85;
+  return bridge || stairs || daonan ? model.ground(x, z) : 0;
+}
+function campusLanes(site) {
+  const drives = [...site.drives, [[[-50.1, -128], [-50.1, -44], [-172, -44]], 5],
+    [[[-45, -44.1], [-26, -29.85], [27, -29.85], [27, 36]], 5],
+    [[[-50, -103], [146, -103]], 5], [[[145.78, -130], [145.78, 30]], 6.85]];
+  return drives.map(([path, width]) => ({
+    half: width * scale * 0.4,
+    pts: path.map(([u, v]) => { const { x, z } = fromBase(u, v); return [x, z]; }),
+  }));
 }
 const doorAt = (room, p) => spots.find(s => s.auto && (s.room || null) === room && Math.hypot(s.x - p.x, s.z - p.z) < 1) || null;
 /** 畫好的格子，帶路和地圖上的路線共用。最多留兩張：目標是橋頭時不用繞開橋頭，跟平常的不一樣 */
@@ -102,9 +134,12 @@ export function navTo(stop) {
   way.ready = false; clear();
   if (!stop) { target = null; return; }
   const room = state.room || null;
-  target = { x: stop.x, z: stop.z, room, door: doorAt(room, stop) }; tint(stop.own);
+  const ramp = campus65 && !room && stairExit(room, stop);
+  const goal = ramp || stop;
+  target = { x: goal.x, z: goal.z, room, door: doorAt(room, stop), deck: ramp ? {x:stop.x, z:stop.z} : null };
+  tint(stop.own);
   if (!map) return;
-  map.traced = -1; if (Math.hypot(map.x - stop.x, map.z - stop.z) > 0.3) map.goal = -1;
+  map.traced = -1; if (Math.hypot(map.x - goal.x, map.z - goal.z) > 0.3) map.goal = -1;
 }
 
 export function navTick(dt) {
@@ -133,18 +168,20 @@ function work() {
   if ((map.traced === map.cell && !exit && !map.onStair) || (way.ready && map.age < REFRESH)) return false;
   map.traced = map.cell; map.age = 0;
   map.onStair = !!exit;
-  way.ready = path.trace(origin.x, origin.z, map.cell, map.x, map.z, exit ? pos : null);
+  way.ready = path.trace(origin.x, origin.z, map.cell, map.x, map.z, exit ? pos : null, target.deck);
   if (!way.ready) return false;
-  if (exit) Object.assign(ahead,exit);
+  if (exit) Object.assign(ahead,target.deck || exit);
   else path.ahead(AHEAD, ahead);
   way.meters = Math.max(1, Math.round(path.length));
   if (path.length > CLOSE && state.grounded) {
     const place = map.room ? rooms[map.room].scene : scene; if (trail.parent !== place) place.add(trail);
     if(exit) clear(); // 上下層共用的平面範圍只顯示方向，平台以外才鋪足跡
-    else lay(path, groundH, calm.matches);
+    else lay(path, target.deck && pos.y > 1.8 ? deckHeight : groundH, calm.matches);
   }
   return false;
 }
+
+const deckHeight = (x,z) => groundH(x,z,null,pos.y);
 
 export function navWay() {
   const dx = ahead.x - pos.x, dz = ahead.z - pos.z;
@@ -164,15 +201,18 @@ export function navPlan(room, from, to) {
   const finish = (pts, meters) => { plan.pts = pts; plan.meters = Math.max(1, Math.round(meters)); return (plan.done = true); };
   if (FLOORS.test(room || '')) { plan.straight = true; finish([[from.x, from.z], [to.x, to.z]], Math.hypot(to.x - from.x, to.z - from.z)); return plan; }
   const exit = stairExit(room, from), origin = exit ?? from;
+  const ramp = campus65 && !room && stairExit(room, to);
+  const dest = ramp || to;
   const chart = chartOf(room, doorAt(room, to)), { grid } = chart, flow = createFlow(grid), path = createPath(grid, flow); let cell = -1;
   const work = () => {
     if (!paint(chart, 12)) return false;
     if (cell < 0) {
-      cell = grid.nearest(origin.x, origin.z, 3); const goal = grid.nearest(to.x, to.z, 3); if (cell < 0 || goal < 0) return (plan.none = plan.done = true);
-      if (Math.hypot(grid.xOf(goal) - to.x, grid.zOf(goal) - to.z) > 0.5) plan.at = { x: grid.xOf(goal), z: grid.zOf(goal) }; flow.start(goal, cell);
+      cell = grid.nearest(origin.x, origin.z, 3); const goal = grid.nearest(dest.x, dest.z, 3); if (cell < 0 || goal < 0) return (plan.none = plan.done = true);
+      if (!ramp && Math.hypot(grid.xOf(goal) - to.x, grid.zOf(goal) - to.z) > 0.5) plan.at = { x: grid.xOf(goal), z: grid.zOf(goal) }; flow.start(goal, cell);
     }
     if (!flow.run(400, cell)) return false;
-    if (!path.trace(origin.x, origin.z, cell, plan.at.x, plan.at.z, exit ? from : null)) return (plan.none = plan.done = true);
+    const end = ramp || plan.at;
+    if (!path.trace(origin.x, origin.z, cell, end.x, end.z, exit ? from : null, ramp ? to : null)) return (plan.none = plan.done = true);
     return finish(Array.from({ length: path.n }, (_, k) => [path.pts[k * 2], path.pts[k * 2 + 1]]), path.length);
   };
   plan.step = ms => { const until = performance.now() + ms; while (!plan.done && !work() && performance.now() < until); return plan.done; };

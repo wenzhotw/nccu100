@@ -1,3 +1,4 @@
+import { model, fromBase, toBase, safePoint, fromLegacy } from '../campus65/coords.js';
 /**
  * 除錯工具：網址加上 ?debug（例如 http://localhost:5173/?debug）或在 npm run dev 時，
  * 可以在瀏覽器主控台用 window.__game 查看遊戲狀態，例如：
@@ -14,7 +15,7 @@ import { state } from './state.js';
 import { performanceMonitor } from '../ui/performance.js';
 import { getMiniMapCacheStats } from '../systems/items.js';
 import { world, heightAt } from '../world/registry.js';
-import { enterRoom, exitRoom, groundH, pos, spots, zoneOf } from './gameplay.js';
+import { canStand, enterRoom, exitRoom, groundH, pos, spots, zoneOf } from './gameplay.js';
 import { rooms } from './rooms.js';
 import { camera, renderer, scene } from './engine.js';
 import { colliders, resolve } from './collision.js';
@@ -28,6 +29,7 @@ import { mobileShadowStats } from '../render/mobile-shadows.js';
 const on = import.meta.env.DEV || new URLSearchParams(location.search).has('debug') || new URLSearchParams(location.search).has('perf');
 if (on) {
   window.__game = {
+    ...(model?{campus65:{model,fromBase,toBase,safePoint,fromLegacy,canStand}}:{}),
     perf: performanceMonitor, miniMapCacheStats: getMiniMapCacheStats,
     state, world, pos, spots, heightAt: groundH, zoneOf, scene, camera, renderer, colliders, resolve,
     rooms, enterRoom, exitRoom, bakeStats, becomeEagle, canvasTexStats, mobileShadowStats, roof: roofStats, camCol: cameraColliderStats, camColLayer: getCameraCollider,

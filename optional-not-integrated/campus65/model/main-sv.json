@@ -1,0 +1,74 @@
+[
+  {
+    "code": "B01",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=GMWaDgfC0Gezk1jJPmAepw&viewpoint=24.9876835,121.5761569&heading=191&pitch=3&fov=74",
+    "date": "2025年1月",
+    "status": "清楚",
+    "seen": "校門外望向校內，左側紅色石塔的藍白圓形校徽在直書金字「國立政治大學」上方。兩棟紅磚門房上有外翻灰簷，車道旁立著藍底白字窄牌。門房小字未能逐字辨認。",
+    "work": "調整校徽與金色校名的上下留白。保留影片所見的車道指示，補另一側窄藍牌的輪廓。"
+  },
+  {
+    "code": "B03",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=Nwmnju3XU4TQmxqH_c-bAQ&viewpoint=24.9869344,121.5759606&heading=101&pitch=8&fov=75",
+    "date": "2024年9月",
+    "status": "遮蔽",
+    "seen": "由噴水池往志希樓看，中央深灰色方框突出，二樓有成排銀框分格窗，底層三開間。2025年11月全景另見右側藍白立牌。樹葉與陰影擋住樓名，兩個年份均無法逐字確認。",
+    "work": "以街景核對方框、窗格與入口，館名仍參考影片，未推測藍牌小字。"
+  },
+  {
+    "code": "B04",
+    "url": "https://www.google.com/maps/@24.9865671,121.5758313,12a,75y,191h,98t/data=!3m5!1e1!3m3!1sCIABIhCkjln62LEPQ3KdJu_rl9sC!2e10!5s20251101T000000",
+    "date": "2025年11月",
+    "status": "部分",
+    "seen": "四維堂上方石帶為由右往左的深色三字，橫向間距大，下方三道高窗有白色分格。左端受樹葉影響，活動舞台遮擋底層入口。",
+    "work": "調整「堂維四」字高與字距，下層沿用實拍影片門廊。"
+  },
+  {
+    "code": "B07",
+    "url": "https://www.google.com/maps/@24.9864433,121.5765346,31a,75y,191h,99t/data=!3m5!1e1!3m3!1sCIHM0ogKEICAgICE66aBTw!2e10!5s20161104T000000",
+    "date": "2016年11月",
+    "status": "清楚",
+    "seen": "中正圖書館中央兩柱之間是右讀五個金字。向右轉可見階梯右側米色導覽牌、館名、Main Library 與 Bldg A6。另以2024年9月街景對照位置，局部受紅帳篷遮蔽。",
+    "work": "修整金色館名、增加階梯旁的米色中英導覽牌，內文採短線簡化。保留影片所見還書箱、石獅與入口。"
+  },
+  {
+    "code": "B08",
+    "url": "https://www.google.com/maps/@24.9864414,121.5766129,28a,82y,11h,101t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgICR4_y6-wE!2e10",
+    "date": "2023年3月",
+    "status": "清楚",
+    "seen": "入口右側有淺色鋪磚矮牆，深色碑面左為金屬圓徽，銀底黑字「國立政治大學商學院」，下方兩行白字 College of Commerce 與 National Chengchi University。四柱雨棚正面無字，樓上字帶有樹遮擋。",
+    "work": "重畫右側院牌，改為金屬圓徽、銀色字板及雙行英文。清空雨棚重複院名，保留上層院名並避開立柱。"
+  },
+  {
+    "code": "B12",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=4jJa5MFYzXf60H_g0K-u4w&viewpoint=24.9856058,121.575222&heading=191&pitch=2&fov=86",
+    "date": "2024年10月",
+    "status": "部分",
+    "seen": "八角亭可見白色折板屋頂、細柱、深木色欄杆、兩側綠籬及藍色右轉牌。朝道路這一側沒有看見可辨識的亭名牌。",
+    "work": "依街景核對屋簷和欄杆，未另加亭名。"
+  },
+  {
+    "code": "B14",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=Jd12hEvIzUHi-8gsoNU-kg&viewpoint=24.9866653,121.5752478&heading=191&pitch=14&fov=73",
+    "date": "2024年9月",
+    "status": "清楚",
+    "seen": "行政大樓的深色四字由右往左，位於挑高入口上方第二道長梁，約占橫梁寬度一半多。階梯仍為整修前樣式。",
+    "work": "依街景和提供的近照調整四字的寬高、間隔與附牆位置。階梯、廣場與座椅保留整修後狀態。"
+  },
+  {
+    "code": "B15",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=hql8HTV3frIe6cgUXreL0Q&viewpoint=24.9868827,121.5758195&heading=290.69&pitch=16.34&fov=40.3",
+    "date": "2024年9月",
+    "status": "清楚",
+    "seen": "果夫樓中央凸出灰石框，框內二樓窗頂是由右往左「果夫樓」黑字。下方三列銀框窗、兩翼綠瓦。門左見金色直牌，右半入口被貨車遮住。",
+    "work": "按二樓窗頂位置調整樓名和石框，保留底層玻璃入口。"
+  },
+  {
+    "code": "B20",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=hOyknOra95l67J1t2CfjlQ&viewpoint=24.9867274,121.5748525&heading=21.94&pitch=-3.67&fov=37.5",
+    "date": "2024年9月",
+    "status": "清楚",
+    "seen": "階梯右側的深色石牆上有淺灰長方牌，左方為藍白圓形圖樣，右方由左至右「電子計算機中心」七個深色字。下方英文小字較模糊。",
+    "work": "重畫藍白圖樣、深色中文字與灰色碑座。英文小字用電算中心公布的英文名稱簡化。"
+  }
+]

@@ -1,3 +1,4 @@
+import { model } from '../campus65/coords.js';
 /**
  * 碰撞：方塊、圓形、旋轉方塊三種碰撞體，以及推開角色的 resolve()。
  */
@@ -62,6 +63,7 @@ function isPositionClear(p,rad=R,options=null){
 function inScene(p,options=null){
   const clamp=options?options.validate:roomClamp, validate=options?options.validate:roomValidate;
   if(clamp) return !validate||validate(p);
+  if(model) return model.within(p.x,p.z);
   return p.x>=-265&&p.x<=212&&p.z>=-242&&p.z<=zLimit(p.x);
 }
 /** 這一點在不在目前場景可以走的範圍裡（不看碰撞體）。屋頂規則用它分辨「落在天井」和「飛出地圖外才落地」。 */
@@ -88,7 +90,7 @@ function resolve(p,rad=R,previous=null){
   // 最後一輪沒有推動：該點已檢查過全部形狀，地形若也接受就不用再掃一次。
   const candidateClear=q=>inScene(q)&&(!!settled&&q.x===settled.x&&q.y===settled.y&&q.z===settled.z||clearShapes(q,rad));
   if(roomClamp) roomClamp(p,{previous:nearby?prior:null,clear:candidateClear});
-  else { p.x=Math.max(-265,Math.min(212,p.x));p.z=Math.max(-242,Math.min(zLimit(p.x),p.z)); }
+  else if(!model) { p.x=Math.max(-265,Math.min(212,p.x));p.z=Math.max(-242,Math.min(zLimit(p.x),p.z)); }
   // 界線或地形滑行可能把角色推回碰撞體，不能接受這種結果。
   if(!candidateClear(p)){
     if(fallback&&isPositionClear(fallback,rad)){p.x=fallback.x;p.z=fallback.z;}

@@ -9,6 +9,7 @@
  * 包種茶節進行中（bz26_active）新任務暫停。
  */
 import { state } from '../../core/state.js';
+import { campusPack } from '../../campus65/culture.js';
 import { $ } from '../../core/dom.js';
 import { camera } from '../../core/engine.js';
 import { groundH, pos, spots } from '../../core/gameplay.js';
@@ -42,6 +43,7 @@ function compile() {
 }
 /** 接上一條剛下載好的任務線。中途出錯就全部拿掉，等於沒裝過，之後可以重新裝 */
 async function install(id, pack) {
+  pack = campusPack(id, pack);
   const c = pack?.content; if (!c?.chapters?.length) throw new Error('這一包沒有內容');
   if (pack.props || pack.rooms) sets ??= await import('./sets.js');
   if (ready.has(id)) return;

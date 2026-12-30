@@ -43,8 +43,10 @@ export function createPath(grid, flow) {
   }
 
   /** 從玩家的位置走到目標 (gx, gz)；cell 是玩家所在、已經算定的格子。走不到回傳 false */
-  function trace(x, z, cell, gx, gz, start = null) {
+  function trace(x, z, cell, gx, gz, start = null, end = null) {
     path.n = 0; path.length = 0;
+    // 立體交叉的上層是一條直橋。兩端都在橋上就直接相連，避免折返引道。
+    if (start && end) { add(start.x, start.z); add(end.x, end.z); return true; }
     if (dist[cell] >= FAR) return false;
     let count = 1; steps[0] = cell; tight[0] = 0;
     for (let c = cell; dist[c]; c = steps[count++]) {
@@ -60,7 +62,9 @@ export function createPath(grid, flow) {
       at = far; ax = xOf(steps[at]); az = zOf(steps[at]);
       if (at < count - 1) add(ax, az);
     }
-    add(gx, gz); return true;
+    add(gx, gz);
+    if (end) add(end.x, end.z);
+    return true;
   }
   function add(x, z) {
     const { pts, n } = path;

@@ -13,7 +13,9 @@ import {vel} from '../../core/gameplay.js';
 import {dlg} from '../../ui/dialog.js';
 import './panel.css';
 import {isActorToolsEnabled} from '../dev-tools-gate.js';
-const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)};
+import { campus65 } from '../../campus65/coords.js';
+const storageKey=k=>campus65?'nccu100.campus65.'+k:k;
+const storage={getItem:k=>localStorage.getItem(storageKey(k)),setItem:(k,v)=>localStorage.setItem(storageKey(k),v),removeItem:k=>localStorage.removeItem(storageKey(k))};
 const store=createActorPartsStore(storage),controller=createActorPartsController({registry:characterRegistry,store,ownership:appearanceOwnership,createAdapter:createActorPartsAdapter});
 // 未生成角色仍在清冊顯示等待；不用虛構 Object3D 或假登記。
 const registry={get:id=>characterRegistry.get(id),subscribe:fn=>characterRegistry.subscribe(fn),list:()=>MANIFEST.map(m=>characterRegistry.get(m.id)||{...m,ready:false,slots:{},unsupportedSlots:['尚未生成']})};

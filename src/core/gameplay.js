@@ -18,7 +18,7 @@ import { dlg, openDialog, toast } from '../ui/dialog.js';
 import { DIALOGS, fill, pickDialog } from '../content/index.js';
 
 /* ---------- gameplay ---------- */
-const pos=new THREE.Vector3(-2,0,21), vel=new THREE.Vector3();
+const pos=new THREE.Vector3(MAIN_GATE.x,0,MAIN_GATE.z), vel=new THREE.Vector3();
 state.vy=0; state.grounded=true; state.walkPh=0; state.near=null; state.zone='';
 /** 目前所在的室內房間 id；戶外是 null（見 core/rooms.js） */
 state.room=null;

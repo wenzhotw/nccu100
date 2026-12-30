@@ -13,6 +13,7 @@ import { MOBILE, scene } from '../../core/engine.js';
 import { GRAD, canvasTex } from '../../render/kit.js';
 import { JINGMEI, RIV, onLine } from '../layout.js';
 import { DATA, HEIGHTS } from './mountains-data.js';
+import { campus65 } from '../../campus65/coords.js';
 
 /**
  * 遠山吃霧的程度：山腳（300 公尺內）跟校園地面一樣，往後逐漸只算 0.58 倍，
@@ -28,6 +29,12 @@ function farToon(extra) {
 /** 固定種子的亂數：每次進遊戲山上的樹都長在同一個地方 */
 function seeded(s) { return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// 新山下延伸至棒球場及渡賢橋。山腳在外圍緩降，樹和房屋也依此地面取樣。
+function foothill(x, z) {
+  const bank = Math.max(-341, Math.min(-192, -260 - .54 * x));
+  return smooth(16, 58, Math.max(-255 - x, x - 208, z - 8, bank - z));
+}
 
 /* ---------- 解開高度資料 ---------- */
 const { az, r0, rows, rm, zc, hm } = DATA, cols = az.length;
@@ -45,7 +52,9 @@ const pos = new Float32Array(cols * rows * 3), col = new Float32Array(cols * row
 for (let i = 0; i < cols; i++) {
   const a = az[i] * Math.PI / 180, sx = -Math.sin(a), sz = Math.cos(a);
   for (let j = 0; j < rows; j++) {
-    const k = (i * rows + j) * 3, r = radius(i, j), y = H[i * rows + j];
+    const k = (i * rows + j) * 3, r = radius(i, j);
+    if (campus65) H[i * rows + j] *= foothill(sx * r, sz * r + zc);
+    const y = H[i * rows + j];
     // 平地藏到校園地面底下，只露出山，兩層地面才不會打架
     pos[k] = sx * r; pos[k + 1] = y < 0.5 ? -0.6 : y + 0.1; pos[k + 2] = sz * r + zc;
     // 跟左右鄰居比：凸出來的是稜線，凹進去的是山溝
@@ -113,6 +122,7 @@ const WALLS = ['#e9e2d2', '#dcd6c8', '#e8cfb8', '#d9dfe2', '#e3d3c4', '#cfd8d3']
 n = 0;
 for (let k = 0; k < HOUSES * 30 && n < HOUSES; k++) {
   const i = rnd() * (cols - 1), p = sample(i, 4 + rnd() * (rows - 16)), deg = az[Math.floor(i)] % 360;
+  if (campus65 && foothill(p.x, p.z) < .99) continue;
   if (p.y > 3.2 || p.r < 270 || !(deg > 205 || deg < 62)) continue;   // 南邊與東邊是山，不放房子
   if (Math.min(onLine(JINGMEI, p.x, p.z)[0], onLine(RIV, p.x, p.z)[0]) < 32 || (p.x < 232 && p.z < 10 && p.z > -330)) continue;   // 景美溪、指南溪和河濱公園裡沒有房子
   o.position.set(p.x, p.y - 0.6, p.z); o.rotation.set(0, -0.2 + Math.floor(rnd() * 2) * Math.PI / 2, 0); o.scale.set(9 + rnd() * 13, 6 + Math.pow(rnd(), 2) * 14, 9 + rnd() * 10); o.updateMatrix();

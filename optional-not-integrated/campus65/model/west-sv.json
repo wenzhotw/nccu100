@@ -1,0 +1,82 @@
+[
+  {
+    "code": "B05",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgICR1KHpJg&viewpoint=24.9858598,121.5750804&heading=182.05&pitch=2.84&fov=75",
+    "date": "2023年3月",
+    "status": "清楚",
+    "seen": "風雨走廊上方可見淺黃色面磚。深棕色「風雩樓」直書在挑高格窗左側，正門有寬雨棚和一段直梯。",
+    "work": "移除三面重複題字，改在西面格窗左側逐字直排。增設門前階梯、扶手與屋頂水塔，走廊在門前抬高一跨。"
+  },
+  {
+    "code": "B16",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgICxiof9Eg&viewpoint=24.987211,121.5759706&heading=315.28&pitch=19.5&fov=75",
+    "date": "2023年5月",
+    "status": "清楚",
+    "seen": "朝校門的窄端牆直書「樂活館」，下方同一面牆依序為藍色 Student、紅色 Club、黃色 Center。彩窗長棟與玻璃柱廊相鄰。",
+    "work": "主棟彩窗改用完整白模寬度，移除正面和門上的重複字。中英文字集中於東端牆，玻璃翼與紅心另由校門旁的建築呈現。"
+  },
+  {
+    "code": "B21",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIABIhCkg07crEOJtZ2i1XkipHZE&viewpoint=24.9870103,121.5735562&heading=296.23&pitch=29.8&fov=75",
+    "date": "2025年11月",
+    "status": "部分",
+    "seen": "樹冠遮擋高處題字，門左深色牌的字不夠清楚。可見水平遮陽格柵、階梯金屬扶手和入口右側紅色裝置。",
+    "work": "依第一段 387 秒保留門左「資訊科學系」直牌，補門右紅色裝置及兩側斜牆的金屬扶手。高處題字沿用舊模。"
+  },
+  {
+    "code": "B22",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgICRw_yDOw&viewpoint=24.9873274,121.5736084&heading=11&pitch=12&fov=73",
+    "date": "2023年3月",
+    "status": "遮蔽",
+    "seen": "大仁與大智之間的樹叢和機車擋住入口，無法辨讀大智樓題字。",
+    "work": "樓名仍沿用原模型示意。依第一段 263 秒補側門外的「化妝室 Restroom」雙面懸牌，保留深綠牆裙與外梯。"
+  },
+  {
+    "code": "B23",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgICRpribDg&viewpoint=24.9870227,121.5735717&heading=175.53&pitch=17.06&fov=75",
+    "date": "2023年3月",
+    "status": "部分",
+    "seen": "面向弧形紅雨棚，藍綠色頂、橘色底的兩面直牌都在樓梯右側。可辨字向，無法可靠逐字抄錄。",
+    "work": "和第一段 348 秒比對後，移除雨棚上的重複字，將兩面牌並排移到右側。較高直牌沿用模型樓名，旁牌不補猜測文字。"
+  },
+  {
+    "code": "B24",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIABIhACZFvnlAzEv-0llFqlc1qX&viewpoint=24.9874003,121.5745622&heading=307.47&pitch=8.7&fov=75",
+    "date": "2025年11月",
+    "status": "部分",
+    "seen": "深藍色橫紋底、白字「集英樓餐廳」，右下是淺銀捲門。左邊書局有綠色山形招牌。高處樓名受樹遮擋。",
+    "work": "重畫餐廳橫柵底與白色凸字，右下加捲門和深綠門框，左邊補書局招牌山形。高處直排樓名保留原作。"
+  },
+  {
+    "code": "B25",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgICRpribTQ&viewpoint=24.9869224,121.5740567&heading=336.43&pitch=17.38&fov=75",
+    "date": "2023年3月",
+    "status": "清楚",
+    "seen": "中央白色直肋間有珊瑚色板，由左到右是「館聞新」三個金屬字，兩旁另有窄落款。",
+    "work": "依第一段 454 秒金屬近照調整字面與投影、色板和落款輪廓。保留影片所見銅色雨棚，補右側紅燈。"
+  },
+  {
+    "code": "B27",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=h_7vSB-1DLtoeFE_lBCtSA&viewpoint=24.9864913,121.5742727&heading=235&pitch=12&fov=75",
+    "date": "2024年9月",
+    "status": "清楚",
+    "seen": "羅馬廣場側雙梯之間有深色金字「社會科學學院」「國際事務學院」及兩行英文，玻璃中庭右方另有直書「綜合院館」。",
+    "work": "依正面照片重做院牆後的露台、雙側花台、兩座玻璃採光罩及退縮入口，移除臨時角錐和黃鍊。保留朝羅馬廣場的雙院名牆與影片中的穿堂路線。"
+  },
+  {
+    "code": "B28",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgICRivK9JQ&viewpoint=24.9851623,121.5741931&heading=285.85&pitch=30.58&fov=75",
+    "date": "2023年3月",
+    "status": "清楚",
+    "seen": "面向跑道的白磚上有立體深色題字，從左到右為「館育體」，兩邊各一列較細直書。兩側黃牆和白色挑梁夾著玻璃門。",
+    "work": "以面對入口的視角將三字修正為由右往左讀，保留原有黃牆、挑梁和雙層台階。"
+  },
+  {
+    "code": "B30",
+    "url": "https://www.google.com/maps/@?api=1&map_action=pano&pano=CIABIhAYNZOerWtMy8K74kxaFAjh&viewpoint=24.9856599,121.5747222&heading=65&pitch=10&fov=75",
+    "date": "2025年11月",
+    "status": "清楚",
+    "seen": "司令台簷口是藍底、白邊紅色長板，兩端有成對彩繪，中央沒有固定字樣。階座後方為一排酒紅色窗。",
+    "work": "調整簷口藍底、成對彩繪和捲草線條。保留第一段 1190 與 1210 秒另見的 NCCU 布條。"
+  }
+]

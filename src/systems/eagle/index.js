@@ -15,6 +15,7 @@
  *
  * 台詞在 src/content/eagle.json。
  */
+import { campus65 } from '../../campus65/coords.js';
 import { state } from '../../core/state.js';
 import { late } from '../../core/late.js';
 import { AU } from '../audio.js';
@@ -54,7 +55,8 @@ if (principal) {
 // 高度一致（兩邊都不能互相 import，只能各自維護同一塊矩形）。
 // y=12.15 比屋頂實際頂面（12）高一點點，純粹避免 Wenz 的模型陷進屋頂；minY=7 只是
 // 「確定你是飛上來的，不是地上走到的」的門檻，跟真正的屋頂高度留一點緩衝。
-const ROOF = { x0: -6.3, x1: 6.3, z0: -78.6, z1: -76.4, y: 12.15, minY: 7 };
+// 新四維堂的屋脊沿 Z 軸，Wenz 在斜坡上沿屋脊跑。
+const ROOF = campus65 ? { x0:-1.9,x1:1.1,z0:-102,z1:-94,y:7.16,minY:4.8 } : { x0: -6.3, x1: 6.3, z0: -78.6, z1: -76.4, y: 12.15, minY: 7 };
 let caught = false;
 /** 存檔用：讀取與恢復「已經在屋頂追到 Wenz」 */
 export const wenzCaught = () => caught;
@@ -75,7 +77,7 @@ function moveWenzToRoof() {
     openDialog(E.roof.title, E.roof.caught, () => { AU.music('field'); talk(); });
   };
   wenz.after = (n, dt) => {
-    const p = n.g.position; p.y = ROOF.y;
+    const p = n.g.position; p.y = campus65 ? ROOF.y - .142 * Math.abs(p.x+.4) : ROOF.y;
     if (!caught && pos.y > ROOF.minY) {
       const dx = p.x - pos.x, dz = p.z - pos.z, d = Math.hypot(dx, dz);
       if (d < 12) {

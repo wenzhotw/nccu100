@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>政大散步誌　·　山下校區 65%</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--navy:#163954;--ink:#19334c;--teal:#087b76;--paper:#fffdf2;--gold:#ffd569;--shadow:0 4px 0 #132b4740,0 7px 23px #17284623}
+body{margin:0;font:600 14px/1.45 system-ui,"PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);user-select:none;background:#a9dbf3;overflow:hidden;overscroll-behavior:none}
+button,a{color:inherit;font:inherit;cursor:pointer;border:0;outline-offset:4px}button{transition:transform .16s,background .16s}button:hover{transform:translateY(-2px)}button:active{transform:translateY(1px)}
+svg{height:22px;width:22px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle}
+#stage,main,#load{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#stage canvas:active{cursor:grabbing}
+main{pointer-events:none;padding-top:env(safe-area-inset-top)}main :is(button,a,section,nav,#joy){pointer-events:auto}
+[hidden]{display:none!important}
+#load{background:#edf6ec;display:grid;place-items:center;text-align:center;z-index:4;color:#164561;font-size:18px}#load b{font-size:38px;display:block;margin:5px;letter-spacing:.05em}
+#load i{margin-top:16px;display:block;height:5px;background:#edb736;border-radius:8px;animation:boot 1s infinite alternate}@keyframes boot{from{transform:scaleX(.08)}to{transform:scaleX(1)}}
+header{display:flex;align-items:center;justify-content:space-between;margin:18px 20px}
+#plate{background:var(--paper);border-radius:18px;display:flex;align-items:center;gap:11px;box-shadow:var(--shadow);padding:8px 20px 8px 9px}
+#plate small{display:block;font:800 10px/1.45 system-ui;letter-spacing:.12em;color:var(--teal)}
+#plate b{font-size:19px;letter-spacing:.045em;font-weight:900}
+#crest{background:var(--teal);color:#fff5d7;display:grid;place-items:center;width:45px;height:45px;border-radius:13px}
+#crest svg{height:33px;width:33px;stroke-width:1.55}
+.tools{display:flex;gap:9px}.tools button{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--paper);padding:11px 14px;border-radius:17px;box-shadow:var(--shadow)}.tools .sq{width:46px;padding:0;height:46px}
+.tools button[aria-pressed=true]{background:var(--gold)}
+
+#joy{touch-action:none;display:none;position:absolute;left:21px;bottom:107px;height:104px;width:104px;border-radius:55px;border:3px solid #ffffffbb;background:#20364b5c;place-items:center}
+#joy i{pointer-events:none;width:49px;height:49px;border-radius:25px;box-shadow:var(--shadow);background:var(--paper)}
+#toast{position:absolute;left:50%;top:21%;transform:translateX(-50%);padding:9px 18px;background:#fffdf3ee;box-shadow:var(--shadow);border-radius:15px;white-space:nowrap}
+#help{z-index:3;position:absolute;top:89px;right:20px;max-height:calc(100% - 192px);overflow:auto;width:min(350px,92vw);background:var(--paper);padding:20px;border-radius:19px;box-shadow:var(--shadow)}
+#help h2{margin:0 0 8px;font-size:18px;color:var(--teal)}
+#help p{font-weight:500;line-height:1.7;margin:8px 0}#help small{font-weight:600;color:#486378}
+#shot{flex-shrink:0}#map{white-space:nowrap}.tools{flex-shrink:0}
+#map{background:var(--teal);color:var(--paper)}
+#plate{min-width:178px}#plate b{letter-spacing:.04em;font-size:18px}
+#views{display:flex;position:absolute;left:50%;top:20px;transform:translateX(-50%);gap:1px;background:var(--paper);border-radius:19px;padding:5px;box-shadow:var(--shadow)}
+#views button{border-radius:14px;background:transparent;font-size:14px;white-space:nowrap;padding:9px 14px;font-weight:850}
+#views button[aria-pressed=true]{background:#16405b;color:#fffbeb}
+#tour{display:flex;align-items:center;position:absolute;bottom:19px;left:50%;transform:translateX(-50%);background:var(--paper);box-shadow:var(--shadow);border-radius:21px;gap:4px;padding:6px}
+#tour button{background:transparent;display:flex;align-items:center;justify-content:center;height:50px;white-space:nowrap}
+#tour #next{background:var(--gold);font-weight:850;border-radius:16px;padding:0 10px 0 16px;font-size:14px;gap:6px}
+#tour #prev{width:42px;border-radius:15px;background:#eaeeda}
+#tour #pick{flex-direction:column;align-items:start;padding:0 12px 0 8px;min-width:114px}
+#num{font:800 11px system-ui;letter-spacing:.1em;color:#18756e}
+#name{font-weight:900;font-size:18px;line-height:1.43}
+#track{width:62px;height:4px;background:#d9e7d7;display:inline-block;overflow:hidden;border-radius:4px;margin:2px 0 1px 7px}
+#bar{background:var(--teal);height:100%;display:block}
+#miniBtn{position:absolute;bottom:23px;right:26px;border-radius:50%;background:var(--paper);width:148px;height:148px;box-shadow:var(--shadow);padding:5px}
+#mini{width:100%;border-radius:50%}
+#miniBtn span{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);padding:4px 14px;background:#16405b;color:white;white-space:nowrap;font-size:11px;font-weight:800;border-radius:16px}
+#perf{position:absolute;left:16px;bottom:20px;background:#14435bcf;color:#fffef3;padding:7px 13px;border-radius:12px;font-size:11px}
+#people{display:block;background:var(--teal);color:#fffbea;padding:8px 14px;border-radius:12px;margin-top:14px}
+#panel{width:min(1140px,96vw);max-height:94dvh;overflow:auto;background:var(--paper);border:none;color:var(--ink);border-radius:26px;padding:0;box-shadow:0 14px 60px #122b4080}
+#album::backdrop,#panel::backdrop{background:#122e43a8;backdrop-filter:blur(8px)}
+#panel article{padding:20px}
+#panel h2{margin:0}
+#panel header{margin:0 0 16px}
+#panel p{margin:4px 0;color:#56716d;font-size:13px}
+#close{border-radius:15px;height:40px;width:40px;background:#e8e9d9;font-size:23px}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,39%);gap:18px;align-items:center}
+#atlas{width:100%;cursor:pointer;border-radius:17px;box-shadow:inset 0 0 0 1px #153a3822}
+#stops{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+#stops button{background:#eff0e0;text-align:left;padding:6px;border-radius:10px;display:flex;align-items:center;gap:7px;font-weight:780;font-size:14px}
+#stops em{font:800 11px system-ui;color:var(--teal);background:white;padding:4px;border-radius:7px;min-width:24px;text-align:center}
+#stops button.on{background:var(--gold)}
+#stops button.hover,#stops button:hover{background:var(--teal);color:white}
+@media(pointer:coarse){#joy{display:grid}}
+@media(max-width:1050px){
+header{margin:12px}.tools{gap:5px}.tools button{padding:9px;border-radius:14px}.tools .sq{height:40px;width:40px}
+#plate{min-width:0;padding:6px 13px 6px 6px;gap:8px;border-radius:14px}#crest{width:35px;height:35px;border-radius:11px}#crest svg{height:27px;width:27px}#plate small{font-size:8px}#plate b{font-size:15px}
+#views{top:13px}#views button{padding:7px 10px;font-size:13px}#tour{bottom:12px}
+#miniBtn{bottom:20px;right:16px;width:123px;height:123px}
+}
+@media(max-width:823px){
+#views{top:69px}#miniBtn{width:97px;height:97px;bottom:98px}
+#help{right:12px;top:123px;max-height:calc(100% - 215px)}
+#layout{grid-template-columns:1fr}#stops{grid-template-columns:repeat(3,1fr)}#panel article{padding:13px}
+#joy{bottom:99px;left:12px;height:90px;width:90px}
+}
+@media(max-width:545px){
+#stops{grid-template-columns:repeat(2,1fr)}#stops button{font-size:12px}
+#tour{width:max-content;max-width:98vw;gap:2px;padding:4px}#tour #pick{padding:0 7px;min-width:100px}
+#tour #prev{width:32px}#tour #next{font-size:12px;padding:0 5px;gap:0}#tour button{height:46px}
+#name{font-size:15px}#track{width:32px}#num{font-size:10px}
+#map span{display:none}#plate small{font-size:7px}#plate{padding-right:8px}#plate b{font-size:13px}.tools button,.tools .sq{width:35px;height:35px;padding:6px}header{margin:9px}#views{top:61px}
+#miniBtn{width:86px;height:86px;bottom:88px}#panel h2{font-size:19px}
+}
+@media(max-height:500px){#miniBtn{bottom:17px}#joy{bottom:11px}#views{top:8px}header{margin:7px}#map span,#plate small{display:none}#tour button{height:41px}#name{font-size:15px}#tour{bottom:7px}#help{top:60px;max-height:calc(100% - 128px)}}
+#album{border:0;border-radius:20px;background:var(--paper);width:min(95vw,82dvh);padding:9px;max-height:96dvh}#album canvas{width:100%;display:block}#album div{display:flex;align-items:center;justify-content:center;gap:10px;padding-top:9px}#album button{background:#147b73;color:white;padding:9px 15px;border-radius:12px}
+#photos{background:#f5dd93;padding:8px 14px;border-radius:12px;margin-top:10px}
+@media(min-width:824px) and (max-width:939px){#map span{display:none}#plate{padding-right:10px}}
+@media(max-width:550px){#album button{padding:7px}#atlas{display:none}}
+</style></head><body><div id="stage"></div><main id="hud">
+<header><div id="plate"><div id="crest"><svg viewBox="0 0 32 32"><circle fill="#ffd569" stroke="none" cx="23" cy="7" r="4"/><path d="M3 27h26M5 24h22M7 23v-9m6 9v-9m6 9v-9m6 9v-9M3 14l13-8 13 8ZM16 5V2"/></svg></div><div><small>政大散步誌　/　65%</small><b id="location">正門</b></div></div>
+
+<nav id="views" aria-label="鏡頭"><button>散步</button><button>原版跟隨</button><button>鳥瞰</button><button>第一人稱</button></nav>
+<div class="tools"><button id="map" aria-label="校園地圖" title="校園地圖 M"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 5 7-2 6 3 7-2v15l-7 2-6-3-7 2ZM9 3v15m6 3V6"/></svg><span>校園地圖</span></button>
+<button class="sq" id="shot" title="儲存畫面" aria-label="儲存畫面"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button class="sq" id="reset" title="回到起點 R" aria-label="回到起點"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4v6h6M3 10a9 9 0 1 1 1.8 8"/></svg></button>
+<button class="sq" id="tips" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.7 2.7 0 1 1 4.3 2.15C12.65 12 12 12 12 13.6m0 3h.01"/></svg></button></div></header>
+<nav id="tour" aria-label="推薦散步路線"><button id="prev" aria-label="上一站"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><button id="pick" title="選擇站點"><span><small id="num"></small><i id="track"><i id="bar"></i></i></span><b id="name"></b></button><button id="next"><span id="nextName"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></nav>
+<button id="miniBtn" aria-label="放大地圖"><canvas id="mini" width="320" height="320"></canvas><span>附近地圖</span></button>
+<section id="help" hidden><h2>山下校區散步</h2><p>用 WASD 或方向鍵移動，按 Shift 跑步。拖曳轉向，滾輪縮放。觸控時用左側搖桿。</p><p>按 M 選地點，Q、E 切換上、下一站。按 R 回到本站，V 切換鏡頭，T 鳥瞰，H 隱藏介面，P 顯示繪製統計。</p><small>65% 校園戶外模型。左上顯示最近地標，下方是選定的導覽站。校門與橋端是試走範圍邊界，沿途學生為示意。</small><button id="people">隱藏散步學生</button><button id="photos">校園相簿</button></section>
+<div id="joy"><i></i></div><div id="toast" role="status" hidden></div><div id="perf" hidden></div></main>
+<dialog id="panel" aria-label="山下校園地圖"><article><header><div><h2>山下校園地圖</h2><p>紅點是目前位置　·　<a style="color:#10796c;font-weight:700" href="street65.html" target="_blank" rel="noopener">逐棟街景對照 ↗</a></p></div><button id="close" aria-label="關閉地圖">×</button></header><div id="layout"><canvas id="atlas" width="1890" height="1365"></canvas><nav id="stops"></nav></div></article></dialog>
+<dialog id="album" aria-label="校園相簿"><canvas id="proof" width="1" height="1"></canvas><div><button id="before">前頁</button><button id="export">儲存相片</button><button id="after">後頁</button><button id="return">返回</button></div></dialog>
+<div id="load"><div> N C C U　 /　 1 0 0 <b>政大散步誌</b>正在搭建山下校園…<i></i></div></div>
+<script>window.addEventListener('error',e=>{const l=document.getElementById('load');l.hidden=false;l.textContent=e.message;});</script>
+<script>/*INSERT*/</script></body></html>

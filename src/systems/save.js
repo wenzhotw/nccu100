@@ -23,7 +23,7 @@ import { appearanceOwnership } from '../actors/appearance-ownership.js';
 import { giveMap, giveBadge } from './items.js';
 import { giveLetter } from './old-principal/index.js';
 import { moveWenzToRoof, wenzCaught, restoreWenzCaught } from './eagle/index.js';
-import { playerStorage, profiles } from './cloud-save/profiles.js';
+import { guestGameKey, playerStorage, profiles } from './cloud-save/profiles.js';
 import { GAME_KEY as KEY, playerKeys } from './cloud-save/snapshot.js';
 
 const VERSION = 1;
@@ -214,7 +214,7 @@ setInterval(saveGame, 3000);
 // 其他分頁刪掉訪客進度時，舊場景不可再把它寫回。
 window.addEventListener('storage', event => {
   if (profiles?.active || event.storageArea !== localStorage || event.newValue !== null ||
-      (event.key !== KEY && event.key !== null)) return;
+      (event.key !== guestGameKey && event.key !== null)) return;
   saveBlocked = true;
   if (state.started) toast('其他分頁已刪除訪客存檔，請重新載入。');
 });

@@ -1,12 +1,14 @@
 {
   "name": "nccu100",
   "private": true,
-  "version": "2.42.0",
+  "version": "2.43.0",
   "type": "module",
   "description": "蓋亞造界．政大百年慶版：政大山下校園 3D 冒險遊戲",
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --mode wardrobe && vite build --mode cards && node scripts/wardrobe-build-order-check.mjs",
+    "build:campus65": "vite build --mode campus65 --config vite.campus65.config.js",
+    "smoke:campus65": "node scripts/campus65-smoke.mjs",
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
     "smoke": "node scripts/smoke.mjs && node scripts/map-smoke.mjs && node scripts/baozhong-smoke.mjs",

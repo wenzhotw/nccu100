@@ -9,13 +9,14 @@
 import './card.css';
 import facts from './facts.json';
 import { SCHOOL } from './school.js';
+import { campus65 } from '../../../../campus65/coords.js';
 
 export const FACTS = facts, ORDER = facts.order;
 const el = (tag, className = '', text = '') => { const n = document.createElement(tag); if (className) n.className = className; if (text) n.textContent = text; return n; };
 const art = (html, className) => { const n = el('span', className); n.innerHTML = html; n.setAttribute('aria-hidden', 'true'); return n; };
 
 /* ---------- 相片 ---------- */
-const KEY = 'nccu100-rollcall', kept = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+const KEY = campus65 ? 'nccu100.campus65.nccu100-rollcall' : 'nccu100-rollcall', kept = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 export const album = {
   get: id => (typeof kept[id] === 'string' && kept[id].startsWith('data:image/jpeg') ? kept[id] : ''),
   set(id, url) { kept[id] = url; try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* 存滿或不給存：這次還看得到 */ } },

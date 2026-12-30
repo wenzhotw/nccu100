@@ -1,3 +1,5 @@
+import { campus65 } from '../../campus65/coords.js';
+import { avenueGuide, siweiZ } from '../../campus65/venue.js';
 // src/systems/baozhong/festival-arch.js（T075，Grok）：四維堂前氣球拱門的整合層。
 // 不改 index.js（GPT-038 版本鎖 tests/baozhong-scenery-lock.json 鎖住它）：main.js 在 baozhong/index.js 之後 import 本檔，
 // 用同一個會場旗標 bz26_active 判斷（index.js 的 sync() 也只看這個旗標），掛在邀請人既有的 host.after 每幀鉤子後面，
@@ -15,7 +17,10 @@ import LAYOUT from './layout.json';
 import { archPlacement, createArchPresence, placementConflicts } from './festival-arch-logic.js';
 import { buildBalloonArch, countTriangles } from './balloon-arch.js';
 
-const placement = archPlacement({ hallFront: CAMPUS_GUIDE.hallFront, avenue: CAMPUS_GUIDE.avenue, swZ, entrance: SIWEI_HALL.interior.entrance });
+const placement = archPlacement(campus65 ? {
+  hallFront:avenueGuide.hallFront, avenue:avenueGuide.avenue, swZ:() => siweiZ,
+  entrance:{ ...avenueGuide.hallFront, r:SIWEI_HALL.interior.entrance.r },
+} : { hallFront: CAMPUS_GUIDE.hallFront, avenue: CAMPUS_GUIDE.avenue, swZ, entrance: SIWEI_HALL.interior.entrance });
 let lastBuilt = null;
 const arch = createArchPresence({ scene, colliders, placement,
   build: () => (lastBuilt = buildBalloonArch({ toon, OUT, canvasTex, placement })) });

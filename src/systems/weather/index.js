@@ -10,6 +10,8 @@
  * 台詞、數值、戰鬥招式都在 src/content/weather.json。
  * 石獅子是中正圖書館模型裡名為「石獅-左／右」的群組，這裡用名稱找，不直接 import 建築。
  */
+import { campus65, fromBase } from '../../campus65/coords.js';
+import { MAIN_GATE } from '../../core/recovery-position.js';
 import * as THREE from 'three';
 import { state } from '../../core/state.js';
 import { scene } from '../../core/engine.js';
@@ -47,7 +49,9 @@ const GLOOM_FOG = new THREE.Color('#8f9aa5');
 let gloom = 0;
 function applyGloom(k) {
   skyU.gloom.value = k;
-  hemi.intensity = base.hemi * (1 - 0.35 * k); sun.intensity = base.sun * (1 - 0.7 * k);
+  // 新山下沿用試走版的日照，避免白牆及淺色鋪面過曝。山上恢復原有亮度。
+  const daylight = campus65 && !state.room ? 0.82 : base.sun;
+  hemi.intensity = base.hemi * (1 - 0.35 * k); sun.intensity = daylight * (1 - 0.7 * k);
   scene.fog.color.copy(base.fog).lerp(GLOOM_FOG, k); scene.fog.near = base.near * (1 - 0.6 * k); scene.fog.far = base.far * (1 - 0.5 * k);
 }
 
@@ -143,7 +147,10 @@ function copTalk() {
     if (i === 0) { AU.sfx('over'); gameOver(W.cop.arrested); return; }
     const result = await startBattle({ ...W.battle, enemySVG: copSVG, enemyAI: copAI });
     if (result === 'win') toast(W.cop.win);
-    else if (result === 'lose') { pos.set(0, 0, 14); state.yaw = 0; state.pitch = 0.3; loseUmbrella(W.cop.lose); }
+    else if (result === 'lose') {
+      const gate = campus65 ? MAIN_GATE : {x:0,z:14};
+      pos.set(gate.x, 0, gate.z); state.yaw = 0; state.pitch = 0.3; loseUmbrella(W.cop.lose);
+    }
     else loseUmbrella(W.cop.run);
     copDone();
   }));
@@ -258,7 +265,7 @@ function tick() {
 
   // 石獅子：走到圖書館前觸發
   if (!raining && !lionMode && lions.length && storyNow > lionNext && dlg.hidden && !state.busy && !state.driving && !indoor()) {
-    const T = W.lion.trigger;
+    const T = campus65 ? {...fromBase(108.6,-32),r:W.lion.trigger.r} : W.lion.trigger;
     if (Math.hypot(pos.x - T.x, pos.z - T.z) < T.r) wakeLion();
   }
   if (!raining) return;
