@@ -1,7 +1,10 @@
 // 山下校區的校舍立面。輸入是調正過轉角的白模，實際外輪廓與碰撞來自同一份折線。
 // 水平 X 正方向在校門往內看的左側，Z 正方向往四維堂。縮放由整張地圖統一處理。
 import * as T from 'three';
+import {xuesiFace,footbridge} from './xuesi.js';
 import {crown,southRoof} from './zh-crown.js';
+import {commerceSides} from './commerce-sides.js';
+import {windowBands,gymAnnex} from './window-layout.js';
 import {north} from './north.js';
 import {researchFace} from './research.js';
 const pi=Math.PI, cream='#f0eee3', slate='#415367', brass='#d2ad63', sill='#c4c6bd', teal='#337d71';
@@ -539,135 +542,6 @@ function yixianPorch(k,F,style,mat,h){
  }
 }
 
-// 學思樓正門。影片一 1712 至 1730 秒的橋下深色題字牆、九級棕色石階、圓柱、
-// 鐵灰色扶手及右側告示牌。保留原作 xuesi-hall 的題字字型與三道綠窗。
-function xuesiPorch(k,F,style,mat,h){
- const {box:B,wall:W,plane:P,post:C,a,x,z}=F;
- const moss='#526562',metal='#8b999a',linen='#f2ebdb',u=.75;
- const panel=k.paint(512,256,g=>{
-  g.fillStyle=moss;g.fillRect(0,0,512,256);
-  g.fillStyle='#8f9f91';g.fillRect(0,134,512,37);
-  g.textAlign='center';g.fillStyle='#fff5db';g.font='bold 88px '+roman;
-  [...'學思樓'].forEach((c,i)=>g.fillText(c,90+166*i,117));
-  g.fillStyle='#701f1c';g.font='bold 24px Arial, sans-serif';g.fillText('SYUE SIH BUILDING',256,159)
- },false);
- B(0,1.97,.027,15.91,4,.1,'#c9c4b6');
- P(0,2.51,.106,15.6,2.05,mat(style,'glass'),9);
- B(u,1.93,.23,4.04,3.86,.33,'#524e48',.018);
- P(u,2.36,.413,2.84,1.4,panel);
- B(u,1.52,.42,2.93,.44,.15,'#654a3d');
- entranceSteps(k,F,u,3.24,1.49,2.745,9,1.17,true);
- for(let s of [-1,1]){
-  C(u+2.13*s,4.18,.272,3.8,cream);W(u+2.13*s,4.18,.54,.54);
-  B(u+4.47*s,.26,6.18,1.26,.52,3.16,'#b7bbad',.017,.096);
-  W(u+4.47*s,6.18,1.26,3.13);
-  for(let i=0;i<4;i++){
-   k.ball(F.X(u+4.47*s,5.1+i*.73),.67,F.Z(u+4.47*s,5.1+i*.73),.66,.56,.67,i%2?'#719651':'#849f50')
-  }
- }
- // 二樓露台與白模橋頭共用標高，橋下不註冊空中的地面碰撞。
- const back=6.87;
- B(0,4.059,back/2,15.96,.52,back,'#dad6c9');
- for(let s of [-1,1]){
-  const l=7.96-2.15-s*u,dx=u+s*(2.15+l/2);
-  B(dx,4.667,6.75,l,.7,.24,'#dedbcf',.01);
-  B(dx,5.05,6.75,l,.073,.29,cream);
-  B(dx,4.55,5.88,l-.12,.47,1.3,'#8aab5e',0,.16);
-  for(let j=0;j<4;j++)k.ball(F.X(dx+l*(j-1.5)/4,5.91),4.9,F.Z(dx+l*(j-1.5)/4,5.91),l*.15,.4,.57,j%2?'#719654':'#8ba654')
- }
- for(let i=0;i<3;i++){
-  const y=4.32+(h-4.32)*i/3;
-  P(0,y+1.32,.02,15.87,2.69,mat(style,'glass'),10);
-  B(0,y+.46,.36,15.91,.77,.32,'#e0d6bf');
-  B(0,y+.986,.36,15.91,.07,.12,linen);
-  B(0,y+2.79,.21,15.96,.33,.72,linen,.01)
- }
- for(let i=-4;i<=4;i++)B(u+i*.213,7.34,.58,.089,6.04,.34,linen);
- // 側向平台沿右側外牆轉彎往路口下降，對應影片一 1750 至 1762 秒。
- const start=1.49,finish=8.27,len=finish-start,right=6.72;
- B(4.52,.585,.73,4.46,1.17,1.52,'#bdbdb3');
- B(right,.585,.73,1.28,1.17,1.52,'#bdbdb3');
- const slope=B(right,.513,(start+finish)/2,1.33,.145,Math.hypot(len,1.17),'#bdbdb3');
- slope.rotation.order='YXZ';slope.rotation.x=Math.atan2(1.17,len);
- const cos=Math.cos(a),sin=Math.sin(a);
- k.floor((px,pz)=>{
-  const dx=(px-x)*cos-(pz-z)*sin,dv=(px-x)*sin+(pz-z)*cos;
-  if(dx>=u+1.6&&dx<right+.65&&dv>=0&&dv<=start)return 1.17;
-  if(Math.abs(dx-right)<.665&&dv>=start&&dv<=finish)return 1.17*(finish-dv)/len;
-  return 0
- });
- for(let side of [-1,1]){
-  const dx=right+side*.65;
-  const bar=B(dx,1.448,(start+finish)/2,.066,.068,Math.hypot(len,1.17),metal,.007);
-  bar.rotation.order='YXZ';bar.rotation.x=slope.rotation.x;
-  for(let j=0;j<=11;j++)B(dx,.432+1.17*(1-j/11),start+len*j/11,.042,.865,.045,metal);
-  W(dx,(start+finish)/2,.063,len)
- }
- B(4.18,2.04,1.456,3.82,.065,.064,metal);
- for(let i=0;i<8;i++)B(2.37+.535*i,1.61,1.456,.055,.87,.055,metal);
- W(4.18,1.456,3.82,.068);
- B(3.57,.86,4.36,.94,1.72,.18,slate,.013,.055);
- const sign=k.paint(128,256,g=>{
-  g.fillStyle='#eff2ef';g.fillRect(0,0,128,256);
-  g.fillStyle='#b76559';g.fillRect(0,39,128,5);
-  g.fillStyle='#445464';g.font='bold 23px '+roman;g.fillText('學思樓',10,28);
-  for(let i=0;i<8;i++)g.fillRect(12,77+13*i,i%3?86:61,4)
- });
- P(3.57,.88,4.469,.83,1.56,sign);
- W(3.57,4.36,.84,.18)
-}
-
-function xuesiWing(k,F,style,mat,len,h){
- const {plane:P,box:B}=F;
- B(0,2.14,.014,len,4.28,.053,'#d2cdc1');
- B(0,(h+4.28)/2,.014,len,h-4.28,.053,'#b48b69');
- for(let r=0;r<4;r++){
-  const y=r===0?2.31:4.32+(r-.5)*(h-4.32)/3;
-  B(0,y,.055,4.19,1.87,.079,'#33494b');
-  P(0,y,.107,4.1,1.77,mat(style,'glass'),3);
-  if(!r)for(let i=-1;i<=1;i++)B(i*1.39,y-.188,.119,1.201,1.143,.016,'#80ad9b');
-  B(0,y-.94,.143,4.25,.09,.31,'#e0d6bf');
-  B(0,y+.54,.11,4.26,.071,.23,'#f2ebdb');
- }
- for(let i=-1.5;i<=1.5;i++)B(i*1.39,7.09,.244,.134,12.04,.47,'#f2ebdb',.009);
- B(0,h,.08,len+.15,.235,.54,cream,.012);
-}
-
-function footbridge(k,face,p,y,h){
- // B09 第八塊是八角折線。扶牆沿每條露出的邊走，避開兩端入口，
- // 兩端各自接入原有的逸仙樓雨遮與學思樓露台。
- k.poly(p,y,h,'#aca99d');
- const deck='#a8a99f',rim='#dfdcca';
- for(let j of [0,2,3,4,6,7]){
-  const [x,z]=p[j],[u,v]=p[(j+1)%p.length],len=Math.hypot(x-u,z-v);
-  const {box:B}=face((x+u)*.5,(z+v)*.5,Math.atan2(z-v,u-x));
-  B(0,h+.439,-.104,len+.012,.88,.22,deck);
-  B(0,h+.89,-.103,len+.027,.068,.257,rim);
-  for(let d of [-.156,.432])B(0,h+d,.014,len+.027,.041,.025,rim)
- }
- const x=(p[1][0]+p[2][0])*.5,z=(p[1][1]+p[2][1])*.5;
- // 影片一 1712、1715、1722 秒。學思樓側有一對承橋圓柱，前方四支紅黃短柱。
- for(let side of [-1,1]){
-  k.cyl(x+side*1.78,y/2,z+.35,.296,.296,y,cream,.015,10);
-  k.wall(x+side*1.78,z+.35,.57,.57);
-  for(let d of [.628,3.27]){
-   const dx=x+side*d;
-   k.cyl(dx,.425,z+.63,.075,.099,.85,'#d75b4a',.006,8);
-   k.cyl(dx,.54,z+.63,.093,.097,.19,'#f5ca53',0,8);
-   k.wall(dx,z+.63,.161,.161)
-  }
- }
- // 橋下沿用八德道的柏油與兩側鋪磚，行穿線對準天橋入口。
- for(let j=-2;j<=2;j++)k.flat(x,.034,-103.1+j*.834,2.86,.424,'#fbf8eb');
- k.near(64,()=>{
-  for(let i=0;i<10;i++){
-   const dz=z+.85+i*1.03;
-   k.flat(x,y-.012,dz,.54,.68,'#7b827e').rotation.x=pi/2;
-   k.flat(x,y-.019,dz,.48,.51,i%2?'#9b9c91':'#d2cfbf').rotation.x=pi/2
-  }
- })
-}
-
 // 每段牆掌握自己的朝向，最後再將窗、柱、出入口置於同一局部座標。
 export function facades(k,buildings){
  const {face,mat}=tools(k);
@@ -679,16 +553,18 @@ export function facades(k,buildings){
    const [kind,wall,accent,floors,main,entry]=style;
    // 相接或套疊的樓體只做露在外面的立面，避免兩組窗格同位置閃爍。
    const volumes=b.parts.map(t=>({p:t.p.map(k.xy),base:t.base*.8,h:t.h*.8,solid:t.kind==='mass'}));
-   function covered(index,x,z,y,h){
-     return volumes.some((v,i)=>{
-       if(i===index||!v.solid||v.base>y+.09||v.h<h-.02)return false;
+   function covered(index,x,z,y){
+     let top=y;
+     for(const [i,v] of volumes.entries()){
+       if(i===index||!v.solid||v.base>y+.09||v.h<=top)continue;
        let inside=false;
        for(let j=0,prev=v.p.length-1;j<v.p.length;prev=j++){
          const [a,b]=v.p[prev],[c,d]=v.p[j];
          if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside;
        }
-       return inside
-     })
+       if(inside)top=v.h
+     }
+     return top
    }
    const name=({39:'莊敬內舍',40:'莊敬一舍',41:'莊敬內舍',42:'莊敬內舍',44:'附設幼兒園',46:'井塘樓'})[n]||b.name;
    const pitched=n===3||n===15;
@@ -705,8 +581,8 @@ export function facades(k,buildings){
       footbridge(k,face,p,y,h);continue
     }
     const col=n===8?(id===0?'#b78374':'#e0dacd'):wall;
-    const H=h-y,tileStyle=col===wall?style:[kind,col,accent];
-    const rows=n===8&&id===1?10:id===0?floors:Math.max(1,Math.round(H/3.19));
+    const H=h-y;
+    const rows=id===0?floors:Math.max(1,Math.round(H/3.19));
     if(n===28&&id===0){
       const [x,z]=p[1],[u,v]=p[2];
       gym(k,face((x+u)/2,(z+v)/2,Math.atan2(z-v,u-x)),Math.hypot(u-x,v-z),Math.hypot(x-p[0][0],z-p[0][1]),h);
@@ -757,13 +633,12 @@ export function facades(k,buildings){
       }
       if(n===38 || n===46&&id===0 || n===45&&id===1&&[0,2].includes(j) ||
          n===47&&((id===0&&[3,19,25].includes(j))||(id===1&&j===0)||id===3))continue;
-      // 商院退縮門廊、塔樓窗帶及電算中心有獨立立面，略過通用窗格。
-      if(n===8&&id===0&&j>=16&&j<=20 || n===8&&id===1&&j===16 || n===20&&id===0&&len>14&&z>-59)continue;
+      // 商院退縮門廊、塔樓窗帶有獨立立面，略過通用窗格。
+      if(n===8&&id===0&&j>=16&&j<=20 || n===8&&id===1&&j===16)continue;
       const isFront=n!==27&&id===main&&j===entry;
       if(n===9&&isFront){yixianPorch(k,F,style,mat,h);continue}
       if(n===10&&isFront){researchPorch(k,F,style,mat,h);continue}
-      if(n===11&&isFront){xuesiPorch(k,F,style,mat,h);continue}
-      if(n===11&&id===0&&(j===2||j===6)){xuesiWing(k,F,style,mat,len,h);continue}
+      if(n===11){xuesiFace(k,F,id,j,len,h,style,mat,entranceSteps);continue}
       if(n===9&&id===6&&j===1){
        // 影片一 1781 至 1792 秒，東側面向側門的小塔有成對外挑的淺色水平板。
        B(0,h*.5,.022,len,h,.092,'#bd8d7f');
@@ -792,72 +667,47 @@ export function facades(k,buildings){
        B(0,h,.04,len+.07,.24,.41,cream,.011);
        continue
       }
-      if(!isFront&&[-.46,0,.46].every(u=>covered(id,F.X(u*len,.077),F.Z(u*len,.077),y,h)))continue;
-      const curt=false;
-      let type=curt?'glass':kind;
-      if(n===8)type=id===0?'arcade':'square';
-      if((n===27&&(id===4||id===5))||n===20&&id===1)type='ribbon';
-      if(n===27&&id>=8)type='slit';
-      const bland=(n===9&&id===0&&j===3)||(n===39&&F.z<-123);
-      const cols=Math.max(1,Math.round(len/(curt?1.4:n===27?2.48:pitched?2.57:n===37?2.82:3.21)));
-      if(n===27&&(id<2||curt)&&len>1){
-        zonghe(k,F,style,mat,h,len,j,curt,y);
-        if(isFront)feature(k,n,name,F,mat,style,h);
+      if(!isFront&&[-.46,0,.46].every(u=>covered(id,F.X(u*len,.077),F.Z(u*len,.077),y)>=h-.02))continue;
+      if(n===8){commerceSides(k,F,id,j,len,y,h,style,mat);continue}
+      if(n===28){gymAnnex(F,id,j,len,h,mat(style,'glass'));continue}
+      if(n===27&&id<2){
+        // 高塔主窗列在牆角止住，短折面保留面板縫。朝羅馬廣場的雙窗另行處理。
+        const end=id===0?[0,1,2,4,5,10,11]:[1,2,10,11,12];
+        if(end.includes(j))P(0,(y+h)/2,.036,len,H,mat(style,'bare'),2,id?15:14);
+        else zonghe(F,style,mat,h,len,y);
         continue
       }
       if([39,41,42].includes(n)&&id===0&&len>3){
         dorm(k,F,n,style,mat,len,h,j,false);
         continue
       }
-      if(!bland&&len>1.05){
-        const t0=y+(y===0?.42:.1),tw=len-(curt?.02:Math.min(.48,len*.08)),th=h-t0-.24;
-        if(th>1)k.near(180,()=>P(0,t0+th/2,.027,tw,th,mat(tileStyle,type),cols,rows))
-      }
-      // 屋簷與勒腳勾出輪廓。只有足夠長的牆面才加實體窗台。
-      if(len>1.5){
-        B(0,h-.06,.018,len+.12,.278,pitched?.68:.34,pitched?'#5c7866':n===25?accent:cream,.018);
-        if(y===0&&len>4)k.near(69,()=>B(0,.22,.025,len,.44,.22,'#adb3ae',.009));
-      }
-      if((len>8&&!bland)||curt){
+      if(isFront){feature(k,n,name,F,mat,style,h);continue}
+      const bands=windowBands(n,id,j,len,y,h,rows,F,covered);
+      const type=n===27&&id===5?'ribbon':n===27&&id>=8?'slit':n===41?'dorm':kind;
+      for(const {x,w,cols,bottom,rows:count,step,pitch} of bands){
+        const height=step*count;
+        k.near(180,()=>P(x,bottom+height/2,.027,w,height,mat(style,type),cols,count));
+        if(len<=8)continue;
         k.near(90,()=>{
-          const every=n===27?4:n===8&&id===1?3:1;
-          for(let r=every;r<rows;r+=every){
-            const yy=y+.25+(H-.52)*r/rows;
-            B(0,yy,.1,len+.07,.18,.36,curt?slate:n===25?cream:n===9?'#dfc59d':cream,.009)
+          const every=n===27?4:1;
+          for(let r=every;r<count;r+=every){
+            B(x,bottom+step*r,.1,w+.09,.18,.36,n===9?'#dfc59d':cream,.009)
           }
-          if(n===25&&len>12){
-           for(let i=0;i<cols;i++)for(let r=0;r<rows;r++){
-             const dx=(i+.5)*len/cols-len/2;
-             const m=B(dx,(r+.84)*H/rows,.41,len/cols-.18,.143,.85,'#397e62',.009);
-             m.rotation.order='YXZ';m.rotation.x=.28;
-             B(dx,(r+.84)*H/rows-.15,.795,len/cols-.18,.19,.065,'#559d74')
-           }
-          }
-          if(pitched){
-            for(const x of range(cols,len))for(const z of [1,2])
-              B(x,.42+(z-1)*(H-.35)/2+.35,.14,len/cols*.8,.105,.27,cream);
-          }
-          if((n===8&&id===1&&len>12)||(n===37&&len>20)){
-            const count=Math.floor(len/(n===37?2.6:5));
-            for(const u of range(count,len)){
-              B(u,y+H*.58,.16,.237,H*.75,.41,n===37?accent:cream,.009)
+          if(n===25||pitched)for(const dx of range(cols,w))for(let r=0;r<count;r++){
+            const u=x+dx,by=bottom+r*step;
+            if(pitched)B(u,by+.35,.14,pitch*.8,.105,.27,cream);
+            else{
+              const m=B(u,by+.84*step,.41,pitch-.18,.143,.85,'#397e62',.009);
+              m.rotation.order='YXZ';m.rotation.x=.28;
+              B(u,by+.84*step-.15,.795,pitch-.18,.19,.065,'#559d74')
             }
           }
         })
       }
-      if(n===37&&id===0&&j===0){
-        B(0,h*.58,.15,15.45,19.41,.51,cream,.032);
-        B(0,h*.58,.45,13.88,17.28,.25,slate);
-        for(const sy of [-1,1]){
-          B(0,h*.58+sy*4.04,.81,10.53,5.83,1.04,accent,.033,.094);
-          P(0,h*.58+sy*4.04,1.34,9.14,4.42,mat(style,'glass'),4,1)
-        }
-        L(0,h-.61,.615,13,1.56,'College of LAW')
+      if(len>1.5){
+        B(0,h-.06,.018,len+.12,.278,pitched?.68:.34,pitched?'#5c7866':n===25?accent:cream,.018);
+        if(y===0&&len>4)k.near(69,()=>B(0,.22,.025,len,.44,.22,'#adb3ae',.009))
       }
-
-      if(n===8&&id===1&&j===16)B(0,h-.93,.35,len+1.24,.48,1.15,cream,.026,.094);
-      if(n===27&&id===1&&j===5)B(0,h-1,.14,len,.48,.57,cream,.024);
-      if(isFront)feature(k,n,name,F,mat,style,h);
     }
    }
 
@@ -865,19 +715,16 @@ export function facades(k,buildings){
 }
 
 // 以遊戲 zonghe 的方窗比例、分色與挑出的格柵套回雙塔折線。
-function zonghe(k,F,style,mat,top,len,j,curt,base){
+function zonghe(F,style,mat,top,len,base){
  const h=top-base;
  const B=(u,y,...a)=>F.box(u,y+base,...a),P=(u,y,...a)=>F.plane(u,y+base,...a);
- if(!curt){
-   const n=Math.max(1,Math.round(len/2.51)),rows=base>0?14:15,dy=(h-1)/rows;
-   P(0,.3+dy*(rows-1)/2,.03,len,dy*(rows-1),mat(style),n,rows-1);
-   P(0,.3+dy*(rows-.5),.03,len,dy,mat(style,'crown'),n,1);
-   if(len>23)for(let i=1;i<rows;i++)B(0,dy*i+.26,.07,len+.03,.089,.155,'#987b77');
-   B(0,h-.35,.08,len+.16,.69,.34,'#eed5ce',.018);
-   B(0,h-1,.05,len,.14,.22,'#9c7778');
-   B(0,.19,.03,len,.38,.22,'#e4ddcf');
-   return
- }
+ const n=Math.max(1,Math.round(len/2.51)),rows=base>0?14:15,dy=(h-1)/rows;
+ P(0,.3+dy*(rows-1)/2,.03,len,dy*(rows-1),mat(style),n,rows-1);
+ P(0,.3+dy*(rows-.5),.03,len,dy,mat(style,'crown'),n,1);
+ if(len>23)for(let i=1;i<rows;i++)B(0,dy*i+.26,.07,len+.03,.089,.155,'#987b77');
+ B(0,h-.35,.08,len+.16,.69,.34,'#eed5ce',.018);
+ B(0,h-1,.05,len,.14,.22,'#9c7778');
+ B(0,.19,.03,len,.38,.22,'#e4ddcf');
 }
 
 // zhuangjing-inner 三段各自採用新測繪輪廓，窗及遮陽板沿每段牆重新排列。
@@ -909,38 +756,32 @@ function dorm(k,F,n,style,mat,len,h,j,front){
  }else if(n===42){
    for(const [i,u] of range(count,len).entries()){
      if(i%2===1&&len>15){
+       if(j===7)continue;
        B(u,fl*2.5,.05,pitch-.96,fl*5,.1,'#eee5cb');
        k.near(64,()=>{for(let t=1;t<20;t++)B(u,fl*t/4,.106,pitch-.96,.061,.028,'#b3a48a')})
-     }else P(u,fl*2.5,.042,pitch,fl*5,mat(style,'shutter'),1,5)
+     }else if((j!==6&&j!==8)||i===1)P(u,fl*2.5,.042,pitch,fl*5,mat(style,'shutter'),1,5)
    }
    for(let i=0;i<=count;i++){
      const u=Math.min(len-.26,Math.max(.26,i*pitch))-len/2;
      if(front&&Math.abs(u)<3)continue;
      C(u,.18,.26,h,'#b4b7b6');W(u,.18,.52,.52)
    }
+ }else if(n===41&&j===4){
+   // 指南路沿街長牆每組窗間隔一段實牆。外層黃白格柵只由 rearDorm 建立。
+   for(const u of range(5,len))P(u,fl*2.5,.042,2.67,fl*5,mat(style,'dorm'),1,5)
  }else{
    const narrow=len<13;
-   P(0,fl*2.5,.03,narrow?2.4:len,5*fl,mat(style,'dorm'),narrow?1:count,5);
+   if(len>4.5)P(0,fl*2.5,.03,narrow?2.4:len,5*fl,mat(style,'dorm'),narrow?1:count,5);
    for(let i=1;i<=5;i++)B(0,i*fl,.05,len,.135,.13,n===39?'#a59b86':'#8f8c82')
  }
  if(n===41&&j===4){
-   const FIN=['#b9743a','#bd9455','#a9683a','#6b8ea8','#c9cfcf','#93aab8','#c2a468','#b77a42'];
-   const rnd=i=>{const v=Math.sin(i*127.1+3.7)*43758.5;return v-Math.floor(v)};
    W(0,.39,len,.78);
-   for(let t=0;t<5;t++){
-     const y0=t*fl+.25,y1=y0+fl-.35;
-     for(let y of [y0,y1])B(0,y+.065,.69,len+.2,.13,.14,ochre,.012);
-     for(let i=0;i<46;i++){
-       if(rnd(i+t*53)<.46)continue;
-       B(.25+i*(len-.5)/45-len/2,(y0+y1)/2,.64,.14,y1-y0,.28,FIN[Math.floor(rnd(i*7+t)*8)])
-     }
-   }
    const x=-len/2+3.62;
    B(x,h+1.37,-3.4,6.4,2.74,5.6,'#4a9c80',.028);
    for(let i=0;i<=8;i++)for(let s of [-1,1])B(x-3.2+i*.8,h+1.45,-3.4+s*2.82,.07,2.6,.05,'#cfe6da');
    for(let y of [.6,1.25,1.9,2.55])B(x,h+y,-3.4,6.5,.06,5.72,'#cfe6da');
    for(let i=0;i<6;i++)B(x-2.9+i*1.16,h+1.9,-.4,.16,4.2,.16,ochre,.012);
-   for(let i=0;i<10;i++)B((i-4.5)*len/10,h-.2,.13,len/10,1.1+rnd(i+90)*.3,.26,i%2?'#6f6d66':'#7a776f',.02)
+   B(0,h-.18,.36,len+.1,.68,.93,'#706e68',.018)
  }else B(0,h-.21,.19,len+.2,.74,.4,n===42?'#8b6a4d':n===39?pale:'#6f6d66',.019)
 }
 
@@ -1048,6 +889,18 @@ function gym(k,F,w,d,h){
  B(0,1.7,-d-.06,w-.4,1.8,.1,'#aab0b4');
  B(0,10.4,-d-.06,29,1.5,.1,'#4c5d6a',.02);
  for(let x=-12;x<=12;x+=3)B(x,10.4,-d-.12,.2,1.5,.06,'#e6e6e2');
+ // 空拍 14 從河堤看見的山形彩繪，深色高窗下方不再延續一般樓層窗。
+ const hills=k.paint(512,128,g=>{
+   g.fillStyle='#8fcfdb';g.fillRect(0,0,512,128);
+   g.fillStyle='#f7f8e9';
+   for(const [x,y] of [[68,32],[214,56],[345,29],[452,48]])g.fillRect(x,y,23,5);
+   for(const [x,y,w,c] of [[35,37,80,'#437260'],[267,33,103,'#42845e'],[471,37,84,'#4a7960'],
+     [134,77,52,'#7c774c'],[326,77,55,'#928759'],[64,82,76,'#d6c156'],[432,81,94,'#d6bf59']]){
+     g.fillStyle=c;g.beginPath();g.moveTo(x-w,128);
+     g.bezierCurveTo(x-30,128,x-31,y,x,y);g.bezierCurveTo(x+31,y,x+37,128,x+w,128);g.fill()
+   }
+ });
+ k.plane(F.X(0,-d-.03),6.74,F.Z(0,-d-.03),27.6,5.72,hills,F.a+pi);
  // 996、1001 秒。先走上外側寬梯，經過灰米色格紋平台，再上三階至玻璃門。
  const apron=k.paint(256,128,g=>{
    g.fillStyle='#e2d7bf';g.fillRect(0,0,256,128);g.fillStyle='#7a8491';

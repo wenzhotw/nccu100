@@ -1,6 +1,7 @@
-// B13、17、18、19。只換白模指定的牆面，凹凸輪廓、道路和樓頂仍取自量體資料。
+// B13、17、18、19、20。只換白模指定的牆面，凹凸輪廓、道路和樓頂仍取自量體資料。
 // 面向建築時 u 向右，v 朝觀者。窗洞和室內反光畫在重複使用的小圖上。
 import * as T from 'three';
+import {information,computerWing} from './information.js';
 const cream='#f5efe0',rose='#dba99b',ink='#334856',dark='#254753',steel='#496773';
 const serif='"BiauKai","Kaiti TC","Songti TC",serif';
 const tex=new Map();
@@ -228,75 +229,9 @@ function center(k,F,j,l,h,steps,door){
  const heart=k.plane(F.X(-12.14,2.18),1.401,F.Z(-12.14,2.18),1.87,1.92,shape,F.a-.71);
  heart.material.side=T.DoubleSide;
 }
-function info(k,F,id,j,l,h,glass){
- const {box:B,plane:P,wall:W}=F;
- if(id===2){
-  // 空拍 17、21，圓弧樓梯間各層的深色開口、外挑欄板和屋頂框架。
-  if(j===8){
-   const x=-9.04,z=-81.48;
-   for(let i=0;i<6;i++){
-    const y=h*i/6;
-    k.cyl(x,y+1.54,z,1.81,1.81,h/6,'#526672',0,16);
-    k.cyl(x,y+.46,z,1.94,1.94,.96,cream,.016,16);
-    for(const side of [-1,1])k.box(x+side*1.49,y+1.55,z+1,.14,3.11,.18,cream)
-   }
-   k.cyl(x,h+.11,z,1.95,1.95,.22,cream,.018,16);
-   for(const side of [-1,1])k.box(x+side*1.38,h+.68,z+1,.18,1.22,.18,cream);
-   k.cyl(x,h+1.31,z,1.76,1.76,.21,'#a7aca7',.016,16);
-   k.cyl(x,h+.66,z-1.65,.71,.74,1.44,'#e4e1d4',.014,12)
-  }
-  B(0,h-.107,.042,l+.09,.23,.186,dark);return true
- }
- if(id===1&&j===0){
-  B(0,h-.13,.19,l+.32,.34,.72,'#3c545b',.017,.034);
-  for(let i=0;i<4;i++)script(k,F,(i-1.5)*1.56,h-1.545,.101,1.34,1.41,'資訊大樓'[i],'#232c33');
-  B(0,h+.107,-5.9,l-.23,.064,11.38,'#94968d');
-  for(const side of [-1,1])B(side*(l/2-.12),h+.235,-5.95,.17,.39,11.86,cream);
-  const height=h-3.02;
-  const vent=tile(k,'vent',r=>{r(0,0,192,192,steel);for(let i=0;i<8;i++)r(0,i*24,192,17,'#d0cdc5')});
-  for(let s of [-1,1]){
-   P(s*2.934,height/2,.035,1.53,height,vent,1,6);
-   B(s*1.864,height/2,.091,.237,height,.28,cream);
-   P(s*.88,height/2,.026,1.45,height,glass,1,6);
-   B(s*.12,height/2,.092,.147,height,.239,cream)
-  }
-  for(let r=0;r<=6;r++)B(0,r*height/6,.095,3.39,.146,.33,'#46606d');
-  return true
- }
- if(id===0&&j===15){
-  // 正面退縮走廊與六層水平欄板。保留既有白模牆及其碰撞。
-  const dy=h/6;
-  P(0,h/2,.035,l-.22,h-.28,glass,7,6);
-  for(let i=0;i<6;i++){
-   const y=dy*i;
-   B(0,y+.33,.42,l,.66,.88,'#e7e4dc',.016);
-   B(0,y+.87,.77,l,.07,.11,steel);
-   B(0,y+1.04,.77,l,.064,.11,steel)
-  }
-  for(let i=0;i<=5;i++)B((l-.35)*(i/5-.5),h/2,.72,.32,h,.38,cream,.013);
-  B(0,h,.36,l+.23,.43,1.31,cream,.018);
-  for(const x of [-.14,l/2-.18])B(x,h+.32,-5.31,.17,.59,10.64,'#c6c4b9');
-  B(-.07,h+.108,-4.9,l-.36,.068,9.34,'#92958e');
-  for(let i=0;i<=9;i++)B((i/9-.5)*(l-.38),h+.54,.09,.054,.88,.054,steel);
-  for(const y of [.53,.91])B(0,h+y,.09,l,.047,.068,steel);
-  for(let i=0;i<3;i++){
-   const u=-6.8+i*1.86;
-   B(u,h+.59,-7.8,1.52,.94,1.01,'#dbdbd0',.013);
-   B(u,h+.61,-7.26,1.24,.65,.049,steel)
-  }
-  return true
- }
- if(id===0&&j===13){
-  for(let i=-4.5;i<=4.5;i++){
-   B(i*2.88,3.119,.23,.28,6.238,.545,cream,.009)
-  }
-  B(0,.27,.63,l,.55,.834,'#c18d76',.012);
-  B(0,.651,.616,l-.24,.32,.793,'#6c9e58',0,.122);W(0,.63,l,.84);
- }
- return false
-}
 export function north(k,F,n,id,j,len,h,face,mat,style,steps){
- if(n===19)return info(k,F,id,j,len,h,mat(style,'glass'));
+ if(n===19){information(k,F,id,j,len,h,mat(style,'door'));return true}
+ if(n===20){computerWing(k,F,id,j,len,h);return true}
  if(![13,17,18].includes(n)||id!==0)return false;
  const glass=mat(style,'glass'),door=mat(style,'door');
  if(n===13)roseHouse(k,F,j,len,h,face,steps,glass,door);

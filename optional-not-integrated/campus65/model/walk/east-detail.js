@@ -40,6 +40,14 @@ function glazing(k){
    const wall=dorm?'#d4a493':ss?'#555e60':pool?'#efeadb':ivory;
    const bar=pool?'#4b555b':door?'#293b41':dorm?'#e8e7db':ss?'#dadcd4':'#55646c';
    r(wall,0,0,128,128);
+   if(type==='white'){
+    // 四維道望井塘樓，弧形白牆上的窗組彼此分開，上方有一列小氣窗。
+    r('#a4abaa',23,26,82,66);r('#53656e',25,28,78,62);
+    r('#869a9d',28,31,72,54);r('#a1bac0',28,31,72,10);
+    r(ivory,25,43,78,3);r(ivory,52,28,3,62);
+    r(ivory,78,28,3,15);r(silver,20,91,88,4);
+    return
+   }
    if(type==='j1'){
     r('#ecdcc3',0,0,128,128);
     for(let j=0;j<128;j+=8)r('#d7c4ad',0,j,128,1);
@@ -235,9 +243,13 @@ function rearDorm(k,parts,striped){
     g.fillStyle='#887655';g.fillRect(10+i*16,0,2,128)
    }
   },true,true);
-  shade.map.wrapS=T.RepeatWrapping;shade.map.repeat.x=12;
+  shade.map.wrapS=T.RepeatWrapping;shade.map.repeat.x=2;
   for(let i=0;i<5;i++){
-   P(0,(i+.5)*fl+.08,.806,l-.12,fl-.34,shade);
+   for(let j=-2;j<=2;j++){
+    const u=j*l/5;
+    P(u,(i+.5)*fl+.08,.806,3.18,fl-.34,shade);
+    for(const side of [-1,1])B(u+side*1.68,(i+.5)*fl+.08,.73,.081,fl-.18,.26,'#d2c3a1')
+   }
    B(0,i*fl+.18,.768,l+.14,.165,.18,'#855e45')
   }
  }else{

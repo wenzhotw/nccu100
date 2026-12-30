@@ -106,18 +106,37 @@ export function buildTower() {
   block(0, 26.6, F + 1.12, 6.2, 0.7, 0.1, toon('#55585d'), 0, G);
   for (let lx = -2.8; lx <= 2.8; lx += 0.4) block(lx, 26.6, F + 1.08, 0.1, 0.6, 0.06, TILE, 0, G);
   block(0, 29.15, 0.4, 9, 0.6, D - 2, TILE, 0.04, G);
-  /* 東南角的圓柱：整棟高，頂端扇形窗，下面一個圓形裝飾 */
-  const CX = -W / 2 - 0.6, CZ = F + 2.4, CR = 2.2;
-  mk(new THREE.CylinderGeometry(CR, CR, 27.4, 24), TILE, CX, 13.7, CZ, { parent: G, out: 0.04 });
-  block(CX, 27.5, CZ, CR * 2 + 0.3, 0.3, CR * 2 + 0.3, TRIM, 0.02, G);
-  const fan = canvasTex(128, 128, (g, w, h) => {
-    g.clearRect(0, 0, w, h); g.fillStyle = '#8a8983';
-    g.beginPath(); g.moveTo(w / 2, h - 6); g.arc(w / 2, h - 6, 120, Math.PI * 1.22, Math.PI * 1.78); g.closePath(); g.fill();
-    g.fillStyle = '#3f5560'; g.beginPath(); g.moveTo(w / 2, h - 14); g.arc(w / 2, h - 14, 104, Math.PI * 1.25, Math.PI * 1.75); g.closePath(); g.fill();
+  // 從資訊大樓前庭看，扇窗、圓飾和窄窗都沿圓塔朝向中庭。
+  const CX = -W / 2 - 0.6, CZ = F + 2.4, CR = 2.2, turn = .95;
+  mk(new THREE.CylinderGeometry(CR, CR, 30.4, 32), TILE, CX, 15.2, CZ, { parent: G, out: 0.04 });
+  mk(new THREE.CylinderGeometry(2.32, 2.32, .25, 32), TRIM, CX, 30.5, CZ, { parent: G });
+  function curvedWindow(map, height, y, span) {
+    const shell = new THREE.CylinderGeometry(CR+.045, CR+.045, height, 12, 1, true, Math.PI+turn-span/2, span);
+    mk(shell, basic({map, alphaTest:.22}), CX, y, CZ, {parent:G});
+  }
+  const fan = canvasTex(128, 128, g => {
+    for(const [radius,inner,col] of [[118,50,'#42515c'],[112,55,'#b3afa3'],[106,62,'#405966']]){
+      g.beginPath();
+      g.arc(64,124,radius,-2.12,-1.02);
+      g.arc(64,124,inner,-1.02,-2.12,true);
+      g.closePath();
+      g.fillStyle=col;
+      g.fill();
+    }
   });
-  const fp = plane(2.6, 2.6, basic({ map: fan, transparent: true }), 0, 0, 0, 0, Math.PI);
-  scene.remove(fp); fp.position.set(CX, 23.6, CZ - CR - 0.02); G.add(fp);
-  mk(new THREE.TorusGeometry(0.42, 0.12, 8, 20), TRIM, CX, 21.6, CZ - CR - 0.05, { parent: G });
+  curvedWindow(fan,3.4,26.3,1.86);
+  const circle=mk(new THREE.TorusGeometry(.42,.105,6,18),TRIM,
+    CX-(CR+.06)*Math.sin(turn),23.94,CZ-(CR+.06)*Math.cos(turn),{parent:G});
+  circle.rotation.y=turn;
+  const slit=canvasTex(64,256,g=>{
+    g.fillStyle='#97948b';g.fillRect(0,0,64,256);
+    g.fillStyle='#313a3f';g.fillRect(10,2,44,252);
+    for(let i=0;i<6;i++){
+      g.fillStyle='#516773';g.fillRect(14,4+i*42,36,33);
+      g.fillStyle='#cbc8bc';g.fillRect(11,38+i*42,42,3);
+    }
+  });
+  curvedWindow(slit,21.28,12.28,.49);
   /* 正面台階 */
   for (let i = 0; i < 3; i++) block(0, 0.1 * (i + 1), F - (STEPS.depth - i * 1.2) / 2, STEPS.w, 0.2 * (i + 1), STEPS.depth - i * 1.2, toon('#b9b7b0'), 0.01, G);
   // 由四維道看，階梯右側的深色基座上另有一片淺石色長牌。
