@@ -1,7 +1,8 @@
 name: 達賢瀏覽器測試（夜間／手動）
 
-# 達賢四支瀏覽器冒煙測試在軟體 WebGL 下很慢（約 108 分鐘）且受影格率影響，
+# 達賢四支瀏覽器冒煙測試在軟體 WebGL 下很慢且受影格率影響，
 # 不放在每個 PR 的「檢查」裡，改成每天台灣時間 03:00 在 main 上跑，也可以在 Actions 頁手動執行。
+# 中庭上下 8 樓的路線有 162 段，單獨一個工作跑，不和其他三支共用時間上限。
 on:
   schedule:
     - cron: '0 19 * * *'
@@ -12,9 +13,20 @@ permissions:
 
 jobs:
   dah-hsian:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    # 近期成功紀錄約 108 分鐘
-    timeout-minutes: 150
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: 戶外、2樓與日夜手機
+            scripts: dah-hsian-smoke dah-hsian-interior-smoke dah-hsian-visual-smoke
+            minutes: 150
+          - name: 中庭2F到8F來回
+            scripts: dah-hsian-atrium-smoke
+            # 推算約 105 到 150 分鐘，留餘裕；有實際紀錄後可再調低
+            minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,12 +38,11 @@ jobs:
         run: npm run build
       - name: 安裝無頭瀏覽器
         run: npx playwright install --with-deps chromium
-      - name: 達賢戶外游泳、2樓進出與手機操作
+      - name: 達賢瀏覽器測試
+        env:
+          SMOKE_SCRIPTS: ${{ matrix.scripts }}
         run: |
           npm run preview -- --host 127.0.0.1 --port 5187 > /tmp/dah-preview.log 2>&1 &
           dah_preview_pid=$!
           trap 'kill "$dah_preview_pid"' EXIT
-          node scripts/dah-hsian-smoke.mjs
-          node scripts/dah-hsian-interior-smoke.mjs
-          node scripts/dah-hsian-visual-smoke.mjs
-          node scripts/dah-hsian-atrium-smoke.mjs
+          for script in $SMOKE_SCRIPTS; do node "scripts/$script.mjs"; done
