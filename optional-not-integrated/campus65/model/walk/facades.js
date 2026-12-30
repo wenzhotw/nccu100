@@ -9,6 +9,8 @@ import {north} from './north.js';
 import {researchFace} from './research.js';
 import {dormStreet} from './dorm-street.js';
 import {hipTiles} from './hip-tiles.js';
+import {ownsEdge} from './west-kit.js';
+import {faces as dayongFaces} from './buildings/dayong-hall/faces.js';
 const pi=Math.PI, cream='#f0eee3', slate='#415367', brass='#d2ad63', sill='#c4c6bd', teal='#337d71';
 const roman='"Noto Serif TC","Songti TC",serif';
 // 首層入口由零起算的量體及邊號標定。確認折線轉向後才取邊，凹形開口也朝外。
@@ -28,7 +30,7 @@ const styles={
   20:['slit','#e0dfd6','#717b82',7, 0,0],
   21:['alum','#a8ada9','#546675',4, 0,0],
   22:['alum','#dbd9ce','#698690',4, 0,0],
-  23:['grid','#989d9b','#9d4642',4, 0,14],
+  23:['grid','#989d9b','#9d4642',4, dayongFaces.mainEntrance.part,dayongFaces.mainEntrance.from],
   24:['ribbon','#eeeae0','#44577a',3, 0,6],
   25:['awning','#ece7db','#bd634b',2, 3,0],
   27:['tower','#e6c6c0','#9c7778',16, 0,7],
@@ -377,13 +379,6 @@ function feature(k,n,name,F,mat,style,h){
       B(u,h*.5,.29,.48,h,.67,'#c1c3bd',.023);
       W(u,.22,.45,.51)
     }
-    if(n===23){
-      B(0,4.08,.89,11,.47,3.03,'#a04640',.024,.079);
-      k.near(62,()=>{for(let j=0;j<3;j++)for(let i=-6;i<=6;i++){
-        const v=2.99+j*.72;
-        k.flat(F.X(i*.72,v),.035,F.Z(i*.72,v),.71,.71,(i+j)%2?'#d88772':'#f1e9d3',F.a)
-      }})
-    }
     break;
   case 25:
     B(0,h-.083,.12,10.42,.27,.61,'#ac5643',.014);
@@ -647,7 +642,7 @@ export function facades(k,buildings){
       if(north(k,F,n,id,j,len,h,face,mat,style,entranceSteps))continue;
       // 校舍專屬立面沿用白模牆段及碰撞，不重疊通用窗格與門廊。
       if(n===5&&((id===0&&[0,1].includes(j))||(id===2&&j===12)) ||
-         n===22&&id===0&&[0,2,3].includes(j) || n===23&&id===0&&[14,15].includes(j) ||
+         n===22&&id===0&&[0,2,3].includes(j) || n===23&&ownsEdge(dayongFaces.mainEntrance,id,j) ||
          n===24 || n===25&&((id===2&&j===1)||(id!==2&&j===0)))continue;
       // 八德道的退縮斜棟與一舍朝環山三道的兩片端牆依實際開口另建。
       if(n===39&&((id===0&&[0,1,25].includes(j))||id===2)||n===40&&id===0&&j<=6)continue;
