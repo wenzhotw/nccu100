@@ -65,7 +65,7 @@ const paintMaterial = new THREE.MeshToonMaterial({ vertexColors: true, polygonOf
  */
 function addRoads(group, surfaces) {
   Object.assign(addMerged(group, '道路', [surfaces.flat], roadMaterial).userData, { layer: '環山道路', surface: true, surfaceOffset: 0.03 });
-  const { marks, gutters } = roadMarks();
+  const { marks, gutters } = roadMarks(surfaces);
   Object.assign(addMerged(group, '路緣與人行道', [gutters, walkGeometry()], groundMaterial).userData, { layer: '環山道路', surface: true, surfaceOffset: 0.04 });
   const lines = addMerged(group, '道路標線', [marks], paintMaterial);
   // 「慢」字的貼圖由 map.js 進場時畫上，Node 測試只看幾何。
@@ -226,8 +226,17 @@ function surfaceAt(x, z) {
       }
     }
   }
+  // 坡頂人行道在終點截斷，紅磚廣場則沿斜線延伸。保留磚面下方的平台，
+  // 讓端點和斜切邊之間不足一格的三角形也有地面。
+  const path = RAMPS[0].path, [ex, ez] = path.at(-1), [ax, az] = path.at(-2);
+  if (x >= PLAZA.x0 && x <= PLAZA.x1 && z >= PLAZA.z0 && z <= PLAZA.z1 &&
+      (x - ex) * (ex - ax) + (z - ez) * (ez - az) > -CELL * Math.hypot(ex - ax, ez - az)) {
+    return { kind: 'platform', h: LEVELS.L3 };
+  }
   const land = landscapeAt(x, z);
   // 山坡另由 1 公尺網格建模；這裡只標記範圍，讓整片併成大長條。
+  // 坡腳折返平台斜跨 L1，保留下方的平地，避免整格挖掉後在轉角外露出三角洞。
+  if (land?.joint && platformLevel(x, z) === 'L1') return { kind: 'platform', h: LEVELS.L1 };
   if (land?.kind === 'hillside') return { kind: 'hillside', h: 0 };
   return land ?? { kind: 'platform', h: LEVELS[platformLevel(x, z)] };
 }
@@ -315,6 +324,69 @@ function platformSides(rects) {
   return g;
 }
 
+/**
+ * 平台依格心挖掉樓梯，但斜向踏板只覆蓋部分格子。將挖掉的長方形依梯段的四個邊界
+ * 切開，留下踏板外側的碎片。共用平台網格，不加碰撞，也不讓整片草地穿過踏板。
+ */
+function stairMargins(rects) {
+  const cuts = [];
+  for (const stair of passages.filter(p => p.kind === 'hill-stairs')) {
+    const half = stair.width / 2;
+    for (let i = 1; i < stair.path.length; i++) {
+      const [ax, az] = stair.path[i - 1], [bx, bz] = stair.path[i];
+      const len = Math.hypot(bx - ax, bz - az), u = (bx - ax) / len, v = (bz - az) / len;
+      const side = (x, z) => (z - az) * u - (x - ax) * v;
+      cuts.push({
+        x0: Math.min(ax, bx) - half, x1: Math.max(ax, bx) + half,
+        z0: Math.min(az, bz) - half, z1: Math.max(az, bz) + half,
+        planes: [(x, z) => (x - ax) * u + (z - az) * v, (x, z) => (bx - x) * u + (bz - z) * v,
+          (x, z) => half - side(x, z), (x, z) => half + side(x, z)],
+      });
+    }
+  }
+  // 依序剝下每個半平面外的部分，最後留在四邊以內的交集才是踏板。
+  function subtract(poly, planes) {
+    const rest = [];
+    for (const distance of planes) {
+      const outer = [], inner = [];
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length], da = distance(...a), db = distance(...b);
+        (da < 0 ? outer : inner).push(a);
+        if ((da < 0) !== (db < 0)) {
+          const t = da / (da - db), cross = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+          outer.push(cross); inner.push(cross);
+        }
+      }
+      if (outer.length >= 3) rest.push(outer);
+      if (inner.length < 3) break;
+      poly = inner;
+    }
+    return rest;
+  }
+  const positions = [];
+  for (const { kind, x0, x1, z0, z1 } of rects) {
+    if (kind !== 'hill-stairs') continue;
+    let pieces = [[[x0, z0], [x0, z1], [x1, z1], [x1, z0]]];
+    for (const cut of cuts) {
+      if (x1 <= cut.x0 || x0 >= cut.x1 || z1 <= cut.z0 || z0 >= cut.z1) continue;
+      pieces = pieces.flatMap(poly => subtract(poly, cut.planes));
+    }
+    for (const poly of pieces) {
+      const x = poly.reduce((s, p) => s + p[0], 0) / poly.length;
+      const z = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+      const land = landscapeAt(x, z), floor = LEVELS[platformLevel(x, z)];
+      const h = land?.joint ? Math.min(land.h, floor) : land?.h ?? floor;
+      for (let i = 2; i < poly.length; i++) {
+        for (const p of [poly[0], poly[i - 1], poly[i]]) positions.push(p[0], h - 0.005, p[1]);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 /** 不依賴 engine 或 document，離線與瀏覽器取得同一份幾何。 */
 export function createGreybox() {
   const group = new THREE.Group(); group.name = '山上校區灰盒';
@@ -333,7 +405,7 @@ export function createGreybox() {
   }
   addMerged(group, '平台側面', [platformSides(rects)], concrete);
   const hill = hillsideGeometry();
-  tops.push(...hill.grass);
+  tops.push(...hill.grass, stairMargins(rects));
   // 平台草地與山坡（含擋土牆上方的灰色噴漿坡面）共用一份有頂點顏色的網格。
   const grassTint = new THREE.Color(grass.color);
   for (const g of tops) if (!g.attributes.color) {

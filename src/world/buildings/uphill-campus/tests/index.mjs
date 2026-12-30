@@ -17,3 +17,6 @@ import './fireworks.test.mjs';
 import './statue.test.mjs';
 import './dorm9.test.mjs';
 import './roads.test.mjs';
+import './road-seams.test.mjs';
+import './stair-edges.test.mjs';
+import './plant-clearance.test.mjs';
