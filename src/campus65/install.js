@@ -83,6 +83,10 @@ const landmarks=walk.places.slice(0,26).concat(walk.places.filter(([key])=>
   ['one','dayong','daren','lohas','pool','nine','dazhi','library','fengyu','social','stand'].includes(key)));
 registerZone(10,p=>{
   const {x,z}=toBase(p.x,p.z);
+  if(z<-138&&x>-198.4&&x<-192) return '道南橋下';
+  if(z<-130&&x<-143) return '道南橋頭';
+  if(z>=-107.6&&z<-97&&x>=-168&&x<-111) return '大智樓機車停車場';
+  if(z>=-130&&z<-104&&x<-173&&x>-199) return '道南抽水站';
   if(z>174 && Math.abs(x+23)<7) return '渡賢橋';
   if(z>32 && z<79 && Math.abs(x-146)<5) return '濟賢橋';
   if(Math.hypot(x-49.956,z+74.488)<10) return '噴水池';

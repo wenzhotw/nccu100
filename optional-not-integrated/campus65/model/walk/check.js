@@ -1,3 +1,4 @@
+import {checkDaonan} from './daonan-check.js';
 import {checkMac} from './mac-check.js';
 import {checkStreet} from './street-check.js';
 import {checkEast} from './east-check.js';
@@ -59,6 +60,7 @@ function checkPath([name,p]){
  if(!failure)console.log('通過',name,steps)
 }
 for(const p of paths)checkPath(p);
+checkDaonan(checkPath);
 // 以角色半徑橫掃四維道收邊與排水帶，避免院牌、臺階或花台又伸回路面。
 for(const z of [-49.22,-50.18])for(let i=0;i<=510;i++){
  const x=87+i*.1;

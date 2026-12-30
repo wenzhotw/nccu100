@@ -53,13 +53,15 @@ const destinations = {
   'guofu-hall': 'guofu', 'zhixi-hall': 'zhixi', 'daren-hall': 'daren', 'dayong-hall': 'dayong',
   'shady-walk': 'west', 'zonghe-passage': 'zh-wall', 'dazhi-hall': 'dazhi', 'journalism-hall': 'journal',
   'xuesi-hall': 'xuesi', 'yixian-hall': 'yixian', 'zhuangjing-inner': 'dorm', 'zhuangjing-9': 'nine',
+  'scooter-court': [-147, -99.1], 'daonan': [-193.1, -128.3],
   'siwei-tennis': 'tennis', baseball: [-151, 201], basketball: [-170, 76], ...campusStops,
 };
 const footprints = { jingtang: 'jing-tang', shezi: 'social-science-center', 'zhuangjing-1': 'zhuangjing-one', 'zhuangjing-inner': 'zhuangjing-inner-west', 'zhuangjing-9': 'zhuangjing-nine' };
 export function campusPlaces(old) {
   const stations = new Map(model.places.map(([id, , x, z]) => [id, [x, z]]));
   const buildings = new Map(model.D.buildings.map(b => [b.id, b]));
-  const list = [...old.places, { id: 'fountain', n: '噴水池', r: 2 }, { id: 'side', n: '麥側門', r: 2 }, { id: 'east', n: '東側門', r: 2 }];
+  const list = [...old.places, { id: 'fountain', n: '噴水池', r: 2 }, { id: 'side', n: '麥側門', r: 2 }, { id: 'east', n: '東側門', r: 2 },
+    { id: 'daonan', n: '道南抽水站', aka: '道南抽水站（道南橋下）', r: 2 }];
   const places = [];
   for (const { id, n, aka, r } of list) {
     const to = destinations[id] || id, point = Array.isArray(to) ? to : stations.get(to);

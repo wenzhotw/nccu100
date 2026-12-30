@@ -83,7 +83,7 @@ export function gridOf(room, list, door = null) {
   const def = room && rooms[room].def;
   const site = !room && campus65 && model;
   return createGrid({
-    bounds: def ? def.bounds : site ? { x0: -252, x1: 205, z0: -320, z1: 1 } : { x0: MAP_BOUNDS.x0, x1: MAP_BOUNDS.x1, z0: MAP_BOUNDS.z1, z1: MAP_BOUNDS.z0 },
+    bounds: def ? def.bounds : site ? { x0: -252, x1: 208, z0: -320, z1: 16 } : { x0: MAP_BOUNDS.x0, x1: MAP_BOUNDS.x1, z0: MAP_BOUNDS.z1, z1: MAP_BOUNDS.z0 },
     colliders: room ? list : list.filter(c => !isBus(c) && c.bottom === undefined),
     lanes: room ? [] : site ? campusLanes(site) : LANES,
     avoid: spots.filter(s => s.auto && s !== door && (s.room || null) === room).map(s => ({ x: s.x, z: s.z, r: s.r + 0.4 })),
@@ -100,7 +100,8 @@ function campusLevel(x, z) {
     (u > -22 && u < 22 && v > -40 && v < -10) ||
     (u > -18 && u < 6 && v > 30 && v < 56) ||
     (u > -139 && u < -74 && v > -18 && v < 61);
-  return bridge || stairs ? model.ground(x, z) : 0;
+  const daonan = u < -175 && v < -85;
+  return bridge || stairs || daonan ? model.ground(x, z) : 0;
 }
 function campusLanes(site) {
   const drives = [...site.drives, [[[-50.1, -128], [-50.1, -44], [-172, -44]], 5],

@@ -7,6 +7,18 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const dir=process.env.AERIAL_DIR || 'test-results/aerial';
 mkdirSync(dir,{recursive:true});
 const views={
+  daonanHead:[-165,3.95,-142.35,-146,.98,-142.46],
+  daonanTurn:[-144,2.33,-138.9,-170,1.16,-136.3],
+  daonanLane:[-165,2.41,-135.2,-191,1.15,-134.2],
+  daonanTunnel:[-193.8,2.06,-128.2,-195.18,1.85,-140],
+  daonanGate:[-195.7,2.23,-135.45,-182,1.57,-110],
+  daonanPlant:[-191.1,2.18,-125.1,-179,2.37,-110],
+  daonanSlope:[-181,3.08,-108.94,-196.8,2.8,-109],
+  daonanLot:[-161.3,2.54,-104,-135.5,1.48,-104],
+  daonanHigh:[-213,56,-169,-168,1,-119],
+  daonanRiver:[-202,13.6,-112,-171,2.5,-110],
+  daonanTea:[-189,2.49,-118,-197,1.25,-129],
+  daonanTop:[-171,64,-119,-171,0,-118.9],
   eastIn:[145.78,2.31,-137.1,145.78,3.45,-110],
   eastArms:[145.78,2.25,-124,146,3.1,-97],
   eastBend:[145.8,2.06,-111,152,3.26,-96],

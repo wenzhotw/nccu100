@@ -3,19 +3,6 @@ import * as T from 'three';
 
 // 外環道靠景美溪的護坡。由內至外依次為草坡、壓頂、格梁與堤外步道。
 export function levee(k,W,strip,shift,walk){
- // 道南抽水站在大智樓西北側，低屋面沿外環彎道偏轉。留出樓側通道。
- const yaw=-1.23;
- for(const [x,z,w,d,h] of [[-173.2,-114,13.6,8.1,4.4],[-168.39,-101,13.75,7.9,6.4]]){
-  k.box(x,h/2,z,w,h,d,'#c7bfb4',.027,0,yaw);
-  k.wall(x,z,w,d,yaw);
-  k.box(x,h,z,w+.34,.58,d+.36,'#805451',.015,0,yaw);
-  k.box(x,h+.31,z,w-.34,.09,d-.32,'#bcb6ab',0,0,yaw);
-  const s=Math.sin(yaw),c=Math.cos(yaw);
-  k.plane(x+s*(d/2+.04),h-1.23,z+c*(d/2+.04),w*.86,1.17,'#555e68',yaw);
-  for(let i=-2;i<=2;i++)k.box(x+c*i*2.28,h-.98,z-s*i*2.28,.27,1.87,d+.17,'#c7bfb4',0,0,yaw)
- }
- k.box(-168.34,7.64,-100.46,3.52,2.65,3.37,'#d1c9bd',.024,0,yaw);
- k.box(-168.34,9.02,-100.46,3.75,.22,3.53,'#8f8984',.016,0,yaw);
  // 綜院河側樹列外是狹長灰色鋪地，從格線估算分區，外側步道接回球場。
  const grid=k.paint(512,128,g=>{
   g.fillStyle='#929999';g.fillRect(0,0,512,128);
@@ -45,6 +32,8 @@ export function levee(k,W,strip,shift,walk){
  // 白模 z=25 約 (21.9−18.1)×0.8，z=80、115 約 2.6×0.8。
  // 沿線轉折、坡腳、踏階及平台寬度依空照估計，保留既有車道與堤外球場。
  const distances=[0],banks=[4.36,6.8,8.88,11.62].map(d=>shift(W,d));
+ // 橋頭讓出茶攤，兩段樓梯之間的堤頂較寬。至外環道彎道時收回原斷面。
+ const ramp=[5,9.1,11.4,15.5].map(d=>shift(W,d));
  const surface=bankSurface(k,mat,true);
  W.slice(1).forEach(([x,z],i)=>distances.push(distances[i]+Math.hypot(x-W[i][0],z-W[i][1])));
  const at=(s,d)=>{
@@ -52,7 +41,7 @@ export function levee(k,W,strip,shift,walk){
   const [x,z]=W[j-1],[a,b]=W[j],u=a-x,v=b-z,r=Math.hypot(u,v);
   return [x+u*t-d*v/r,z+v*t+d*u/r,-Math.atan2(v,u)]
  };
- const levels=[[24,0],[46,2.25],[95,2.64],[164,3.04],[217,2.08],[269,2.08],[291,1.7],[310,0]];
+ const levels=[[10.9,0],[16.54,2.48],[33.46,2.48],[46,2.25],[95,2.64],[164,3.04],[217,2.08],[269,2.08],[291,1.7],[310,0]];
  function height(s){
   const j=levels.findIndex(([t])=>t>=s);
   if(j<1)return .022;
@@ -60,14 +49,16 @@ export function levee(k,W,strip,shift,walk){
   return .022+h+(y-h)*(s-a)/(b-a)
  }
  // 特別在棚架與階梯下插入斷面。階梯兩側的邊帶和踏面完全沿著草坡。
- const stairs=[65,103,164,194,222,240,268];
- const marks=[...distances.filter(s=>s>24&&s<310),...levels.map(([s])=>s)];
+ const stairs=[18,32,65,103,164,194,222,240,268];
+ const marks=[...distances.filter(s=>s>10.9&&s<310),...levels.map(([s])=>s)];
  for(const a of stairs)marks.push(a-1.46,a+1.46);
  let prev;
  for(const s of marks.sort((a,b)=>a-b)){
   const j=distances.findIndex(t=>t>=s),t=(s-distances[j-1])/(distances[j]-distances[j-1]);
   const next=banks.map((line,i)=>{
-   const [x,z]=line[j-1],[u,v]=line[j];
+   const wide=Math.min(1,Math.max(0,(46-s)/12));
+   const point=n=>line[n].map((v,a)=>v+(ramp[i][n][a]-v)*wide);
+   const [x,z]=point(j-1),[u,v]=point(j);
    const stop=Math.abs(s-222)<7;
    const [X,Z]=stop?at(s,[4.36,5.84,9.36,11.62][i]):[x+(u-x)*t,z+(v-z)*t];
    return [X,i===1||i===2?height(s):.022,Z,s/2.33,[0,.22,.31,1][i]]
@@ -78,7 +69,7 @@ export function levee(k,W,strip,shift,walk){
  surface.finish();
  for(const station of stairs){
   const h=height(station),stop=station===222;
-  for(const [start,end] of [[4.36,stop?5.84:6.8],[11.62,stop?9.36:8.88]]){
+  for(const [start,end] of station<34?[[5,9.1],[15.5,11.4]]:[[4.36,stop?5.84:6.8],[11.62,stop?9.36:8.88]]){
    const n=Math.ceil(h/.19),step=(end-start)/n,dir=Math.sign(step);
    // 細階只在近處出現，腳下仍採連續坡面，避免鏡頭上下震動。
    k.near(90,()=>{
@@ -88,6 +79,13 @@ export function levee(k,W,strip,shift,walk){
     }
     for(const sign of [-1,1]){
      const [x,z,yaw]=at(station+sign*1.34,(end+start)/2);
+     if(station<34){
+      for(let j=0;j<=4;j++){
+       const [a,b]=at(station+sign*1.34,start+(end-start)*j/4);
+       k.cyl(a,h*j/4+.51,b,.044,.048,.98,'#778692',0,6)
+      }
+      for(const y of [.57,1])k.box(x,h*.5+y,z,.084,.084,Math.hypot(end-start,h)+.24,'#dce2db',.009).rotation.set(-dir*Math.atan2(h,Math.abs(end-start)),yaw,0,'YXZ')
+     }
      k.box(x,h*.5+.097,z,.13,.19,Math.hypot(end-start,h),'#c8c6bc').rotation.set(-dir*Math.atan2(h,Math.abs(end-start)),yaw,0,'YXZ')
     }
    })

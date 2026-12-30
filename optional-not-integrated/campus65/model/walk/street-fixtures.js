@@ -29,7 +29,7 @@ function cabinet(k,x,z,n,warning=false){
  k.wall(x,z,w,1.06)
 }
 
-function signal(k,x,z,s,label,angle=0){
+export function signal(k,x,z,s,label,angle=0,english){
  const {box,cyl,plane,near}=k;
  const c=Math.cos(angle),t=Math.sin(angle);
  const at=(u,d)=>[x+c*u-t*d,z+t*u+c*d];
@@ -43,7 +43,7 @@ function signal(k,x,z,s,label,angle=0){
   g.fillStyle=green;g.fillRect(0,0,w,h);
   g.strokeStyle=ivory;g.lineWidth=5;g.strokeRect(3,3,w-6,h-6);
   g.textAlign='center';g.fillStyle=ivory;g.font='bold 53px sans-serif';g.fillText(label,192,74,346);
-  g.font='bold 26px sans-serif';g.fillText(label.endsWith('巷')?'Lane 197, Sec. 2, Zhinan Rd.':'Zhinan Rd. Sec. 2',192,120,355);
+  g.font='bold 26px sans-serif';g.fillText(english||(label.endsWith('巷')?'Lane 197, Sec. 2, Zhinan Rd.':'Zhinan Rd. Sec. 2'),192,120,355);
   g.fillRect(26,145,332,3)
  },false),pi-angle);
  bar(s*4.13,4.66,-.14,1.35,.49,.23,ink,.016);
