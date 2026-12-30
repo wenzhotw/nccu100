@@ -1,15 +1,27 @@
-/** 中庭短路燈依材質合併；樹由 trees.js 統一種（2026-12-28），這裡只放燈。 */
+/** 中庭短路燈與鋪面樹穴。樹由 trees.js 統一種。 */
 import * as THREE from 'three';
 import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { scene } from '../../../core/engine.js';
 import { toon } from '../../../render/kit.js';
 import { COURTYARD_TREES, COURTYARD_LAMPS, LAMP_ARM } from './courtyard.js';
-import { heightAt } from './terrain.js';
+import { heightAt, inPlaza, pointInPoly } from './terrain.js';
+import { ZQ10 } from './layout.js';
+import { GARDEN_TREES } from './zq10-model.js';
 
 const POLE = new THREE.CylinderGeometry(0.06, 0.08, 3.6, 8), HEAD = new THREE.BoxGeometry(0.5, 0.12, 0.3), BULB = new THREE.BoxGeometry(0.36, 0.04, 0.2);
+const SOIL = new THREE.CircleGeometry(0.61, 12).rotateX(-Math.PI / 2);
+const RIM = new THREE.RingGeometry(0.61, 0.71, 12).rotateX(-Math.PI / 2);
 
 export function buildCourtyardScenery() {
   const root = new THREE.Group(); root.name = '九舍中庭植栽';
+  // 九舍紅磚與十舍灰磚上的樹穴隨樹位移動，草地和種植帶不另畫框。
+  const pits = COURTYARD_TREES.filter(p => inPlaza(p.x, p.z));
+  for (const [x, z] of GARDEN_TREES) if (pointInPoly(x, z, ZQ10.raised)) pits.push({ x, z });
+  for (const { x, z } of pits) {
+    const soil = new THREE.Mesh(SOIL, toon('#795f47')), rim = new THREE.Mesh(RIM, toon('#bdb3a3'));
+    soil.position.set(x, heightAt(x, z) + 0.04, z); rim.position.copy(soil.position);
+    root.add(soil, rim);
+  }
   const poles = [], heads = [], bulbs = [];
   // 短燈桿：桿高 3.6 公尺，燈頭朝中央車道伸出 LAMP_ARM（北排往南、南排往北）。
   for (const p of COURTYARD_LAMPS) {

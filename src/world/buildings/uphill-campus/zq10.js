@@ -475,11 +475,18 @@ function connection(parts, t) {
   // 照片 9005、9008：九舍這一側也有灰石板人行道，避開入口廣場。
   for (const [x0, x1, z0, z1] of [[52.35, 53.25, -18.7, -3.4], [52, 52.9, -47, -29.8]]) parts.push(ground([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], BASE + 0.03, t.paverGarden, 1.2));
   // 照片 8992、8995：C 棟西翼坐在臨馬路的草坡上，坡腳一道混凝土矮牆。
-  const K = BANK, rise = DECK - 0.4 - (BASE + 0.7), runX = K.x1 - K.x0 - 0.15, slope = Math.hypot(runX, rise);
-  parts.push(boxAt(t.stoneWall, K.x0, BASE + 0.35, (K.z0 + K.z1) / 2, 0.3, 0.7, K.z1 - K.z0));
-  const g = BOX.clone().scale(slope, 0.12, K.z1 - K.z0).rotateZ(Math.atan2(rise, runX))
-    .translate(K.x0 + 0.15 + runX / 2, BASE + 0.7 + rise / 2, (K.z0 + K.z1) / 2);
-  parts.push([g, t.grass]);
+  const K = BANK, h = K.bottom - BASE;
+  parts.push(boxAt(t.stoneWall, K.x0 - 0.15, BASE + h / 2, (K.z0 + K.z1) / 2, 0.3, h, K.z1 - K.z0));
+  // 草坡頂面在 hillside-model.js，兩端補上順著坡度的擋土牆。
+  for (const z of [K.z0, K.z1]) {
+    const g = BOX.clone(), v = g.attributes.position;
+    for (let i = 0; i < v.count; i++) {
+      const left = v.getX(i) < 0;
+      v.setXYZ(i, left ? K.x0 : K.x1, v.getY(i) < 0 ? BASE : left ? K.bottom : K.top, z + 0.18 * v.getZ(i));
+    }
+    g.computeVertexNormals();
+    parts.push([g, t.stoneWall]);
+  }
 }
 
 /** 樓梯擋牆：牆頂順著踏面高度，牆頂扶手（照片 8988 的金屬扶手、8989 的橘色擋牆、8992 的磁磚擋牆）。 */

@@ -9,11 +9,12 @@ import * as THREE from 'three';
 import { R, RAMPS } from './layout.js';
 import { PAVED } from './dorms-model.js';
 import { hillRoadAt } from './hillside.js';
-import { CUTS, FILLETS, GUTTER, HAIRPIN, HALF, ROADS, WALKS, filletArc, filletHeight, insideSpan, onHairpin, pointOn, projectRoad, roadById, roadsNear } from './roads.js';
+import { CUTS, FILLETS, GUTTER, HAIRPIN, HALF, ROADS, WALKS, WALK_START, westApronWidth, filletArc, filletHeight, insideSpan, onHairpin, pointOn, projectRoad, roadById, roadsNear } from './roads.js';
 import { NORTH_TOP } from './slopes.js';
+import { MeshField } from './field.js';
 
-/** 路面離地 3 公分、路緣 4 公分、標線 5 公分：遠看也不會和地面閃爍。 */
-export const LIFT = { road: 0.03, gutter: 0.04, mark: 0.05 };
+/** 路面離地 3 公分、路緣 4 公分、標線 6 公分：遠看也不會和地面閃爍。 */
+export const LIFT = { road: 0.03, gutter: 0.04, mark: 0.06 };
 export const ASPHALT = '#5b6270';
 const GUTTER_COLOR = '#a9a79c', WHITE = '#f4f4ee', YELLOW = '#f2c230', RED = '#d65a4f';
 const EDGE = HALF - 0.4;
@@ -44,18 +45,37 @@ const at = (p, o, lift) => [p.x + p.n[0] * o, p.h + lift, p.z + p.n[1] * o];
 
 /** 收集三角形：依顏色分頂點色，最後合成一個網格。 */
 class Paint {
-  constructor() { this.pos = []; this.col = []; this.cache = new Map(); }
+  constructor(project) { this.pos = []; this.col = []; this.cache = new Map(); this.project = project; }
   color(hex) { let c = this.cache.get(hex); if (!c) { const t = new THREE.Color(hex); this.cache.set(hex, c = [t.r, t.g, t.b]); } return c; }
   tri(a, b, c, hex) {
     // 一律朝上：俯視順序反了就對調。
     const flip = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) > 0, k = this.color(hex);
     for (const p of flip ? [a, c, b] : [a, b, c]) { this.pos.push(...p); this.col.push(...k); }
   }
-  quad(a, b, c, d, hex) { this.tri(a, b, c, hex); this.tri(a, c, d, hex); }
+  quad(a, b, c, d, hex, depth = 0) {
+    if (this.project) {
+      if (!depth) [a, b, c, d] = [a, b, c, d].map(this.project);
+      // 路口或急彎有多個坡面交會，只在帶狀標線中途離開柏油面時細分。
+      if (depth < 5 && Math.abs(a[1] - d[1]) + Math.abs(b[1] - c[1]) > 0.005) {
+        const mid = (p, q) => p.map((v, i) => (v + q[i]) / 2);
+        const u = mid(a, d), v = mid(b, c), m = this.project(u), n = this.project(v);
+        if (Math.abs(u[1] - m[1]) > 0.008 || Math.abs(v[1] - n[1]) > 0.008) {
+          this.quad(a, b, n, m, hex, depth + 1);
+          this.quad(m, n, c, d, hex, depth + 1);
+          return;
+        }
+      }
+    }
+    this.tri(a, b, c, hex); this.tri(a, c, d, hex);
+  }
   strip(road, s0, s1, o0, o1, hex, lift) {
     if (s1 - s0 < 0.02) return;
-    const list = samples(road, s0, s1);
+    const list = samples(road, s0, s1), start = this.pos.length;
     for (let i = 1; i < list.length; i++) this.quad(at(list[i - 1], o0, lift), at(list[i - 1], o1, lift), at(list[i], o1, lift), at(list[i], o0, lift), hex);
+    // 斑馬線投影到鋪面後仍要比中央標線高一點。
+    if (this.project && lift > LIFT.mark) {
+      for (let i = start + 1; i < this.pos.length; i += 3) this.pos[i] += lift - LIFT.mark;
+    }
   }
   geometry() {
     const g = new THREE.BufferGeometry();
@@ -123,7 +143,12 @@ export function roadSurfaces() {
     const list = samples(road, 0, road.length), w = road.half;
     for (let i = 1; i < list.length; i++) {
       const p = list[i - 1], q = list[i], level = Math.abs(p.h - q.h) < 1e-9 && [0, 12, 15].some(h => Math.abs(h - p.h) < 1e-9);
-      quad(level ? flat : slope, at(p, -w, LIFT.road), at(p, w, LIFT.road), at(q, w, LIFT.road), at(q, -w, LIFT.road));
+      // 彎道內外側長度不同，坡段沿中線分成兩條帶，避免斜對角切過雙黃線。
+      const cuts = level ? [-w, w] : [-w, 0, w];
+      for (let j = 1; j < cuts.length; j++) {
+        const a = cuts[j - 1], b = cuts[j];
+        quad(level ? flat : slope, at(p, a, LIFT.road), at(p, b, LIFT.road), at(q, b, LIFT.road), at(q, a, LIFT.road));
+      }
     }
   }
   for (const f of FILLETS) {
@@ -164,7 +189,12 @@ function rampSurface() {
   const node = i => { const a = dir[Math.max(0, i - 1)].n, b = dir[Math.min(i, dir.length - 1)].n, k = 1 + a[0] * b[0] + a[1] * b[1]; return [(a[0] + b[0]) / k, (a[1] + b[1]) / k]; };
   let walked = 0;
   for (let i = 1; i < P.length; i++) {
-    const { l } = dir[i - 1], cuts = [0, ...(i === 1 ? [0.4 / l] : []), ...Array.from({ length: Math.ceil(l / 1.5) - 1 }, (_, k) => (k + 1) / Math.ceil(l / 1.5)), ...(i === P.length - 1 ? [1 - 0.4 / l] : []), 1].sort((a, b) => a - b);
+    // 內彎的兩段投影在斜接線上等距，里程卻相差兩公尺。靠近折點各加一道
+    // 橫斷面，中間取共同的折點高度，避免整片柏油偏向下坡側、讓腳底懸空。
+    const { l } = dir[i - 1], n = Math.ceil(l / 1.5);
+    const cuts = [0, (i === 1 ? 0.4 : 0.03) / l,
+      ...Array.from({ length: n - 1 }, (_, k) => (k + 1) / n),
+      1 - (i === P.length - 1 ? 0.4 : 0.03) / l, 1].sort((a, b) => a - b);
     const na = node(i - 1), nb = node(i);
     const edge = (t, o) => {
       const s = walked + t * l, lift = s < 1e-9 || s > total - 1e-9 ? LIFT.road : 0;
@@ -180,7 +210,9 @@ function rampSurface() {
         if (!best || d < best.d - 1e-9) best = { d, s: w0 + t * L };
         w0 += L;
       }
-      return [q.x, ramp.from + (ramp.to - ramp.from) * best.s / total + q.lift, q.z];
+      const joint = (i > 1 && Math.abs(q.s - walked) < 1e-9) ||
+        (i < P.length - 1 && Math.abs(q.s - walked - l) < 1e-9);
+      return [q.x, ramp.from + (ramp.to - ramp.from) * (joint ? q.s : best.s) / total + q.lift, q.z];
     };
     for (let k = 1; k < cuts.length; k++) {
       const a = lifted(edge(cuts[k - 1], -w)), m0 = lifted(edge(cuts[k - 1], 0)), b = lifted(edge(cuts[k - 1], w));
@@ -188,6 +220,23 @@ function rampSurface() {
       for (const [p, q, r, s] of [[a, m0, m1, d], [m0, b, c, m1]]) pos.push(...p, ...r, ...q, ...p, ...s, ...r);
     }
     walked += l;
+  }
+  // 坡頂兩條路共用中心，但端面方向不同，補齊轉角兩側楔形缺口。
+  const upper = roadById('upper'), first = samples(upper, 0, upper.length)[0];
+  const [x, z] = P.at(-1), [nx, nz] = dir.at(-1).n, y = ramp.to + LIFT.road;
+  for (const o of [-w, w]) pos.push(x, y, z, x + nx * o, y, z + nz * o, ...at(first, o, LIFT.road));
+
+  // 西側路肩延伸至橫向柏油，離開路口後在擋土牆前收窄。
+  const shoulder = (s, outer) => {
+    const p = pointOn(roadById('zp'), s), d = w + (outer ? westApronWidth(s) : 0);
+    const x = p.x + p.uz * d, z = p.z - p.ux * d;
+    const h = outer ? ramp.from : p.h;
+    return [x, h + (outer || s === 0 ? LIFT.road : 0), z];
+  };
+  for (let i = 0; i < 10; i++) {
+    const s = i * 0.5, a = shoulder(s, false), b = shoulder(s, true), c = shoulder(s + 0.5, true), d = shoulder(s + 0.5, false);
+    pos.push(...a, ...b, ...c);
+    if (i < 9) pos.push(...a, ...c, ...d);
   }
   // 朝上的順序。
   for (let i = 0; i < pos.length; i += 9) {
@@ -285,14 +334,30 @@ export const CROSSINGS = [['ring', -50, -51.3], ['zq', 56.4, -30.4], ['loop', 17
 const STOP_LINES = [['south', 0], ['upper', 1], ['west', 0], ['statue-w', 0], ['north', 0], ['zqc', 0], ['north2', 0]];
 const sOf = (road, base, offset) => (base === 'junction' ? road.at[20] : road.at[base]) + offset;
 
-export function roadMarks() {
-  const paint = new Paint(), gutter = new Paint();
+/**
+ * 斜接後的柏油是三角面，路線里程的高度不一定等於白線或黃線正下方的高度。
+ * 只在建圖時依水平投影取最上層鋪面，分格查找，避免逐點遍歷整張地圖。
+ */
+function markProjector(surfaces) {
+  const field = new MeshField();
+  for (const surface of [surfaces.flat, surfaces.slope]) {
+    const p = surface.attributes.position;
+    const vertex = i => [p.getX(i), p.getY(i), p.getZ(i)];
+    for (let i = 0; i < p.count; i += 3) field.tri(vertex(i), vertex(i+1), vertex(i+2));
+  }
+  return ([x, y, z]) => {
+    const top = field.at(x, z, true);
+    return [x, top === null ? y : top + LIFT.mark - LIFT.road, z];
+  };
+}
+
+export function roadMarks(surfaces = roadSurfaces()) {
+  const paint = new Paint(markProjector(surfaces)), gutter = new Paint();
   for (const road of ROADS) {
     const edge = road.half - 0.4;
-    // 坡道東側是人行道，路緣石與紅線由 ramp-details.js 畫；起點 2.6 公尺是路口，補一段路緣。
-    if (road.ramp) gutter.strip(road, 0, 2.6, road.half, road.half + GUTTER, GUTTER_COLOR, LIFT.gutter);
-    for (const side of road.sides ?? [1, -1]) for (const [a, b] of openRuns(road, side)) {
-      gutter.strip(road, a, b, side * road.half, side * (road.half + GUTTER), GUTTER_COLOR, LIFT.gutter);
+    // 坡道東側是人行道，路緣石與紅線由 ramp-details.js 畫。
+    for (const side of road.sides ?? [1, -1]) for (const [a, b] of openRuns(road, side, road.ramp ? WALK_START : 0)) {
+      gutter.strip(road, road.ramp ? Math.max(5, a) : a, b, side * road.half, side * (road.half + GUTTER), GUTTER_COLOR, LIFT.gutter);
       paint.strip(road, a, b, side * (edge - 0.06), side * (edge + 0.06), WHITE, LIFT.mark);
       if (road.id === 'ring') for (const [c, d] of [[Math.max(a, RED_FROM), Math.min(b, RED_TO)]]) if (d > c) paint.strip(road, c, d, side * (edge + 0.17), side * (edge + 0.29), RED, LIFT.mark);
     }

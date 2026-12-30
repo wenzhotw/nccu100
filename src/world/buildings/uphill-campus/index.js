@@ -62,8 +62,8 @@ export default defineBuilding({
     onEnter() { enterUphill(); shadeTrees(true); updateMap(state.time); },
     onExit() { shadeTrees(false); if (timeButton) timeButton.hidden = true; },
     // 搭公車的轉場畫面與小地圖文字（見 core/gameplay.js、systems/feel.js）
-    ride: { up: '搭乘校園公車「一路」前往山上校區宿舍區', down: '搭乘校園公車「一路」返回山下校區' },
-    miniSub: '公車站在南邊',
+    ride: { up: '搭乘校園公車前往山上校區宿舍區（山居學習中心）', down: '搭乘校園公車返回山下校區（行政大樓）' },
+    miniSub: '山居學習中心前搭車下山',
     outdoor: true,   // 另一張戶外地圖：會下雨、記得站在哪裡（core/rooms.js）；天空與日夜仍用這裡自己的
     entrance: { x: BOARD.x, z: BOARD.z, r: 3, label: '搭公車上山' },
     spawn: { ...SPAWN, pitch: 0.28 },

@@ -1,8 +1,9 @@
 // 驗證山居站牌、公車停靠區與下車出生點的位置，確保一下車不在建築裡也不貼著牆。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYOUT, STOP } from '../layout.js';
+import { LAYOUT, SHANJU, STOP } from '../layout.js';
 import { pointInPoly, projectToPath } from '../terrain.js';
+import { roadGap } from '../roads.js';
 
 const road = LAYOUT.roads.find(r => r.osm === 510739838);
 
@@ -68,4 +69,15 @@ test('建築入口的出生設定讀取 SPAWN，entrance 與 returnTo 不變', a
   assert.match(source, /exit:\s*\{\s*x:\s*STOP\.x,\s*z:\s*STOP\.z - 0\.8,\s*r:\s*3/);
   assert.match(source, /entrance:\s*\{\s*x:\s*BOARD\.x,\s*z:\s*BOARD\.z,\s*r:\s*3/);
   assert.match(source, /returnTo:\s*\{\s*x:\s*BOARD\.x - 1\.2,\s*z:\s*BOARD\.z,\s*yaw:\s*Math\.PI \/ 2/);
+});
+
+test('山居站的騎樓柱和站牌留在車道外，停靠區四角都在鋪面內', () => {
+  const { pillars, pillar, z1 } = SHANJU;
+  for (const x of pillars) for (const dx of [-pillar / 2, pillar / 2]) {
+    assert.ok(roadGap(x + dx, z1) > 0, '山居騎樓柱侵入車道');
+  }
+  assert.ok(roadGap(STOP.x, STOP.z) >= 0.4, '站牌前沒留候車空間');
+  for (const dx of [-6, 6]) for (const dz of [-0.8, 0.8]) {
+    assert.ok(roadGap(STOP.x + dx, STOP.z + 3.2 + dz) < 0);
+  }
 });

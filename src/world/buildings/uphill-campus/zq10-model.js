@@ -26,6 +26,7 @@ export const DECK_EDGES = [
   { a: [72.2, -37.4], b: [72.2, -40.6], face: 'warm', top: 'rail' },
   // 照片 8993：門廳樓梯南側是混凝土擋土牆與草坡。
   { a: [60.5, -31.85], b: [60.5, -28.1], face: 'retain', top: 'grass' },
+  { a: [60.5, ZQ10.bank.z0], b: [ZQ10.bank.x1, ZQ10.bank.z0], face: 'retain', top: 'rail' },
 ];
 
 /**
@@ -38,7 +39,7 @@ export const UNDER_COLUMNS = [[75.4, -42.7, 0.9, 'tile'], [73.4, -39, 0.55, 'ora
 export const BENCH = { x0: 72.95, x1: 76.05, z: -37.15, d: 0.6, h: 0.5 };
 export const PASSAGE_WOOD = { x0: 76.75, x1: 78.8, z0: -36.6, z1: -40.6 };
 /** 照片 8992、8995：C 棟西翼臨馬路是草坡，坡腳一道混凝土矮牆。 */
-export const BANK = { x0: 59.9, x1: 62.7, z0: -28.1, z1: -11.8 };
+export const BANK = ZQ10.bank;
 /** 白色高燈桿（照片 8987、8996、8999）與九舍人行道的白色燈桿（照片 9004、9005）。 */
 export const LAMP_POSTS = [[74, -21], [88.5, -30], [85.5, -56.6], [52.7, -19.6], [52.3, -36.4], [51.4, -48.3]];
 
@@ -137,7 +138,8 @@ export function zq10Colliders() {
   return [...DECK_EDGES.map(e => lineBox(e.a, e.b)), ...STAIR_CHEEKS.map(c => lineBox(c.a, c.b)), ...posts,
     ...PLANTERS.map(p => box(p.x, p.z, p.w / 2, p.d / 2)), rect(ANNEX), rect(NOTICE_WALL), rect({ ...PODIUM, z1: PODIUM.recessZ }), box(98.55, -45.475, 2.25, 2.425),
     box((BENCH.x0 + BENCH.x1) / 2, BENCH.z, (BENCH.x1 - BENCH.x0) / 2, BENCH.d / 2),
-    lineBox([BANK.x0, BANK.z0], [BANK.x0, BANK.z1]), box(BAY_WINDOW.x + BAY_WINDOW.r / 2, BAY_WINDOW.z, BAY_WINDOW.r / 2, BAY_WINDOW.r)];
+    lineBox([BANK.x0, BANK.z0], [BANK.x0, BANK.z1]), lineBox([BANK.x0, BANK.z1], [BANK.x1, BANK.z1]),
+    box(BAY_WINDOW.x + BAY_WINDOW.r / 2, BAY_WINDOW.z, BAY_WINDOW.r / 2, BAY_WINDOW.r)];
 }
 
 export { ZQ10, STAIRS };

@@ -1,6 +1,7 @@
 // 依三層分區查詢地面高度，保持純函式，供後續階梯、坡道與場景共用。
 import { REGIONS, FILL_REGIONS, LEVELS, STAIRS, RAMPS, R, LAYOUT, PLAZA, ZQ10 } from './layout.js';
 import { hillsideAt, hillRoadAt, bindStairHeight, HILL_SEAMS, HILL_SIDE, inHill, jointAt } from './hillside.js';
+import { rampApronHeight, WALK_START } from './roads.js';
 import { EAST_SEAM, NORTH_FOOT, northField } from './slopes.js';
 
 /** 投影到最近的折線段，等距時保留較小的沿線距離。 */
@@ -116,6 +117,10 @@ export function moundLevel(x, z) {
 
 /** 人行道比路面高一個路緣石（照片 9033 的人行道高出路面一階）。 */
 export const CURB = 0.12;
+// 步道在坡頂最後半公尺收平，與北側廣場共用端點高度。
+export function sidewalkHeight(ramp, s) {
+  return rampHeight(ramp, s) + CURB * Math.min(1, s / WALK_START, Math.max(0, (pathLength(ramp.path) - s) / 0.5));
+}
 
 /** 照片中的東側步道與草坡，共用投影供碰撞、腳底與可見地表取用。 */
 export function rampLandscape(x, z) {
@@ -130,13 +135,16 @@ export function rampLandscape(x, z) {
         if ((i === 1 && along < 0) || (i === ramp.path.length-1 && along > length)) break;
         const d = Math.sqrt(p.distance), edge = ramp.width / 2;
         // 坡道起點是五六舍前的路口，人行道從路口圓弧收完的地方（2.6 公尺）開始，不伸進車道。
-        if (i === 1 && along < 2.6) break;
+        if (i === 1 && along < WALK_START) break;
         if (signed > 0 && d > edge && d <= edge + 4.2) {
-          const h = rampHeight(ramp,p.s);
           // 草坡外緣接回當地平台高度：九舍土坡是 15 公尺，坡道下段旁的低處是 12 公尺，不再一律拉到 15 而形成直壁。
-          const walk = h + CURB;
-          return { kind: d <= edge + 1.2 ? 'sidewalk' : 'grass-slope',
-            h: d <= edge + 1.2 ? walk : walk + Math.min(1,(d-edge-1.2)/3) * (moundLevel(x,z)-walk) };
+          const walk = sidewalkHeight(ramp, p.s);
+          if (d <= edge + 1.2) return { kind: 'sidewalk', h: walk };
+          // 靠廣場的一側，草坡的有效寬度縮至磚面邊線，沿西緣走不會踩空。
+          const toWalk = d - edge - 1.2;
+          const toPlaza = Math.hypot(Math.max(0, PLAZA.x0 - x, x - PLAZA.x1), Math.max(0, PLAZA.z0 - z, z - PLAZA.z1));
+          const blend = Math.min(1, toWalk / Math.min(3, toWalk + toPlaza));
+          return { kind: 'grass-slope', h: walk + blend * (moundLevel(x, z) - walk) };
         }
         break;
       }
@@ -164,13 +172,23 @@ export function stairBank(x, z) {
   if (ramp?.kind === 'sidewalk') return null;
   // 建築輪廓內不是草坡（九舍 ABC 區西翼緊鄰樓梯東側）。
   if (LAYOUT.buildings.some(b => pointInPoly(x, z, b.pts))) return null;
-  const ground = ramp?.h ?? moundLevel(x, z);
+  // 草坡最外一列距坡道中線 12.2 公尺。留半格給斜邊與方格平台銜接，
+  // 並在最後一公尺回到平台，避免土坡在九舍西翼被截成垂直斷面。
+  let ground = ramp?.h ?? moundLevel(x, z);
+  if (!ramp) {
+    const outer = Math.sqrt(projectToPath(x, z, RAMPS[0].path).distance);
+    if (outer >= 12) return null;
+    const blend = Math.max(0, d - BANK.outer + 1, outer - 11);
+    if (blend > 0) ground += (LEVELS[platformLevel(x, z)] - ground) * blend;
+  }
   let t = Math.max(0, Math.min(1, (d - BANK.inner) / (BANK.outer - BANK.inner)));
   // 樓梯靠路那一側：草坡要在人行道外緣 1.2 公尺內回到人行道高度，人行道邊不會突然冒出一階。
   if (ramp?.kind === 'grass-slope') {
     const edge = RAMPS[0].width / 2 + 1.2, dr = Math.sqrt(projectToPath(x, z, RAMPS[0].path).distance);
-    t = Math.max(t, Math.max(0, Math.min(1, 1 - (dr - edge) / 1.2)));
+    t = Math.max(t, 1 - (dr - edge) / 1.2);
   }
+  // 沿樓梯起點漸變到原地面，同時涵蓋坡道草坡和平台，避免土坡端點凸出半公尺。
+  t = Math.max(t, 1 - along / 1.2);
   const w = t * t * (3 - 2 * t);
   return { kind: 'bank', h: stairHeight(stair, p.s) * (1 - w) + ground * w };
 }
@@ -202,6 +220,11 @@ export function plazaOutline() {
 }
 
 export function landscapeAt(x, z) {
+  // 十舍樓梯南側的草坡與可見三角面同高，北端由中庭擋牆收邊。
+  const k = ZQ10.bank;
+  if (x >= k.x0 && x <= k.x1 && z >= k.z0 && z <= k.z1) {
+    return { kind: 'hillside', h: k.bottom + (k.top - k.bottom) * (x - k.x0) / (k.x1 - k.x0) };
+  }
   // 紅磚廣場是平整鋪面，維持平台高度，不跟著草坡起伏。
   // 人行道與路面照常延伸到廣場邊，廣場從人行道外緣開始。
   if (inPlaza(x, z)) return { kind: 'plaza', h: LEVELS.L3 };
@@ -249,6 +272,8 @@ export function heightAt(x, z) {
     return h;
   }
 
+  const apron = rampApronHeight(x, z);
+  if (apron !== null) return apron;
   let nearestRamp = null;
   nearestProjection = { distance: Infinity };
   for (const ramp of RAMPS) {
