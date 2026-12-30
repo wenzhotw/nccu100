@@ -193,6 +193,11 @@ function pavilion(k,p){
   k.box(u,2.437,v,.53,.214,.53,cream,.008,.028)
  }
  t.box(0,2.97,0,9.54,.225,9.09,white,.017,.068);
+ t.flat(0,3.094,0,9.14,8.68,'#828889');
+ for(const side of [-1,1]){
+  t.box(side*4.62,3.143,0,.18,.18,8.97,stone);
+  t.box(0,3.143,side*4.38,9.39,.18,.18,stone)
+ }
  // 折板天花用四片角翼和四片內翼。深淺交錯，從亭內可看見八面。
  function ceiling(faces,col){
   const body=k.plane(x,2.845,z,1,1,col),geo=new BufferGeometry(),vertices=[];
@@ -467,6 +472,8 @@ function bannerTex() {
  t.wall(0,.104,w,.107);
  for(let j=-13;j<=13;j++)t.box(j*w/26,h+.42,.105,.055,.84,.061,stone);
  t.box(0,7.69,-3.41,13.24,1.16,10.67,'#e8e4da',.053,.134);
+ // 司令台保留紅色簷帶，屋頂深灰防水面在淺色收邊內。
+ t.flat(0,8.281,-3.41,12.87,10.31,'#535665');
  t.pane(0,7.71,1.941,13.11,1.04,fascia);
  for(let n=-2;n<=2;n++)t.box(n*(Math.abs(n)===2?2.863:2.071),7,-3.41,.184,.27,10.61,cream);
  for(let n=-1;n<=1;n++)t.box(0,7.02,-3.41+n*3,13.22,.23,.17,cream);
@@ -480,9 +487,9 @@ function bannerTex() {
 }
 
 function tennis(k,p,greenMesh,net){
- base(k,p[0],.104,'#c97a62');
+ base(k,p[0],.104,'#bf6b70');
  const court=k.paint(256,512,(g,w,h)=>{
-  g.fillStyle='#57a96e';g.fillRect(0,0,w,h);
+  g.fillStyle='#83b68a';g.fillRect(0,0,w,h);
   g.strokeStyle=white;g.lineWidth=3;g.strokeRect(7,8,242,496);g.strokeRect(37,8,182,496);
   g.strokeRect(37,122,182,268);g.beginPath();g.moveTo(128,122);g.lineTo(128,390);g.stroke()
  });
@@ -490,7 +497,10 @@ function tennis(k,p,greenMesh,net){
   const corners=p[i],w=gap(corners[0],corners[1]),d=gap(corners[1],corners[2]),t=frame(k,...center(corners),angle(corners[0],corners[1]));
   if(i===3){
    // 底端斜界內僅容納半面練習區。
-   t.flat(0,.12,-.62,w-.82,d-1.01,'#5aa868');
+   t.flat(0,.12,-.62,w-.82,d-1.01,'#83b68a');
+   t.flat(0,.126,-.62,w-.85,.082,white);
+   for(const side of [-1,1])t.flat((w/2-.66)*side,.125,-.62,.078,d-.98,white);
+   t.flat(0,.125,-d/4,.078,d/2-.59,white);
    t.flat(0,.126,-d/2+.29,w-.86,.081,white);
    t.box(-.57,1.305,d/2-1.64,w-1.67,2.55,.23,'#478166',.018,.057);
    t.box(-.57,.977,d/2-1.78,w-1.67,.06,.06,white);
@@ -556,18 +566,29 @@ function baseball(k,p,mesh){
  t.pane(0,7.36,91.785,11.91,1.41,k.text('NCCU   1 2 3 4 5 6 7 8 9   R H E',null,white,512,72),true)
 }
 function gymCourt(k,[p]){
- base(k,p,.144,'#539f79');
+ // 淺綠籃排共用場貼著南側附翼，靠外環路的一端沿原輪廓收窄。
+ base(k,p,.144,'#83bf99');
  const t=frame(k,-43.91,159.95,.62);
- for(const s of [-1,1]){
-  t.flat(0,.156,4.93*s,23.68,.113,white);
-  t.flat(11.81*s,.156,0,.112,9.88,white)
- }
- t.flat(0,.156,0,.125,9.86,white);
- for(let i=0;i<24;i++){
-  const a=i*PI/12;
-  const [x,z]=t.p(2.41*Math.cos(a),2.41*Math.sin(a));
-  k.flat(x,.16,z,.104,.645,white,t.a-a)
- }
+ const court=k.paint(512,256,g=>{
+   g.fillStyle='#83bf99';g.fillRect(0,0,512,256);
+   g.strokeStyle=white;g.lineWidth=2.3;
+   g.strokeRect(6,6,500,244);
+   g.beginPath();g.arc(256,128,34,0,2*PI);g.stroke();
+   for(let i=0;i<2;i++){
+     g.strokeRect(6,84,101,88);
+     g.beginPath();g.arc(107,128,33,0,2*PI);g.stroke();
+     g.beginPath();g.moveTo(6,17);g.arc(40,128,111,-PI/2,PI/2);g.lineTo(6,239);g.stroke();
+     g.translate(512,256);g.rotate(PI)
+   }
+   g.strokeStyle='#f5e7a1';g.lineWidth=1.85;
+   g.strokeRect(94,47,324,162);
+   for(const x of [202,256,310]){
+     g.beginPath();g.moveTo(x,47);g.lineTo(x,209);g.stroke()
+   }
+   g.fillStyle=white;g.fillRect(255,6,2,244)
+ });
+ t.flat(1.49,.157,.27,25.8,12.9,court)
+
 }
 
 export function sports(k,buildings){

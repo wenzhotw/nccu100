@@ -143,12 +143,14 @@ function hallRoof(k,cx,stone) {
   // 金屬板細縫用同一張平塗圖，兩坡與山牆共用脊高和簷高。
   const metal=paint(256,512,(g,w,h)=>{
     g.fillStyle='#a4b0ad';g.fillRect(0,0,w,h);
-    for(let j=0;j<24;j++){
-      const z=j*h/24;
+    for(let j=0;j<6;j++){
+      const z=j*h/6;
       g.fillStyle='#728081';g.fillRect(0,z,w,1.8);
       g.fillStyle='#ccd2c7';g.fillRect(0,z+2,w,1.1);
       g.fillStyle='#84918e';
-      for(let i=1;i<5;i++)g.fillRect((i+j%2*.14)*w/5,z,1.8,h/24);
+      for(let i=1;i<18;i++)g.fillRect(i*w/18,z,1.84,h/6);
+      g.fillStyle='#bfcac7';
+      for(let i=1;i<18;i++)g.fillRect(i*w/18+2,z,.82,h/6);
     }
   });
   const half=11.54,rise=1.08,eave=8.98,ridge=eave+rise;
@@ -240,6 +242,11 @@ function libraryRoof(k,opening,rows,h){
   k.tree(111.45,4.87,1.64);
   // 設備集中在正門一側，溪邊大片屋面保持淨空。屋突間的管槽折向天井邊。
   const units=[[96.3,-6.27],[102.3,-6.27],[108.3,-6.27],[113.7,-6.27],[122.72,-8.18]];
+  // 天井右側的長機房與中央兩座設備箱接在同一道管溝上。
+  for(const [x,z,w,d] of [[118.1,2.24,1.45,8.77],[120.25,7.27,5.76,1.31],[111.98,-2.04,5.58,1.17]]){
+    box(x,h+.27,z,w,.41,d,post,.021);
+    box(x,h+.52,z,w+.13,.1,d+.12,cap,.009);
+  }
   for(const [x,z] of units){
     box(x,h+.67,z,3.65,1.21,1.64,'#d6d7cd',.036);
     box(x,h+1.28,z,3.79,.12,1.73,cap,.01);
@@ -334,6 +341,11 @@ function library(k) {
   for(const [u,z,w,d,h] of [[123.4,0,5.4,9.81,17.16],[88.9,-12.6,4.88,4.9,16.78],[118.5,-12.6,4.9,4.93,16.78],[128.3,-12.6,4.75,5,18.70]]){
     box(u,(14.37+h)/2,z,w,h-14.37,d,sill,.04);
     box(u,h-.09,z,w+.25,.18,d+.22,ivory,.015);
+    box(u,h+.032,z,w-.2,.064,d-.18,'#d4d6ce');
+    for(const s of sides){
+      box(u+s*w/2,h+.089,z,.14,.18,d,ivory,.009);
+      box(u,h+.089,z+s*d/2,w,.18,.14,ivory,.009);
+    }
     near(85,()=>{
       box(u,15.44,z-d/2-.06,2,1.17,.14,slate);
       for(let i=0;i<6;i++)box(u,14.96+.19*i,z-d/2-.14,2.03,.067,.12,steel);

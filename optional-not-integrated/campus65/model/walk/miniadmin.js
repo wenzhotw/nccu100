@@ -45,14 +45,19 @@ export function miniadmin(k, percent) {
   }
   const pane = k.paint(128,128,g=>glass(g,0,0,128,128,0));
   const flank = k.paint(512,512,(g,w,h)=>{
-    const nx = toy?7:9, ny=rows+2;
+    const nx = toy?7:12, ny=rows+2;
     g.fillStyle=stone;g.fillRect(0,0,w,h);
     for(let row=0;row<ny;row++)for(let col=0;col<nx;col++){
       const u=w/nx,v=h/ny,x=u*col,y=v*row;
       g.fillStyle='#c1c4be';g.fillRect(x,y,u,1);g.fillRect(x,y,1,v);
-      g.fillStyle=ash;g.fillRect(x+u*.16,y+v*.19,u*.68,v*.64);
-      glass(g,x+u*.21,y+v*.22,u*.58,v*.58,col+row*2);
-      g.fillStyle=light;g.fillRect(x+u*.12,y+v*.8,u*.76,v*.06);
+      // 側翼依層分組。上層雙扇，下層有直梃和矮氣窗。
+      for(const off of [.09,.53]){
+        glass(g,x+u*off,y+v*.15,u*.36,v*(row<2?.58:.51),col+row*2);
+        if(row>=2){
+          g.fillStyle='#657687';g.fillRect(x+u*off,y+v*.72,u*.36,v*.13)
+        }
+      }
+      g.fillStyle=light;g.fillRect(x,y+v*.91,u,v*.06);
     }
   });
 
@@ -70,7 +75,7 @@ export function miniadmin(k, percent) {
   block(-court,court,well,focus,3.1);
   block(-court,court,focus,rearStep,height);
   block(-half*.67,half*.67,rearStep,rear,height);
-  P(0,height*.5,rear+.015,half*1.29,height-.98,flank,0);
+  trackFace(k,B,P,half*.67,rear,plinth,crown,height,stone,light,ash);
   P(0,(height+3.2)/2,well+.018,court*1.91,height-4,flank,0);
   for(const s of [-1,1]){
     const mid=(half+court)*s/2,w=half-court;
@@ -100,11 +105,16 @@ export function miniadmin(k, percent) {
     })
   }
 
+  // 天井護牆沿內圈，前端排列機組，另在天井內壁露出橫向梁帶。
+  for(const z of [well,focus])B(0,height+.3,z,court*2+.14,.63,.15,light,.01);
+  for(const s of [-1,1])B(s*court,height+.3,(well+focus)/2,.15,.63,focus-well,light,.01);
+  for(let i=0;i<5;i++)B(0,4.76+3.77*i,well+.33,court*2,.31,.78,ash,.018);
   adminRoof(k,X,height+.029);
   adminFront(k,granite,pane);
 
   // 影片一 21:01–21:50。四維堂對面的東側廊柱、燈與玻璃布告欄，僅在既有外牆加細節。
-  const gallery=k.paint(1536,192,(g,w,h)=>{
+  const gallery=k.paint(1024,128,g=>{
+    const w=1536,h=192;g.scale(1024/w,128/h);
     const rect=(c,x,y,a,b)=>{g.fillStyle=c;g.fillRect(x,y,a,b)};
     rect('#657280',0,0,w,h);
     for(let j=0;j<8;j++){
@@ -178,6 +188,43 @@ export function miniadmin(k, percent) {
   });
   for(const s of [-1,1])P(s*11.93,3.201,-17.565,3.684,3.709,octagon);
   P(0,6.846,-18.771,5.134,2.932,transom);
+}
+
+// 從司令台看行政大樓，頂層十組上寬下窄的窗洞，下層為四層直窗及架空柱列。
+function trackFace(k,B,P,half,z,plinth,crown,top,stone,light,ash){
+  const band=k.paint(640,512,g=>{
+    const r=(c,...a)=>{g.fillStyle=c;g.fillRect(...a)};
+    r(stone,0,0,640,512);
+    for(let i=0;i<10;i++){
+      const x=i*62+41;
+      r('#405261',x-16,23,32,32);
+      r('#64798a',x-13,26,26,12);
+      r('#526270',x-7,55,14,54);
+      r(ash,x-7,80,14,6);
+    }
+    for(let i=0;i<24;i++)for(let j=0;j<4;j++){
+      const x=10+i*26,y=141+j*70;
+      r('#3f5264',x,y,15,34);
+      r('#70899a',x+1,y+5,13,15);
+      r(ash,x+2,y+13,11,2);
+      r('#536472',x,y+40,15,9)
+    }
+    r('#556879',0,427,640,85);
+    for(let i=0;i<24;i++){
+      const x=i*640/24;
+      r(ash,x,431,2,71);
+      r('#8399a5',x+3,444,22,17)
+    }
+  });
+  P(0,top/2,z+.024,2*half-.29,top-.25,band,0);
+  for(let i=0;i<=6;i++){
+    const x=(i-3)*(half-.15)/3;
+    B(x,plinth*.5,z+.105,.49,plinth,.35,ash,.018);
+    B(x,(plinth+crown)*.5,z+.083,.29,crown-plinth,.27,light,.012);
+  }
+  B(0,crown,z+.12,half*2+.55,.38,.71,light,.024);
+  B(0,plinth,z+.08,half*2,.21,.58,light,.014);
+  B(0,top+.16,z,half*2+.11,.37,.24,ash,.018)
 }
 
 // 空拍 2、6、8。門廊上三排連續橫板，靠田徑場兩列縱板，後翼依退縮分段。

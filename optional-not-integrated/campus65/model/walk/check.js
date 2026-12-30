@@ -1,3 +1,4 @@
+import {checkAerial} from './aerial-check.js';
 import {checkWindows} from './window-check.js';
 import {checkBridges} from './bridge-check.js';
 import {checkRoads} from './road-check.js';
@@ -85,3 +86,4 @@ console.log('碰撞格網與逐牆判斷相符 5000 點');
 checkRoads();
 checkBridges();
 checkWindows();
+checkAerial();

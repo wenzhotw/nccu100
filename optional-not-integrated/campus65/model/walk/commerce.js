@@ -7,7 +7,8 @@ const stone='#e3dfd8', sill='#bab5b1', base='#a67f7c', seam='#876d6c', frame='#c
 function tower(k){
   const B=k.box, P=k.plane, mid=113.39, width=42, bay=width/7;
   // 從上往下三層長陽台、五層成對寬窄窗。窗格合在一張圖上，另建挑板和端牆。
-  const facade=k.paint(1344,832,g=>{
+  const facade=k.paint(1008,512,g=>{
+    g.scale(1008/1344,512/832);
     const r=(c,...a)=>{g.fillStyle=c;g.fillRect(...a)};
     r(stone,0,0,1344,832);
     for(let i=0;i<1344;i+=8)r('#c6bcbc60',i,0,1,832);
@@ -23,7 +24,7 @@ function tower(k){
         for(let a=0;a<12;a++)r('#ccc7bd',x+6+a*16,y+71,2,32);
         r('#dad4cc',x+3,y+69,186,3);
       }else{
-        for(const [u,w] of [[6,25],[37,56],[99,56],[161,25]]){
+        for(const [u,w] of [[10,19],[40,49],[103,49],[163,19]]){
           r('#a8a39f',x+u-1,y+19,w+2,62);
           r('#4b4e59',x+u,y+20,w,58);
           r(i%3===j%3?'#646978':'#555e6e',x+u+2,y+23,w-4,53);
@@ -38,6 +39,7 @@ function tower(k){
   P(mid,26.82,-53.54,width,26,facade);
   B(mid,40.12,-53.52,42.27,1.07,.65,'#ae8881',.028);
   B(mid,39.55,-53.27,42.4,.16,.56,stone,.01);
+  B(mid,40.83,-53.46,42.42,.13,.58,stone,.012);
   for(let i=0;i<3;i++){
     const y=30.07+3.25*i;
     B(mid,y,-53.03,42.05,.32,1.18,stone,.023);
@@ -87,7 +89,8 @@ function tower(k){
 
 function lobby(k){
   const B=k.box, P=k.plane;
-  const glass=k.paint(1152,512,g=>{
+  const glass=k.paint(960,512,g=>{
+    g.scale(960/1152,1);
     const r=(c,...a)=>{g.fillStyle=c;g.fillRect(...a)};
     r('#334452',0,0,1152,512);
     for(let i=0;i<12;i++){

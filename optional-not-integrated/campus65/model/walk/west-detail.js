@@ -66,7 +66,9 @@ function daren(k,b,p){
  const F=face(k,b,0,0),side=face(k,b,0,1),sx=F.w/DAREN.width,sy=F.h/DAREN.height,sz=side.w/DAREN.depth;
  // 主體從後牆伸到白模前緣，階梯獨立保留前方步道淨寬。
  const U=x=>x*sx,V=z=>(z-3.5)*(z>3.5?.89:sz),H=y=>y*sy;
- mount(partsOf(createDarenHall({materialFactory})),F,U,V,H);
+ // 河側端牆在空拍第八張是連續外牆。僅移除原模型推估的西側整排窗。
+ const hall=partsOf(createDarenHall({materialFactory}));
+ mount(hall.filter(part=>part.name!=='左側簡化窗紋'),F,U,V,H);
  function stop(x0,x1,z0,z1){F.W(U((x0+x1)/2),(V(z0)+V(z1))/2,U(x1-x0),V(z1)-V(z0))}
  stop(-13,13,-3.5,2.64);
  for(const s of signs){

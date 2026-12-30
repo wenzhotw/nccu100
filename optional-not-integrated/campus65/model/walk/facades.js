@@ -2,7 +2,7 @@
 // 水平 X 正方向在校門往內看的左側，Z 正方向往四維堂。縮放由整張地圖統一處理。
 import * as T from 'three';
 import {xuesiFace,footbridge} from './xuesi.js';
-import {crown,southRoof} from './zh-crown.js';
+import {crown,southRoof,towerRoof,podium} from './zh-crown.js';
 import {commerceSides} from './commerce-sides.js';
 import {windowBands,gymAnnex} from './window-layout.js';
 import {north} from './north.js';
@@ -102,12 +102,16 @@ function tile(k,type,wall,accent){
      if(type==='paired')for(let u of [22,73]){
        r('#a58681',u-3,22,36,79);r('#393e45',u,25,30,73);r('#5d6e7b',u+4,32,21,58);r('#bfaaa1',u+3,86,24,3)
      }
+   }else if(type==='zh-strip'){
+     r('#3d3e4a',0,0,128,128);
+     r('#585e69',4,14,120,96);r('#84949d',5,14,119,13);
+     r('#8d8181',0,0,3,128);r('#ccc2b9',0,98,128,5)
    }else if(type==='tower'||type==='crown'){
      r('#9c7778',0,0,128,3);
-     r('#bd9b93',29,30,70,63);r('#c2a49a',0,0,1,128);
-     for(const x of (type==='crown'?[29,68]:[29])){
-       const width=type==='crown'?31:70;
-       r('#44404b',x,32,width,56);r('#566f7d',x+6,41,width-7,45);r('#90a1ad',x+7,42,width-8,11);r('#fbdfce',x-2,88,width+5,4)
+     r('#bd9b93',23,31,82,61);r('#c2a49a',0,0,1,128);
+     for(const x of (type==='crown'?[24,70]:[24])){
+       const width=type==='crown'?34:80;
+       r('#44404b',x,34,width,51);r('#546573',x+6,42,width-8,40);r('#88989f',x+7,42,width-9,9);r('#fbdfce',x-2,86,width+5,5)
      }
    }else if(type==='dorm'||type==='shutter'){
      r('#e6e7e2',26,30,76,67);r('#5b7078',29,33,70,61);r('#e6e7e2',62,32,4,63);
@@ -232,32 +236,48 @@ function doorway(k,F,mat,style,name,w,opt={}){
 }
 // 兩翼順白模屋脊旋轉，四坡瓦屋面在四個角向外挑出。
 function tiledRoof(k,face,p,base,top){
- let edges=p.map(([x,z],i)=>{const [u,v]=p[(i+1)%p.length];return [Math.hypot(u-x,v-z),Math.atan2(z-v,u-x)]});
- edges.sort((a,b)=>b[0]-a[0]);
- const w=edges[0][0]+3.9,d=edges.at(-1)[0]+5.12,rise=top-base,ang=edges[0][1];
- const x=p.reduce((a,b)=>a+b[0],0)/p.length,z=p.reduce((a,b)=>a+b[1],0)/p.length;
- const {box:B}=face(x,z,ang),half=w/2,t=d/2,r=half-t*.69;
- const pts=[[-half,0,-t],[half,0,-t],[half,0,t],[-half,0,t],[-r,rise,0],[r,rise,0]];
- const geo=new T.BufferGeometry();
- const arr=[];
- for(let [a,b,c] of [[0,4,5],[0,5,1],[1,5,2],[2,5,4],[2,4,3],[3,4,0]]){
-   const A=pts[a],b1=pts[b],c1=pts[c];
-   const y=(b1[2]-A[2])*(c1[0]-A[0])-(b1[0]-A[0])*(c1[2]-A[2]);
-   if(y<0)[b,c]=[c,b];
-   arr.push(...pts[a],...pts[b],...pts[c])
- }
- geo.setAttribute('position',new T.Float32BufferAttribute(arr,3));geo.computeVertexNormals();
- const m=B(0,base,0,1,1,1,'#337d69',.038);m.geometry=geo;
- B(0,base-.115,0,w,.23,d,'#35645a',.023,.08);
- B(0,top,0,r*2+.24,.21,.3,'#488e78',.018,.1);
- k.near(70,()=>{
-   for(const sign of [-1,1]){
-     for(let j=1;j<7;j++){
-       const f=j/7;
-       B(0,base+rise*f,sign*t*(1-f),w-(half-r)*f*2,.052,.104,'#56997a')
-     }
+ // 空拍中兩側廂房與後進的正脊連成一體。依牆外緣留挑簷，避免各段獨立放大後露出平頂。
+ const cx=p.reduce((a,b)=>a+b[0],0)/p.length,cz=p.reduce((a,b)=>a+b[1],0)/p.length;
+ const east=cx>50,dir=east?-1:1,mid=east?-74.72:-74.56;
+ const {box:B}=face(east?84.48:20.1,mid,0);
+ const w=east?28:21.32,back=east?7.08:5.98,length=16.63,t=5.36;
+ const wing=Math.abs(cz-mid)>10,side=Math.sign(cz-mid);
+ const rise=top-base+(wing?0:.04),arr=[];
+ const pt=(u,v,h=0)=>[dir*u,h,v];
+ function slope(a,b,c,d){
+   for(const tri of d?[[a,b,c],[a,c,d]]:[[a,b,c]]){
+     const [P,Q,R]=tri;
+     if((Q[2]-P[2])*(R[0]-P[0])<(Q[0]-P[0])*(R[2]-P[2]))tri.reverse();
+     arr.push(...tri.flat())
    }
- })
+ }
+ function ridge([x,y,z],[u,h,v],col='#678365'){
+   const run=Math.hypot(u-x,v-z);
+   const m=B((x+u)/2,base+(h+y)/2+.035,(z+v)/2,Math.hypot(run,h-y)+.1,.14,.19,col,.008);
+   m.rotation.set(0,Math.atan2(z-v,u-x),Math.atan2(h-y,run),'YXZ')
+ }
+ if(wing){
+   const end=side*length,outer=end+side*t,inner=end-side*t;
+   const a=pt(0,outer),b=pt(w,outer),c=pt(w,inner),d=pt(back*2,inner);
+   const left=pt(back,end,rise),right=pt(w-t,end,rise);
+   slope(a,b,right,left);slope(b,c,right);slope(c,d,left,right);
+   ridge(a,left);ridge(b,right);ridge(c,right);ridge(d,left);ridge(left,right,'#a0b28e');
+   B(dir*w/2,base-.125,end,w,.25,t*2,'#617960');
+   for(const z of [outer,inner])B(dir*w/2,base-.07,z,w,.105,.109,'#adbc9e');
+   B(dir*w,base-.07,end,.11,.105,t*2,'#adbc9e')
+ }else{
+   const a=pt(back,-length,rise),b=pt(back,length,rise);
+   for(const sign of [-1,1]){
+     const x=back*(1+sign),z=length-sign*t;
+     slope(pt(x,-z),pt(x,z),b,a);
+     B(dir*x,base-.07,0,.11,.105,z*2,'#adbc9e')
+   }
+   ridge(a,b,'#a0b28e');
+   B(dir*back,base-.125,0,back*2,.25,2*(length-t),'#617960')
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(arr,3));geo.computeVertexNormals();
+ const m=B(0,base,0,1,1,1,east?'#879f7d':'#8da681',.018);m.geometry=geo
 }
 function oldHall(k,F,style,mat,name,zhixi,H){
  const {box:B,wall:W,plane:P,text:L,floor}=F;
@@ -588,7 +608,10 @@ export function facades(k,buildings){
       gym(k,face((x+u)/2,(z+v)/2,Math.atan2(z-v,u-x)),Math.hypot(u-x,v-z),Math.hypot(x-p[0][0],z-p[0][1]),h);
       continue
     }
-    if(n===27&&id===2)crown(k,face,p,h);
+    if(n===27){
+      if(id===2)crown(k,face,p,h);
+      if([0,1,2,5,8,9,10,11].includes(id))towerRoof(k,p,id,h)
+    }
     // 主塔嵌入折翼前，先退讓出玻璃門廳與後縮的上層窗帶。
     if(n===20&&id===0)for(const p0 of p)if(p0[1]>-59)p0[1]-=1.91;
     // 商院低層沿四維道第 16 邊開凹廊。牆段碰撞跟著內凹，塔樓維持原輪廓。
@@ -611,24 +634,34 @@ export function facades(k,buildings){
       if(n===10&&researchFace(k,face,F,id,j,len,h,mat,style))continue;
       // 影片一 08:21、08:28 及 15:52。端牆中段兩道窄窗，玻璃左側留大面實牆。
       if(n===27&&id===2&&j>=10&&j<=19)continue;
-      if(n===27&&(id===8&&(j===5||j===4)||id===1&&[6,7,8].includes(j))){
+      if(n===27&&id===12&&j===3){podium(F,style,mat,id,h);continue}
+      if(n===27&&(id===8||id===9||id===1&&[6,7,8].includes(j))){
+        // 跑道側與河側的梯塔同樣是小雙窗。兩旁只有牆板接縫。
         const rows=id===8?15:16;
         P(0,(y+h)/2,.108,len,H,mat(style,'bare'),Math.max(2,Math.round(len/1.69)),rows);
-        if(id===8&&j===5||id===1&&j===7){
-          P(0,(y+h)/2,.126,Math.min(len-.13,4.02),H,mat(style,'paired'),1,rows)
+        if(id===8&&j===5||id===9&&j===0||id===1&&j===7){
+          P(0,(y+h)/2,.126,Math.min(len-.13,3.93),H,mat(style,'paired'),1,rows)
         }
         B(0,h-.23,.063,len+.18,.44,.44,'#b08e85',.02);
         continue
       }
-      if(n===27&&id===4&&j===2){
-        southRoof(k,F,len,h);
-        const dy=H/12;
-        P(0,(h+y)*.5,.082,len-.12,H,mat(style,'glass'),16,12);
-        for(let i=0;i<=12;i++){
-          B(0,y+i*dy,.281,len+.01,.196,.89,'#987b77',.009);
-          B(0,y+i*dy+.569,.34,len+.023,1.037,.91,'#e6c9c3',.017)
-          if(i<12)B(0,y+i*dy+1.496,.271,len+.025,.392,.739,'#eacdc7',.005)
+      if(n===27&&(id===4&&j===2||id===5&&j===6)){
+        // 兩座塔的內斜面都是後縮的水平窗帶，靠河一面從低座屋頂往上排。
+        if(id===4)southRoof(k,F,len,h);
+        const bottom=id===4?y:8.44,count=id===4?12:10,dy=(h-bottom)/count;
+        P(0,(h+bottom)*.5,.082,len-.12,h-bottom,mat(style,'zh-strip'),21,count);
+        for(let i=0;i<=count;i++){
+          B(0,bottom+i*dy,.281,len+.01,.196,.89,'#987b77',.009);
+          if(i===count)break;
+          B(0,bottom+i*dy+.569,.34,len+.023,1.037,.91,'#e6c9c3',.017);
+          B(0,bottom+i*dy+1.496,.271,len+.025,.392,.739,'#eacdc7',.005)
         }
+        continue
+      }
+      if(n===27&&id===6&&j===2){
+        P(0,2.4,.052,len-.62,4.74,mat(style),9,2);
+        B(0,4.27,.275,len+.27,.16,.66,'#b99189',.012);
+        B(0,5.75,.14,len+.19,.27,.43,'#edcec2',.014);
         continue
       }
       if(n===38 || n===46&&id===0 || n===45&&id===1&&[0,2].includes(j) ||
@@ -675,6 +708,7 @@ export function facades(k,buildings){
         const end=id===0?[0,1,2,4,5,10,11]:[1,2,10,11,12];
         if(end.includes(j))P(0,(y+h)/2,.036,len,H,mat(style,'bare'),2,id?15:14);
         else zonghe(F,style,mat,h,len,y);
+        if(id===1&&j===4)podium(F,style,mat,id,h);
         continue
       }
       if([39,41,42].includes(n)&&id===0&&len>3){
@@ -718,10 +752,17 @@ export function facades(k,buildings){
 function zonghe(F,style,mat,top,len,base){
  const h=top-base;
  const B=(u,y,...a)=>F.box(u,y+base,...a),P=(u,y,...a)=>F.plane(u,y+base,...a);
- const n=Math.max(1,Math.round(len/2.51)),rows=base>0?14:15,dy=(h-1)/rows;
- P(0,.3+dy*(rows-1)/2,.03,len,dy*(rows-1),mat(style),n,rows-1);
+ const n=Math.max(1,Math.round(len/2.56)),rows=base>0?14:15,dy=(h-1)/rows;
+ if(len>23){
+   // 空拍可見方窗列兩端另有較細的窄窗，整列距牆角約一片實牆。
+   const outer=3.17;
+   P(0,.3+dy*(rows-1)/2,.03,len-outer*2,dy*(rows-1),mat(style),n-2,rows-1);
+   for(const side of [-1,1]){
+     P((len-outer)*side/2,.3+dy*(rows-1)/2,.03,outer,dy*(rows-1),mat(style,'bare'),2,rows-1);
+     P((len/2-outer+.94)*side,.3+dy*(rows-1)/2,.045,1.56,dy*(rows-1),mat(style),1,rows-1)
+   }
+ }else P(0,.3+dy*(rows-1)/2,.03,len,dy*(rows-1),mat(style),n,rows-1);
  P(0,.3+dy*(rows-.5),.03,len,dy,mat(style,'crown'),n,1);
- if(len>23)for(let i=1;i<rows;i++)B(0,dy*i+.26,.07,len+.03,.089,.155,'#987b77');
  B(0,h-.35,.08,len+.16,.69,.34,'#eed5ce',.018);
  B(0,h-1,.05,len,.14,.22,'#9c7778');
  B(0,.19,.03,len,.38,.22,'#e4ddcf');
@@ -787,7 +828,7 @@ function dorm(k,F,n,style,mat,len,h,j,front){
 
 // 取 gym 正面的梯形開口、柱間距、黃牆圖案及高窗。長度和朝向由體育館白模提供。
 function gym(k,F,w,d,h){
- const {box:B,plane:P,wall:W}=F,white='#f4f4f1',trim='#5d6b78',top=h-1.3,b=w/2,t=b-3;
+ const {box:B,plane:P,wall:W}=F,white='#f4f4f1',trim='#5d6b78',top=h-.62,b=w/2,t=b-3;
  const gTile=k.paint(64,64,g=>{
    g.fillStyle='#efefec';g.fillRect(0,0,64,64);g.fillStyle='#d8d8d4';
    for(let i=0;i<64;i+=8){g.fillRect(i,0,.74,64);g.fillRect(0,i,64,.74)}
@@ -806,8 +847,24 @@ function gym(k,F,w,d,h){
  }
  prism(-d,d-4,false);prism(-4,4,true);
  W(0,-(d+4)/2,w,d-4);
- B(0,top+.15,-d/2,2*t+.6,.35,d+.6,trim,.03);
- B(0,top+.8,-d/2,w-14,1,d-8,'#c9ced3',.04);
+ // 空拍俯視主館是一整面細肋鋼板，只有四周一圈窄收邊。
+ const sheet=k.paint(128,128,g=>{
+   g.fillStyle='#9ca8b1';g.fillRect(0,0,128,128);
+   for(let i=0;i<128;i+=8){
+     g.fillStyle='#8997a4';g.fillRect(0,i,128,1.4);
+     g.fillStyle='#aeb9c1';g.fillRect(0,i+2,128,1.6)
+   }
+ });
+ sheet.map.wrapT=T.RepeatWrapping;
+ sheet.map.repeat?.set(1,11);
+ B(0,top+.14,-d/2,2*t+.6,.36,d+.6,trim,.03);
+ k.flat(F.X(0,-d/2),top+.33,F.Z(0,-d/2),2*t+.24,d+.24,sheet,F.a);
+ for(const s of [-1,1]){
+   B(s*(t+.19),top+.46,-d/2,.2,.32,d+.6,'#d9deda',.014);
+   B(0,top+.46,-d/2+s*(d/2+.19),2*t+.18,.32,.2,'#d9deda',.014)
+ }
+ B(0,top+.36,-d/2,.082,.065,d+.18,trim);
+ gymWells(k,F);
  // 影片第一段 974–1010 秒，白色挑梁下的深灰玻璃門與雙層高窗。
  const gl=k.paint(256,128,g=>{
    g.fillStyle='#27313a';g.fillRect(0,0,256,128);g.fillStyle='#4c5d6a';
@@ -879,16 +936,25 @@ function gym(k,F,w,d,h){
     W(s*(b+9.4)/2,-2,b-9.4,4);
     const e=B(s*(b+t)/2,(top+1.6)/2,.1,.45,Math.hypot(3,top-1.6),.4,trim,.019);
     e.rotation.order='YXZ';e.rotation.z=s*Math.atan(3/(top-1.6));
-    for(let i=0;i<2;i++){
-      const a=i?10.4:2.1,dx=b-3*(a-1.6)/(top-1.6);
-      const m=B(s*dx,a,-d/2,.13,1.5,d-.36,i?'#4c5d6a':'#aab0b4');
+    const rear=B(s*(b+t)/2,(top+1.6)/2,-d-.06,.4,Math.hypot(3,top-1.6),.32,trim,.018);
+    rear.rotation.order='YXZ';rear.rotation.z=e.rotation.z;
+    // 兩側高窗沿斜牆延伸，窗台向外挑出。附翼屋簷以上留白。
+    for(const [a,width,height,col] of [[2.1,.13,1.5,'#aab0b4'],[10.44,.16,1.13,'#4c5d6a'],[9.8,.6,.17,'#b6bec2']]){
+      const dx=b-3*(a-1.6)/(top-1.6);
+      const m=B(s*dx,a,-d/2,width,height,d-.36,col);
+      m.rotation.order='YXZ';m.rotation.z=e.rotation.z
+    }
+    for(let i=-4;i<=4;i++){
+      const dx=b-3*(10.44-1.6)/(top-1.6);
+      const m=B(s*(dx+.09),10.44,-d/2+i*d/10,.055,1.13,.09,'#d9deda');
       m.rotation.order='YXZ';m.rotation.z=e.rotation.z
     }
  }
  for(let i=-1;i<=1;i++)P(i*3.28,11.38,.056,1.51,1.772,k.text('館育體'[i+1],null,'#28242b',128,128,roman));
  B(0,1.7,-d-.06,w-.4,1.8,.1,'#aab0b4');
- B(0,10.4,-d-.06,29,1.5,.1,'#4c5d6a',.02);
- for(let x=-12;x<=12;x+=3)B(x,10.4,-d-.12,.2,1.5,.06,'#e6e6e2');
+ const artWidth=w*.49;
+ B(0,9.82,-d-.06,artWidth,.92,.1,'#4c5d6a');
+ for(let i=-8;i<=8;i++)B(i*artWidth/18,9.82,-d-.125,.084,.92,.06,'#b6bec2');
  // 空拍 14 從河堤看見的山形彩繪，深色高窗下方不再延續一般樓層窗。
  const hills=k.paint(512,128,g=>{
    g.fillStyle='#8fcfdb';g.fillRect(0,0,512,128);
@@ -900,7 +966,7 @@ function gym(k,F,w,d,h){
      g.bezierCurveTo(x-30,128,x-31,y,x,y);g.bezierCurveTo(x+31,y,x+37,128,x+w,128);g.fill()
    }
  });
- k.plane(F.X(0,-d-.03),6.74,F.Z(0,-d-.03),27.6,5.72,hills,F.a+pi);
+ k.plane(F.X(0,-d-.03),6.55,F.Z(0,-d-.03),artWidth,5.64,hills,F.a+pi);
  // 996、1001 秒。先走上外側寬梯，經過灰米色格紋平台，再上三階至玻璃門。
  const apron=k.paint(256,128,g=>{
    g.fillStyle='#e2d7bf';g.fillRect(0,0,256,128);g.fillStyle='#7a8491';
@@ -924,4 +990,59 @@ function gym(k,F,w,d,h){
   for(const row of rows)if(v<row[1])return row[2];
   return 0
  })
+}
+
+// 主館正面朝跑道，局部橫軸正側為綜院停車場，負側為籃排球場。
+// 兩翼的端部由白模提供，沿端牆之間補上低位天井、女兒牆、排氣及冷氣設備。
+// 天井下方仍留足淨高，沿用原有南側步道和地面碰撞。
+function gymWells(k,F){
+ const {box:B,X,Z}=F;
+ const concrete='#dedfd8',rim='#b9c0c2',metal='#63717b',deck='#8997a4';
+ for(const s of [-1,1]){
+   const fitness=s>0, level=fitness?5.488:6.88;
+   const z=fitness?-28.96:-29.11;
+   // 主牆和側翼交接處的長簷。南側後端的走道以挑簷銜接。
+   if(!fitness){
+     B(-20.22,level-.22,z,3.92,.54,29.26,concrete,.024);
+     B(-25.22,level-.29,-41.19,7.1,.77,5.12,concrete,.027);
+     B(-25.22,level+.142,-43.69,7.1,.32,.21,rim,.014)
+   }
+   const floor=level-2.41;
+   B(s*26.12,floor-.14,z,9.86,.28,19.23,deck,.017);
+   for(const side of [-1,1]){
+     const u=s*(26.12+side*4.8);
+     // 天井下的簷板不落地，露出深色窗帶與淺色框。
+     B(u,floor+1.02,z,.27,2.13,18.95,metal);
+     B(u,level-.132,z,.45,.51,19.14,concrete,.02);
+     B(u,level+.255,z,.2,.43,19.05,rim,.012);
+     for(let i=-4;i<=4;i++)B(u,floor+1,z+i*2.05,.33,2.02,.12,rim);
+     const end=z+side*9.51;
+     B(s*26.12,level+.25,end,9.54,.46,.2,rim,.013);
+     B(s*26.12,floor+1.1,end,9.54,2.27,.2,concrete)
+   }
+   for(let i=-4;i<=4;i++)B(s*26.12,floor+.017,z+i*1.98,9.3,.035,.081,rim);
+   // 兩端的屋突和通風設備成組排列，中央保持鏤空的屋頂輪廓。
+   for(const end of [-1,1]){
+     const v=z+end*11.92;
+     const u=s*25.67;
+     B(u,level+.78,v,3.42,1.42,2.64,concrete,.03);
+     B(u,level+1.535,v,3.62,.145,2.84,rim,.01);
+     for(let j=-1;j<=1;j++)B(u+s*1.73,level+.78+j*.21,v,.092,.117,1.96,metal);
+     for(let i=0;i<2;i++){
+       const x=s*(28.45+i*1.17);
+       B(x,level+.462,v,.95,.78,1.18,concrete,.015);
+       k.cyl(X(x,v),level+.889,Z(x,v),.37,.37,.068,metal,0,8)
+     }
+   }
+ }
+ // 健身房沿停車場伸出一層較低的翼樓，屋頂分布小型機房。
+ for(const v of [-45.91,-12.1]){
+   B(29.38,3.57,v,3.9,1.41,2.81,concrete,.024);
+   B(29.38,4.34,v,4.08,.14,2.99,rim,.011)
+ }
+ for(let i=-1;i<=1;i++){
+   const v=-28.98+i*4.35;
+   B(36.96,3.26,v,1.57,.79,1.85,concrete,.02);
+   k.cyl(X(36.96,v),3.686,Z(36.96,v),.595,.595,.09,metal,0,10)
+ }
 }

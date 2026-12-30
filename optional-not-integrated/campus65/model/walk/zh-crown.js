@@ -103,3 +103,66 @@ export function southRoof(k,F,len,top){
   B(s*(len*.5-1.17),top+3.62,-3.2,.33,7.3,.392,steel)
  }
 }
+
+// 河側空拍第七至九張。兩座塔在平面上互轉半圈，樓梯和電梯機房突出屋面。
+// 外圍高牆依折線包住較低的屋面，不跨過雙塔間的空隙。
+export function towerRoof(k,p,id,h){
+ const tall=id<2;
+ const height=tall?2.26:id===2?.85:.48;
+ for(const [j,[x,z]] of p.entries()){
+   // 與高出屋面的梯間或主塔共用牆的位置不重複築牆。
+   if((id===0&&[4,5,6].includes(j))||(id===1&&[1,2,3].includes(j))||
+      (id===2&&j>=7&&j<=20))continue;
+   const [u,v]=p[(j+1)%p.length],len=Math.hypot(u-x,v-z);
+   if(len<.2)continue;
+   const a=Math.atan2(z-v,u-x);
+   k.box((x+u)/2,h+.07+height/2,(z+v)/2,len+.11,height,.27,'#dfbfb8',0,0,a);
+   k.box((x+u)/2,h+.14+height,(z+v)/2,len+.21,.14,.37,'#e9d7ce',.012,0,a)
+ }
+ if(tall){
+   // 兩個高凸屋突已包含在量體內，沿內緣補設備間、風管和維修平台。
+   const B=(x,y,z,w,t,d,c,o)=>k.box(id?-236.36-x:x,h+y,id?51.21-z:z,w,t,d,c,o);
+   B(-130.35,1.31,7.64,4.21,2.48,6.18,'#e0bfb6',.027);
+   B(-130.35,2.63,7.64,4.52,.2,6.43,edge,.013);
+   B(-130.35,2.74,7.64,4.03,.075,5.98,'#8c8785');
+   B(-129.24,.44,.5,4.84,.66,.97,'#aaa19e');
+   B(-131.01,.44,2.61,.97,.66,4.31,'#aaa19e');
+   B(-114.52,.41,-6.62,11.9,.58,.87,'#aaa19e');
+   B(-120.1,.41,-5.3,.87,.58,2.66,'#aaa19e');
+   for(let i=0;i<4;i++)B(-128.21,.87+i*.23,7.64,.12,.12,4.7,steel);
+   for(let i=0;i<3;i++){
+     const x=-126.21+i*2.04;
+     B(x,.69,-6.58,1.76,1.24,1.57,'#d5d6cf',.021);
+     B(x,1.34,-6.58,1.37,.09,1.13,'#737f85')
+   }
+ }
+ if(id===2){
+   // 弧幕後方的中央低座有兩組雙風扇。圓葉口向上，管路沿兩組間隙折回機房。
+   for(const z of [25.14,31.2]){
+     k.box(-130.73,h+.32,z,9.34,.53,4.57,'#797474');
+     for(const x of [-133.02,-128.44]){
+       k.box(x,h+1.97,z,4.13,2.84,4.14,'#aab3b6',.035);
+       k.box(x,h+3.4,z,4.27,.16,4.24,'#d5d9d6',.013);
+       k.cyl(x,h+3.59,z,1.74,1.79,.25,'#819198',0,16);
+       k.cyl(x,h+3.73,z,1.49,1.53,.11,steel,0,16);
+       k.cyl(x,h+3.81,z,.33,.33,.1,'#aeb9bb',0,8);
+       for(let i=0;i<3;i++)k.box(x,h+3.8,z,2.83,.057,.104,'#70808b',0,0,i*Math.PI/3);
+       for(const side of [-1,1])k.box(x+side*2.07,h+1.89,z,.072,1.96,3.48,'#6c7780')
+     }
+   }
+   for(let i=0;i<2;i++)k.box(-128.1,h+.8,28+i*.49,13.45,.32,.29,'#bdc9ca')
+ }
+}
+
+// 河堤面和健身房面都有低層凸窗牆，框線在上層收頭，兩側留實牆。
+export function podium(F,style,mat,id,h){
+ const {box:B,plane:P}=F;
+ const gym=id===1,base=gym?5.84:6.01,top=gym?19.3:h;
+ const center=gym?-2.47:0,w=gym?14.7:19.22,d=gym?1.47:0;
+ if(gym)B(center,(top+base)/2,d/2,w,top-base,d,'#e4c5be',.026);
+ P(center,(base+top)/2,d+.043,w,top-base,mat(style),gym?6:8,gym?4:6);
+ for(const side of [-1,1])B(center+side*(w/2+.2),(base+top)/2,d+.113,.46,top-base+.34,.46,peach,.017);
+ B(center,top+.09,d+.086,w+1.12,.49,.62,peach,.026);
+ B(center,top+.39,d+.102,w+1.25,.13,.68,edge,.01);
+ B(center,base+.05,d+.07,w+.94,.14,.57,joint)
+}

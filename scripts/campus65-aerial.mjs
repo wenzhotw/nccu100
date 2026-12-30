@@ -7,6 +7,24 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const dir=process.env.AERIAL_DIR || 'test-results/aerial';
 mkdirSync(dir,{recursive:true});
 const views={
+  axis:[49,90,-199,49,1,-83],
+  fork:[-76,61,-3,-77,0,-22],
+  gymPlan:[-88,102,151,-93,0,119],
+  centerPlan:[50,131,46,56,0,18],
+  trade:[85,65,-18,112,22,-76],
+  adminBack:[-10,63,90,37,10,18],
+  zhRiver:[-203,90,-69,-122,14,18],
+  riverRow:[-244,74,-33,-124,1,-34],
+  fitness:[-183,62,60,-110,10,97],
+  fitLot:[-147,39,60,-106,0,85],
+  riverSteps:[-204,38,55,-144,2,42],
+  mall:[49,47,-144,49,1,-61],
+  forkWalk:[-56,5,-43,-82,2,-17],
+  courtPlan:[32,62,87,54,0,64],
+  twin:[-210,90,93,-119,17,13],
+  levee:[-177,15,93,-138,1,68],
+  westAxis:[-170,33,4,-122,0,-52],
+  northGate:[53,68,-179,49,1,-104],
   jingFacade:[266,3,-26,266,6.4,0],
   zhCourt:[-78,17,-11,-117,21,24],
   zhTowers:[-36.5,20,25.7,-102,22,25.7],
@@ -87,7 +105,8 @@ try {
   await page.waitForFunction(()=>window.__game&&!document.body.classList.contains('loading'),null,{timeout:120000});
   await page.locator('#go').evaluate(b=>b.click());
   await page.waitForFunction(()=>__game.state.started && __game.state.time>.25);
-  await page.addStyleTag({content:'body > *:not(#stage):not(canvas){visibility:hidden !important}'});
+  // 遠景載入時會暫時覆蓋上一個鏡位。只在截圖時排除這張轉場用的畫布。
+  await page.addStyleTag({content:'body > *:not(#stage):not(canvas),#stage canvas + canvas[aria-hidden="true"]{visibility:hidden !important}'});
   const stats={};
   for(const [name,view] of Object.entries(views)){
     if(process.argv.length>2&&!process.argv.slice(2).includes(name))continue;

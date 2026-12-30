@@ -1,4 +1,5 @@
 // 白模座標。只取空拍中的邊界、動線及植栽，新地坪沿用 makePaving 的材質與全校磚縫。
+import {westCourt,parking} from './air-district.js';
 import {palmRow} from './avenue.js';
 import {asphalt} from './road-materials.js';
 const ivory='#f4f4ee', yellow='#f2d36b', red='#ce6254', curb='#c4bdad';
@@ -54,6 +55,8 @@ export function informationCourt(k,{area,line},walk){
 
 export function aerialRoads(k,{area,patch,line,cross},walk){
  const {flat,tree,wall,box}=k,palm=palmRow(k);
+ westCourt(k,{patch,line},walk);
+ parking(k,{patch,line},walk,palm);
  const park=(a,b,c,d)=>area(asphalt,a,b,c,d,.019);
  const foot=(a,b,c,d)=>area(walk,a,b,c,d,.012);
  const stripe=(a,b,c,d,color=ivory,w=.111)=>line(a,b,c,d,color,w,.037);
@@ -83,7 +86,17 @@ export function aerialRoads(k,{area,patch,line,cross},walk){
   }
  }
  // 正門外的路口以斜向導引線接兩側穿越道，見空拍 11、21。
- park(-59.6,155.3,-150.62,-139.6);
+ park(-161.4,211,-150.62,-139.6);
+ // 校門前過街後分岔。支路只作街口遠景，延續原有遊戲邊界。
+ patch(asphalt,[[37.3,-150.62],[43.2,-156.3],[51.6,-177.82],[62.3,-177.82],[54.7,-155.7],[60.38,-150.62]],.018);
+ for(const x of [35.1,60.9])stripe(x,-150.53,x<40?43.2:54.82,-155.14,ivory,.154);
+ cross(48.83,-151.87,14.74,Math.PI/2,2.5);
+ for(const side of [-1,1])stripe(49+side*.105,-155.15,56.48+side*.105,-177.17,yellow,.103);
+ for(const [a,b] of [[-157,-52],[152,210]])for(const s of [-1,1])stripe(a,-145.13+s*.13,b,-145.13+s*.13,yellow,.103);
+ for(const [a,b] of [[-41.8,39.5],[58.33,137.45]]){
+  foot(a,b,-139.57,-133.04);
+  for(const z of [-138.86,-133.75])stripe(a,z,b,z,'#bda48c',.19)
+ }
  for(const x of [-50,39.26,58.52,145.8])cross(x,-145.15,10.63,0,2.56);
  for(const [a,b] of [[-48.28,37.03],[60.45,144.26]]){
   for(const d of [-.13,.13])stripe(a,-145.13+d,b,-145.13+d,yellow,.101);
@@ -115,7 +128,7 @@ export function aerialRoads(k,{area,patch,line,cross},walk){
  stripe(1.17,30.34,13.71,30.34);
  hatch(19.4,26.41,8.13,5.57);hatch(21.69,31.91,8.62,3.58);
  hatch(23.99,48.2,8.06,3.21);
- arrow(14.98,41);arrow(2.68,38,Math.PI);
+ arrow(14.48,41);arrow(2.68,38,Math.PI);
  bars(15.4,30.46,2.47,4,Math.PI/2);
  stripe(-4.51,31.14,.06,31.14,red);
  // 三段轉折接回沿溪車道。外彎留出網球場圍網、田徑場直道和八角亭入口。
@@ -218,7 +231,7 @@ export function aerialRoads(k,{area,patch,line,cross},walk){
  for(const [x,z,h] of [[19.4,64.6,1.16],[18.41,77.4,1.12],[19.21,96.2,1.21],[14.8,116.3,1.2],
   [66.95,55.23,1.65],[71.65,53.17,1.45],[62.79,60.97,1.58],
   [-28.1,144.26,.96],[-17.15,146.18,1.06],[-11.38,140.31,1.22],[-1.97,132.21,1.12],
-  [-38.52,138.7,1.23],[-102.77,69.68,1.26],[-106.28,61.73,1.31]])tree(x,z,h);
+  [-38.52,138.7,1.23],[-106.28,61.73,1.31]])tree(x,z,h);
  // 司令台及跑道旁的短白欄採開放分段，保留通往跑道與八角亭的缺口。
  for(const [x,z,a,n] of [[21.54,72.11,Math.PI/2,6],[20.81,88.55,Math.PI/2,6],[20.26,103.15,Math.PI/2,4]]){
   const len=n*2.1;

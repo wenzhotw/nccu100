@@ -51,10 +51,10 @@ function gateSide(k,F,h,mat,style){
 
 // 指南路側。上層長凹台由兩根方柱分隔，下層有窄長窗、米粉色窗間板與厚窗台。
 function street(k,F,len,h,mat,style){
- const {box:B,plane:P}=F, strip=mat(style,'lab-strip'), floor=h/8, width=len*.48;
+ const {box:B,plane:P}=F, strip=mat(style,'lab-strip'), floor=h/8, width=len*.46;
  const pink='#d6beb4';
  for(let i=0;i<8;i++){
-  const y=floor*(i+.5), balcony=i===5||i===6;
+  const y=floor*(i+.5), balcony=i===4||i===5;
   if(balcony){
    P(0,y,.052,width,2.21,strip,6);
    for(const side of [-1,1]){
@@ -63,19 +63,25 @@ function street(k,F,len,h,mat,style){
     B(side*(width+w)/2,y,.24,w,floor,.75,wall);
    }
   }else{
-   P(0,y+.14,.08,len-.67,i===7?1.31:1.59,strip,12);
+   if(i>5){
+    // 指南路一側最上兩層沿長簷留短窗和實牆。
+    for(let j=0;j<7;j++){
+     const x=(j-3)*len/7;
+     for(const sign of [-1,1])P(x+sign*.84,y+.07,.08,.96,1.46,metal)
+    }
+   }else P(0,y+.14,.08,len-.67,1.59,strip,12);
   }
   B(0,(i+1)*floor-.12,.27,len+.17,.38,.78,wall,.012);
-  if(i<5)B(0,y-1.01,.098,len-.32,.63,.23,pink);
+  if(i<4)B(0,y-1.01,.098,len-.32,.63,.23,pink);
  }
  for(const side of [-1,1]){
-  B(side*width/6,6*floor,.46,.42,2*floor,.58,metal,.025);
-  B(side*width/2,6*floor,.55,.61,2*floor,.6,wall,.021);
+  B(side*width/6,5*floor,.46,.42,2*floor,.58,metal,.025);
+  B(side*width/2,5*floor,.55,.61,2*floor,.6,wall,.021);
   for(let j=1;j<=6;j++){
-    B(side*j*(len-.67)/12,2.5*floor,.144,j===3?.87:.58,5*floor,.38,wall,.013);
+    B(side*j*(len-.67)/12,2*floor,.144,j===3?.87:.58,4*floor,.38,wall,.013);
   }
  }
- for(const i of [5,6,7]){
+ for(const i of [4,5,6]){
   B(0,i*floor,.48,width+.64,.33,.91,stone,.02);
   B(0,i*floor+.16,.95,width+.7,.135,.14,rim);
  }
