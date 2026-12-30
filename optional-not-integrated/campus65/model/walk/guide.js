@@ -1,3 +1,4 @@
+import {creekEdge} from './waterways.js';
 import D from './base.json';
 import {xy,baseX,baseZ} from './kit.js';
 import {roadPlan} from './road-surfaces.js';
@@ -12,6 +13,16 @@ export function within(X,Z){
  if(z< -134||x>359||x< -202||z>259)return false;
  if(x>142.76&&x<149.52&&z<78.3&&z>32)return true;
  if(z>170&&z<=214&&Math.abs(x+23-(z-195)*.1)<4.68)return true;
+ // 舊邊界用幾條直線切斷兩處堤頂。用建模時的壓頂外緣界定可走範圍。
+ if(x>=-19&&z>-23&&creekEdge.length){
+  let i=0,j=creekEdge.length-1;
+  while(i+1<j){
+   const m=(i+j)>>1;
+   if(creekEdge[m][0]<x)i=m;else j=m
+  }
+  const [a,b]=creekEdge[i],[u,v]=creekEdge[j];
+  if(x>=a&&x<=u)return z<=b+(x-a)*(v-b)/(u-a)
+ }
  let ok=false;
  for(let i=0,j=bands.length-1;i<bands.length;j=i++){
   const [a,b]=bands[i],[u,v]=bands[j];

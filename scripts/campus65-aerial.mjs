@@ -7,6 +7,36 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const dir=process.env.AERIAL_DIR || 'test-results/aerial';
 mkdirSync(dir,{recursive:true});
 const views={
+  crossShops:[4,2.6,-137,3.5,3.9,-154],
+  streetFork:[73,92,-60,38,1,-188],
+  bridgeWest:[-164,56,-45,-183,0,-155],
+  eastTurn:[187,36,-74,211,4,-155],
+  town:[42,64,-88,40,2,-172],
+  stop:[48.7,3,-136.8,42,4,-155],
+  mac:[-51,3,-140,-61,4.8,-154],
+  shops:[2,3.25,-146,-9,3,-133],
+  postal:[59,3,-137,65,4,-159],
+  lane:[145.8,3,-135,145,4,-156],
+  southHill:[31,24,45,22,25,208],
+  crests:[106,105,-9,71,0,104],
+  dyke:[-181,15,40,-144,2,79],
+  crestWalk:[-143,6,77,-159,2,16],
+  valley:[108,12,56,153,4,61],
+  streamWalk:[62,9,91,-16,2.5,171],
+  underHill:[15,49,37,23,0,120],
+  roadFace:[87.5,7,-148.2,87.8,12,-125],
+  researchTop:[108,49,-173,99,12,-119],
+  dormSouth:[153,48,-132,209,9,-86],
+  poolTop:[194,26,-14,208,5,33],
+  gardenCurve:[168,37,-83,205,6,-82],
+  semi:[249,25,-43,265,6,-5],
+  hallTop:[40,38,-48,51,3,1],
+  twinsGate:[59,53,-165,49,0,-89],
+  grove:[-76,43,-148,-111,1,-71],
+  skySouth:[146,9,41,150,12,105],
+  dam:[-171,6.7,78,-138,2.7,76],
+  eastBank:[186,59,37,201,5,112],
+  faculty:[-49,56,146,-4,23,282],
   axis:[49,90,-199,49,1,-83],
   fork:[-76,61,-3,-77,0,-22],
   gymPlan:[-88,102,151,-93,0,119],
@@ -58,7 +88,7 @@ const views={
   gateWall:[36,16,-120,72,16,-116],
   gateSign:[40,3,-147,73,14,-116],
   researchDoor:[87.98,2.5,-97,88,5,-109],
-  researchRoad:[89,7,-158,88,11,-125],
+  researchRoad:[80,6,-145,92,11,-125],
   researchWing:[86.5,4,-97,87.8,9,-107],
   gate:[49,87,-170,49,1,-82],
   info:[-11,28,-35,-10,5,-72],
@@ -103,10 +133,14 @@ try {
   await page.route(/^https:\/\//,r=>r.abort());
   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/?debug&perf',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__game&&!document.body.classList.contains('loading'),null,{timeout:120000});
+  const hills=['teaching','dorm'].map(map=>page.waitForResponse(r=>r.url().includes('/far/'+map+'.bin')&&r.ok()));
   await page.locator('#go').evaluate(b=>b.click());
   await page.waitForFunction(()=>__game.state.started && __game.state.time>.25);
   // 遠景載入時會暫時覆蓋上一個鏡位。只在截圖時排除這張轉場用的畫布。
   await page.addStyleTag({content:'body > *:not(#stage):not(canvas),#stage canvas + canvas[aria-hidden="true"]{visibility:hidden !important}'});
+  // 自動遠景在開場三秒後才會載入。等兩個檔案讀完並完成解壓過場。
+  for(const res of await Promise.all(hills))await res.finished();
+  await page.evaluate(async()=>{for(let i=0;i<16;i++)await new Promise(requestAnimationFrame)});
   const stats={};
   for(const [name,view] of Object.entries(views)){
     if(process.argv.length>2&&!process.argv.slice(2).includes(name))continue;

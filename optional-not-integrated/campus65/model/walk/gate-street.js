@@ -1,60 +1,121 @@
-// 由指南路朝四維堂看，校門右側黑瓦屋旁是窄面寬的低街屋。
-// 依正門空拍估算分戶和棚頂，保留靠校舍的後巷及黑瓦屋旁通道。
-export function gateStreet(k,hit){
- const {box,flat,plane,tree,near,wall}=k;
- const ivory='#ede6d4',tin='#b3bfbd',brick='#ae5651',rust='#8f5047',slate='#536377';
- const lots=[
-  // 兩端、屋簷高、前後棚頂、遮簷色
-  [10,16.5,4.2,ivory,brick,'#487e79'],
-  [4.8,10,4,rust,tin,'#ad5546'],
-  [1.1,4.8,3.7,ivory,ivory,'#d19958'],
-  [-4,1.1,4.35,brick,rust,'#497582'],
-  [-10.4,-4,4,tin,ivory,'#477a68'],
-  [-15,-10.4,3.85,ivory,brick,'#a34743'],
-  [-19.1,-15,4.3,rust,tin,'#d3924f'],
-  [-25,-19.1,4.1,'#90a7ae',ivory,'#46758b'],
-  [-28.6,-25,3.6,brick,rust,'#537562'],
-  [-33,-28.6,4,tin,ivory,'#bf664d']
- ];
- for(const [i,[a,b,h,roof,rear,accent]] of lots.entries()){
-  const x=(a+b)/2,w=b-a;
-  box(x,h/2,-127,w,h,12,i%2?'#c4b4a0':'#d9d0bc');
-  wall(x,-127,w,12);
-  // 棚脊偏後，雨水由長坡往街面排。
-  box(x,h+.072,-129.3,w-.02,.576,8.04,roof,.02).rotation.x=-.052;
-  box(x,h+.112,-123.12,w-.02,.576,4.48,rear,.02).rotation.x=.076;
-  box(x,h+.5,-125.31,w,.16,.2,'#948f88');
-  plane(x,1.44,-133.02,w-.33,2.84,'#365462',Math.PI);
-  box(x,3.02,-133.12,w-.15,.46,.34,accent,.014);
-  box(x,2.78,-133.46,w-.08,.123,1.06,ivory,.014).rotation.x=-.1;
-  near(75,()=>{
-   for(const f of [-.23,0,.23])box(x+f*w,1.29,-133.05,.08,2.56,.07,'#b0bdba');
-   for(const y of [.32,2.23])box(x,y,-133.057,w-.32,.1,.083,'#a4aaa2');
-   for(let j=1;j<7;j++)box(a+w*j/7,h+.361,-129.3,.038,.039,7.82,roof).rotation.x=-.052;
-   box(x,2.68,-133.97,w-.05,.16,.096,accent)
-  })
+// 指南路二段。街景辨識騎樓、招牌和退縮深度，白模供給街廓輪廓與樓高。
+import district from './zhinan.json';
+import {shopSigns} from './shop-signs.js';
+import {streetBlocks} from './street-blocks.js';
+
+const ivory='#eee9d9',steel='#889698',tin='#b4c4c1',ink='#385565',glass='#5e8390';
+const covers=['#a44c42',ivory,tin,'#7b9e9f','#904d44'];
+export function gateStreet(k,hit,strip){
+ const {box,flat,plane,tree,near,wall,cyl}=k;
+ streetBlocks(k,district,strip);
+ const signs=shopSigns(k,district.front);
+ const shutter=k.paint(32,128,g=>{
+  g.fillStyle='#b1b9b5';g.fillRect(0,0,32,128);
+  for(let j=0;j<128;j+=6){
+   g.fillStyle='#879390';g.fillRect(0,j,32,2);
+   g.fillStyle='#dadbd0';g.fillRect(0,j+2,32,1)
+  }
+ });
+ for(const [i,u] of district.front.entries()){
+  const {left:a,right:b,south,kind,h,floors,win}=u,w=b-a,x=(a+b)/2;
+  const yaw=south?Math.PI:0,s=south?-1:1,point=kind==='purple',post=kind==='post',campus=kind==='campus';
+  const z=south?-133:post?-158:campus?-157.6:point?-153.9:u.ref==='S528'&&a<195?-159:-153.52;
+  const d=south?12:point?2.28:170+z,back=z-s*d;
+  const depth=post?2.1:point?.57:south?.94:1.54;
+  const front=z-depth*s,paint=u.wall||'#ccbaa6',accent=u.trim||steel;
+  const screen=(dx,y,out,width,height,color)=>plane(x+dx,y,z+s*out,width,height,color,yaw);
+  const block=(dx,y,out,width,height,len,color,r=0)=>box(x+dx,y,z+s*out,width,height,len,color,r);
+  // 二樓樓版跨在內縮的店面上。南排只擋住店內和柱，保留門口及兩個側門的淨空。
+  box(x,1.42,(front+back)/2,w,2.84,d-depth,paint);
+  box(x,(h+2.84)/2,(z+back)/2,w,h-2.84,d,paint,.027);
+  if(south)wall(x,(front+back)/2,w,d-depth);
+  flat(x,.024,z-s*depth*.5,w,depth+.6,'#c8c4b6');
+  for(const dx of [-w/2+.12,w/2-.12]){
+   block(dx,1.41,-.18,.22,2.82,.34,paint,.016);
+   if(south)wall(x+dx,z-s*.18,.22,.34)
+  }
+  screen(0,1.32,-depth+.015,w-.22,2.6,u.closed?shutter:ink);
+  if(!u.closed){
+   const count=Math.max(2,Math.round(w/1.28));
+   for(let j=0;j<count;j++){
+    const width=(w-.29)/count,dx=(j+.5-count/2)*width;
+    screen(dx,1.25,-depth+.033,width-.064,2.2,j===Math.floor(count/2)?'#435f68':i%3?'#74989b':'#7394aa');
+    screen(dx,.86,-depth+.055,width-.064,.13,accent)
+   }
+   near(73,()=>{
+    block(0,2.01,-depth+.085,w-.31,.056,.04,ivory);
+    block(0,.11,-depth+.075,w-.3,.16,.11,steel);
+    if(i%3!==0&&!post&&!campus)block(-w*.26,.48,-depth+.26,w*.33,.96,.43,accent,.027)
+   })
+  }
+  if(!point){
+   block(0,2.41,.36,w-.04,.095,1.04,ivory).rotation.x=s*.105;
+   block(0,2.33,.87,w-.04,.16,.08,accent,.012)
+  }
+  signs(u,x,z,w,s,yaw);
+  if(post){
+   block(0,h+.37,-1,w+.06,.63,2.2,'#528970',.05);
+   block(0,2.36,1,w+.28,.12,2.4,'#3e8964');
+   block(-w*.41,.74,1.35,.67,1.48,.64,'#308859',.035);
+   continue
+  }
+  // 轉角玻璃、舊樓鐵窗與陽台分開配置。只有沿街有開口的面才處理。
+  const pitch=(h-3.1)/Math.max(1,floors-1);
+  for(let j=1;j<floors;j++){
+   const y=3.1+(j-.5)*pitch;
+   if(win==='none'||j===1&&u.up)continue;
+   const full=win==='glass',rail=win==='balcony',slit=campus||win==='strip';
+   const n=campus?3:point?3:full||slit||rail?1:Math.max(2,Math.floor(w/2.64));
+   const width=(w-.32)/n,ww=width*(full?.985:slit||rail?.91:.73);
+   const wh=pitch*(full?.87:slit?.44:.61);
+   for(let c=0;c<n;c++){
+    const dx=(c+.5-n*.5)*width;
+    screen(dx,y,.024,ww,wh,full?ink:j%2?glass:'#557685');
+    const m=Math.max(2,Math.round(ww/.97));
+    near(88,()=>{
+     for(let t=1;t<m;t++)block(dx+(t/m-.5)*ww,y,.05,.058,wh,.062,full?steel:ivory);
+     block(dx,y+wh*.26,.05,ww,.05,.06,steel);
+     if(win==='grille' || win==='ribs'){
+      for(let l=-2;l<=2;l++)block(dx+ww*l*.161,y,.15,.036,wh,.043,'#bdc7bf');
+      for(let side of [-1,1])block(dx,y+side*wh*.48,.099,ww,.053,.18,ivory)
+     }
+    })
+   }
+   if(rail||full||point){
+    block(0,y-pitch*.4,.18,w-.08,.136,.42,full?paint:ivory,.012);
+    if(!full){
+     block(0,y-pitch*.32,.32,w-.15,.48,.14,paint);
+     block(0,y-pitch*.14,.35,w-.15,.09,.09,steel)
+    }
+   }
+   if(!full&&!point&&!campus && (j+i)%3===1)near(77,()=>{
+    block(w*.28,y-wh*.5,.21,.76,.49,.384,ivory,.018);
+    const m=cyl(x+w*.28,y-wh*.5,z+s*.409,.177,.177,.048,steel,0,9);
+    m.rotation.x=Math.PI/2
+   })
+  }
+  if(u.no==='67'){
+   for(const side of [-1,1])block(side*(w*.5-.11),6.93,.15,.22,8.25,.41,'#383f46');
+   block(0,h-.16,.13,w,.26,.39,'#d7aa43')
+  }
+  if(point)continue;
+  const corrugated=u.roof==='tin'||south&&floors<3;
+  if(corrugated){
+   const roof=covers[i%5];
+   block(0,h+.11,-d*.34,w-.02,.35,d*.71,roof,.02).rotation.x=s*.068;
+   block(0,h+.18,-d*.85,w-.02,.32,d*.337,covers[(i+2)%5],.019).rotation.x=-s*.105;
+   block(0,h+.411,-d*.689,w,.109,.22,steel);
+   near(78,()=>{
+    for(let j=1;j<7;j++)block((j/7-.5)*w,h+.3,-d*.34,.041,.046,d*.7,tin).rotation.x=s*.068
+   })
+  }else{
+   block(0,h+.024,-d/2,w-.04,.1,d-.02,'#a49f96');
+   block(0,h+.163,-.11,w,.337,.23,paint,.022);
+   if(i%3===1)block(w*.08,h+.71,-d*.64,w*.66,1.42,d*.34,covers[(i+1)%5],.028);
+   if(u.roof==='tank'||i%5===2)cyl(x-w*.21,h+.78,z-s*d*.29,.5,.49,1.44,tin,.014)
+  }
  }
- for(const [x,w,h] of [[11,6.4,6.6],[-.5,9,6.15],[-14.2,6.8,5.8],[-28.2,7.5,6.4]]){
-  box(x,h-1.4,-123.2,w,2.8,4.16,'#b9b3a6');
-  box(x,h,-123.2,w+.19,.2,4.47,tin,.018);
-  plane(x,h-.8,-125.31,w*.72,.78,slate,Math.PI)
- }
- // 研究大樓前補齊行道樹，在原有兩株樹之間留出支路。
  for(const [x,z,s] of [[71.8,-130,1.32],[76.5,-131.4,1.15],[85.6,-131,1.38],[89.8,-129.7,1.16],[93.6,-131.4,1.27],[101.8,-130.6,1.21]]){
   if(!hit(x,z,1.1))tree(x,z,s)
- }
- // 遊戲邊界外只留街廓剪影，讓出正門和兩側門的路口。
- for(const [start,end] of [[-161,-58],[-41,35],[62,136],[154,211]]){
-  flat((start+end)/2,.01,-160.81,end-start,20.38,'#c9bcae');
-  for(let i=0,a=start;a<end;i++){
-   const w=Math.min(end-a,[10,8,11,9,12,8,10,8][i%8]);
-   const h=[7.7,10.2,6.7,8.4,5.4,7.9,10.6,6.3][(i+(start>0?3:0))%8];
-   const x=a+w/2,z=-153.2-(i%3)*.54,d=16-i%3;
-   box(x,h/2,z-d/2,w,h,d,i%2?'#d4c6b1':'#e4dbc7');
-   box(x,h,z-d/2,w,.25,d+.38,[ivory,tin,brick,tin][i%4]);
-   if(i%3!==1)box(x-.7,h+.79,z-10,w*.56,1.58,4.5,'#b6b4ac');
-   for(let y=1.65;y<h-.5;y+=3.36)plane(x,y,z+.038,w*.84,1.38,slate);
-   a+=w
-  }
  }
 }

@@ -1,3 +1,4 @@
+import {bankSurface} from './bank-surface.js';
 import * as T from 'three';
 
 // 外環道靠景美溪的護坡。由內至外依次為草坡、壓頂、格梁與堤外步道。
@@ -40,66 +41,72 @@ export function levee(k,W,strip,shift,walk){
   g.fillStyle='#819f55';g.fillRect(0,200,128,56)
  });
  mat.map.wrapS=T.RepeatWrapping;
- const distances=[0],banks=[4.62,6.15,6.62,11.05].map(d=>shift(W,d));
+ // 內政部 2026 年 20 公尺 DTM，堤頂相對校地的高差估值。
+ // 白模 z=25 約 (21.9−18.1)×0.8，z=80、115 約 2.6×0.8。
+ // 沿線轉折、坡腳、踏階及平台寬度依空照估計，保留既有車道與堤外球場。
+ const distances=[0],banks=[4.36,6.8,8.88,11.62].map(d=>shift(W,d));
+ const surface=bankSurface(k,mat,true);
  W.slice(1).forEach(([x,z],i)=>distances.push(distances[i]+Math.hypot(x-W[i][0],z-W[i][1])));
- function section(s,height){
-  const j=distances.findIndex(d=>d>=s),t=(s-distances[j-1])/(distances[j]-distances[j-1]);
-  return banks.map((line,i)=>{
+ const at=(s,d)=>{
+  const j=distances.findIndex(t=>t>=s),t=(s-distances[j-1])/(distances[j]-distances[j-1]);
+  const [x,z]=W[j-1],[a,b]=W[j],u=a-x,v=b-z,r=Math.hypot(u,v);
+  return [x+u*t-d*v/r,z+v*t+d*u/r,-Math.atan2(v,u)]
+ };
+ const levels=[[24,0],[46,2.25],[95,2.64],[164,3.04],[217,2.08],[269,2.08],[291,1.7],[310,0]];
+ function height(s){
+  const j=levels.findIndex(([t])=>t>=s);
+  if(j<1)return .022;
+  const [a,h]=levels[j-1],[b,y]=levels[j];
+  return .022+h+(y-h)*(s-a)/(b-a)
+ }
+ // 特別在棚架與階梯下插入斷面。階梯兩側的邊帶和踏面完全沿著草坡。
+ const stairs=[65,103,164,194,222,240,268];
+ const marks=[...distances.filter(s=>s>24&&s<310),...levels.map(([s])=>s)];
+ for(const a of stairs)marks.push(a-1.46,a+1.46);
+ let prev;
+ for(const s of marks.sort((a,b)=>a-b)){
+  const j=distances.findIndex(t=>t>=s),t=(s-distances[j-1])/(distances[j]-distances[j-1]);
+  const next=banks.map((line,i)=>{
    const [x,z]=line[j-1],[u,v]=line[j];
-   return [x+(u-x)*t,.02+(i===1||i===2?height:0),z+(v-z)*t,s/2.33,[0,.22,.31,1][i]]
-  })
+   const stop=Math.abs(s-222)<7;
+   const [X,Z]=stop?at(s,[4.36,5.84,9.36,11.62][i]):[x+(u-x)*t,z+(v-z)*t];
+   return [X,i===1||i===2?height(s):.022,Z,s/2.33,[0,.22,.31,1][i]]
+  });
+  if(prev)surface.join(prev,next);
+  prev=next
  }
- // 腳下高度沿用坡面三角形，按 z 分區，避免移動時掃描整段堤岸。
- const pos=[],uv=[],rows=new Map();
- function triangle(a,b,c){
-  for(const [x,y,z,u,v] of [a,b,c]){pos.push(x,y,z);uv.push(u,v)}
-  const dx=b[0]-a[0],dz=b[2]-a[2],ex=c[0]-a[0],ez=c[2]-a[2],det=dx*ez-dz*ex;
-  const sample=(x,z)=>{
-   x-=a[0];z-=a[2];
-   const u=(x*ez-z*ex)/det,v=(z*dx-x*dz)/det;
-   return u>=-1e-6&&v>=-1e-6&&u+v<=1.000001?a[1]+u*(b[1]-a[1])+v*(c[1]-a[1]):0
-  };
-  for(let i=Math.floor(Math.min(a[2],b[2],c[2])/8);i<=Math.floor(Math.max(a[2],b[2],c[2])/8);i++){
-   if(!rows.has(i))rows.set(i,[]);
-   rows.get(i).push(sample)
+ surface.finish();
+ for(const station of stairs){
+  const h=height(station),stop=station===222;
+  for(const [start,end] of [[4.36,stop?5.84:6.8],[11.62,stop?9.36:8.88]]){
+   const n=Math.ceil(h/.19),step=(end-start)/n,dir=Math.sign(step);
+   // 細階只在近處出現，腳下仍採連續坡面，避免鏡頭上下震動。
+   k.near(90,()=>{
+    for(let i=0;i<n;i++){
+     const [x,z,yaw]=at(station,start+(i+.5)*step);
+     k.box(x,(h-.022)*(i+1)/n-.085,z,2.74,.245,Math.abs(step)+.006,i%2?'#c4c2b4':'#dedaca',0,0,yaw);
+    }
+    for(const sign of [-1,1]){
+     const [x,z,yaw]=at(station+sign*1.34,(end+start)/2);
+     k.box(x,h*.5+.097,z,.13,.19,Math.hypot(end-start,h),'#c8c6bc').rotation.set(-dir*Math.atan2(h,Math.abs(end-start)),yaw,0,'YXZ')
+    }
+   })
   }
  }
- // 距外環道起點的里程。橫向步道、球場出入口與候車棚處留平地，兩端漸降。
- for(const [start,end] of [[35,61],[71,189],[199,213],[248,270],[284,302],[327,337]]){
-  let prev=section(start,0);
-  for(const s of [start+2.8,...distances.filter(d=>d>start+2.8&&d<end-2.8),end-2.8,end]){
-   const next=section(s,s===end?0:.97);
-   for(let i=1;i<next.length;i++){
-    triangle(prev[i],next[i],prev[i-1]);triangle(prev[i-1],next[i],next[i-1])
-   }
-   prev=next
-  }
- }
- const mesh=k.flat(0,0,0,1,1,mat),g=mesh.geometry=new T.BufferGeometry();
- mesh.rotation.set(0,0,0);
- g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
- g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- g.computeVertexNormals();g.computeBoundingBox();
- const center=g.boundingBox.getCenter(new T.Vector3());
- g.translate(-center.x,0,-center.z);mesh.position.set(center.x,0,center.z);
- k.floor((x,z)=>{
-  if(x>-85||x< -200)return 0;
-  const row=rows.get(Math.floor(z/8));
-  if(row)for(const sample of row){const y=sample(x,z);if(y)return y}
-  return 0
- });
  // 淺藍弧棚沿道路轉向，支柱靠後，中央讓出通往兩座球場之間的走道。
- const angle=-1.38,c=Math.cos(angle),s=Math.sin(angle);
- const point=(u,v)=>[-141+c*u+s*v,80-s*u+c*v];
- strip([point(-7,0),point(7,0)],4.6,.012,walk);
+ const deck=height(222),angle=-1.38,c=Math.cos(angle),s=Math.sin(angle);
+ const point=(u,v)=>[-142.44+c*u+s*v,80-s*u+c*v];
+
  strip([point(0,-2),point(0,6),[-161.5,76.8]],2.7,.008,walk);
  function beam(u,y,v,w,h,d,color,tilt=0){
   const [x,z]=point(u,v);
-  k.box(x,y,z,w,h,d,color,0,0,angle).rotation.set(tilt,angle,0,'YXZ')
+  k.box(x,y+deck,z,w,h,d,color,0,0,angle).rotation.set(tilt,angle,0,'YXZ')
  }
  for(const u of [-5.6,-2.7,2.7,5.6]){
-  beam(u,1.39,1.26,.18,2.78,.18,'#586870');
+  beam(u,1.39,1.26,.18,2.78,.18,'#ac5546');
   k.wall(...point(u,1.26),.18,.18,angle);
+  const [px,pz]=point(u,.72);
+  k.box(px,deck+2.09,pz,.11,.11,1.62,'#b75040').rotation.set(.85,angle,0,'YXZ');
   beam(u,2.73,0,.14,.14,3.54,'#e7e8dd')
  }
  for(const v of [-1.5,-.75,0,.75,1.5]){

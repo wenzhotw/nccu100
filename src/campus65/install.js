@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import * as walk from 'virtual:campus65';
 import { scene, MOBILE } from '../core/engine.js';
 import { colliders, obbC } from '../core/collision.js';
+import { land } from '../world/environment/mountains.js';
+import { joinRidge } from './skyline.js';
 import { alignCampusBridge } from '../world/far/placement.js';
 import { registerHeight, registerZone } from '../world/registry.js';
 import { bindModel, fromBase, toBase, scale } from './coords.js';
@@ -19,6 +21,7 @@ walk.setLionActor((lion,u,v,side)=>{
     kind:'lion',root:lion,anchors:{head:lion.userData.head}});
 });
 walk.build();
+let finishRidge=joinRidge(land,walk.waterways);
 const root = new THREE.Group();
 root.name = 'Campus65';
 const X = walk.worldX(49.89), Z = walk.worldZ(-133.7);
@@ -38,6 +41,7 @@ const focus={x:0,z:0};
 let lastX=Infinity,lastZ=Infinity,lastAir=false;
 let savedNear;
 function update(camera,state) {
+  if(finishRidge?.(scene)) finishRidge=undefined;
   const {x,y,z}=camera.position, air=y>35;
   // 鳥瞰時拉遠近裁切面，保留地面深度精度。靠近角色、回室內或其他地圖即還原。
   const clearance=state.viewCam ? Math.abs(y-state.viewCam[4]) : state.camD;

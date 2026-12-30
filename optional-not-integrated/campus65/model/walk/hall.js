@@ -115,10 +115,10 @@ function hallDoor(k){
  });
 }
 
-// 校門正軸空拍可見門廳的三格平頂，主堂向後另起一道低坡雙斜屋頂。
+// 校門斜空拍可見門廳的分格平頂，主堂向後另起一道低坡雙斜屋頂。
 function hallRoof(k,cx,stone) {
   const {box,paint}=k;
-  const deck='#878e8c',cap='#d1d3c8',seam='#626f74';
+  const deck='#8e9692',cap='#d1d3c8',seam='#505f6c';
   // 補齊舊門廳和主堂間的缺口，兩側較低，正面匾額仍在前緣女兒牆上。
   box(49,3.74,-21.94,11.08,7.48,3.58,stone,.032);
   box(49,7.523,-23.17,11.03,.13,5.83,deck);
@@ -133,24 +133,27 @@ function hallRoof(k,cx,stone) {
     box(side,8.408,-23.16,.25,.084,5.99,cap);
     box(side,8.35,-20.27,.22,1.67,.32,stone,.012);
   }
-  // 用兩道縱向隔牆劃分三格，後牆通風窗朝向入口一側。
-  for(const s of sides)box(49+s*1.85,8.05,-23.09,.16,.96,5.89,stone,.013);
-  for(const dx of [-3.62,0,3.62]){
-    box(49+dx,8.26,-20.26,1.28,.48,.18,slate,.014);
-    box(49+dx,8.26,-20.36,.06,.48,.07,cap);
-    box(49+dx,7.592,-23.2,.13,.052,5.65,seam);
+  // 四道低隔樑將淡色門廳頂板分成五格，兩側為高起女兒牆。
+  for(let j=-2;j<=2;j++){
+    const x=49+j*2.122;
+    box(x,7.617,-23.2,2.054,.097,5.68,j%2?'#cdc6af':'#d6d0bb');
+    if(j<2)box(x+1.061,7.699,-23.2,.115,.276,5.76,'#80817c',.01);
+    box(x,8.26,-20.26,1.28,.48,.18,slate,.014);
+    box(x,8.26,-20.36,.06,.48,.07,cap);
   }
   // 金屬板細縫用同一張平塗圖，兩坡與山牆共用脊高和簷高。
   const metal=paint(256,512,(g,w,h)=>{
-    g.fillStyle='#a4b0ad';g.fillRect(0,0,w,h);
-    for(let j=0;j<6;j++){
-      const z=j*h/6;
-      g.fillStyle='#728081';g.fillRect(0,z,w,1.8);
+    g.fillStyle='#909ea2';g.fillRect(0,0,w,h);
+    for(let j=0;j<7;j++){
+      const z=j*h/7;
+      g.fillStyle='#627178';g.fillRect(0,z,w,1.8);
       g.fillStyle='#ccd2c7';g.fillRect(0,z+2,w,1.1);
-      g.fillStyle='#84918e';
-      for(let i=1;i<18;i++)g.fillRect(i*w/18,z,1.84,h/6);
-      g.fillStyle='#bfcac7';
-      for(let i=1;i<18;i++)g.fillRect(i*w/18+2,z,.82,h/6);
+      for(let i=0;i<22;i++){
+        const x=i*w/22;
+        g.fillStyle='#64757b';g.fillRect(x,z,2.15,h/7);
+        g.fillStyle='#bfcac7';g.fillRect(x+2,z,1.25,h/7);
+        g.fillStyle='#7c8d92';g.fillRect(x+3,z+23+12*((i+j)%3),w/22-3,1.85)
+      }
     }
   });
   const half=11.54,rise=1.08,eave=8.98,ridge=eave+rise;
@@ -169,8 +172,8 @@ function hallRoof(k,cx,stone) {
       for(let i=0;i<p.count;i++)if(p.getY(i)>0&&p.getX(i)*s>0)p.setY(i,-.45);
       g.geometry.computeVertexNormals();
     }
-    for(let i=1;i<=4;i++){
-      box(x,eave+rise/2+.12,front+i*depth/5,span,.054,.093,seam).rotation.z=tilt;
+    for(let i=1;i<7;i++){
+      box(x,eave+rise/2+.12,front+i*depth/7,span,.054,.093,seam).rotation.z=tilt;
     }
   }
   box(cx,ridge+.076,z,.29,.175,depth+.14,seam,.014);

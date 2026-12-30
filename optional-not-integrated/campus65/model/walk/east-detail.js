@@ -37,13 +37,38 @@ function glazing(k){
   const m=k.paint(128,128,g=>{
    const r=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
    const door=type==='door',dorm=type==='dorm',pool=type==='pool',ss=type==='ss';
-   const wall=dorm?'#d4a493':ss?'#555e60':pool?'#efeadb':ivory;
-   const bar=pool?'#4b555b':door?'#293b41':dorm?'#e8e7db':ss?'#dadcd4':'#55646c';
+   const wall=ss?'#555e60':pool?'#efeadb':ivory;
+   const bar=pool?'#4b555b':door?'#293b41':ss?'#dadcd4':'#55646c';
    r(wall,0,0,128,128);
+   if(type==='kid'){
+    // 長腰窗的高側氣窗與連續下檻。弧段使用同一圖樣，沿牆的實長切分。
+    r('#e4bba9',0,0,128,128);
+    r('#c39489',0,117,128,5);
+    r('#786766',7,22,114,65);r('#476071',11,26,106,57);
+    r('#708996',11,26,106,13);
+    for(const x of [43,82])r('#c5b4ad',x,25,3,58);
+    r('#c5b4ad',8,40,112,3);r('#ebd1bf',5,87,118,4);
+    return
+   }
+   if(type==='rear'||dorm){
+    r('#d29a8d',0,0,128,128);r('#c18981',0,123,128,5);
+    r('#9e716a',30,19,68,64);r('#535261',33,21,62,60);
+    r('#3e5462',37,26,54,51);r('#77929f',37,26,54,14);
+    r('#a4988e',62,26,3,51);r('#a4988e',37,41,54,3);
+    r('#e8c3b2',28,83,72,5);
+    if(dorm){
+     r('#b98179',1,0,6,128);
+     r('#697782',63,92,42,26);r(silver,65,93,38,23);
+     for(let i=0;i<5;i++)r('#7d9192',69,96+i*3.5,20,2);
+     r('#9caba9',92,96,7,12)
+    }
+    return
+   }
    if(type==='white'){
     // 四維道望井塘樓，弧形白牆上的窗組彼此分開，上方有一列小氣窗。
+    r('#e4e6e4',0,0,128,128);
     r('#a4abaa',23,26,82,66);r('#53656e',25,28,78,62);
-    r('#869a9d',28,31,72,54);r('#a1bac0',28,31,72,10);
+    r('#647c88',28,31,72,54);r('#9bafb8',28,31,72,10);
     r(ivory,25,43,78,3);r(ivory,52,28,3,62);
     r(ivory,78,28,3,15);r(silver,20,91,88,4);
     return
@@ -59,8 +84,8 @@ function glazing(k){
     r('#d1bba0',12,99,104,5);r('#f6ebdb',12,99,104,2);
     return
    }
-   const x=door?0:dorm?21:ss?9:pool?5:8,y=door?0:dorm?18:pool?5:14;
-   const w=128-x*2,h=door?128:dorm?72:pool?118:82;
+   const x=door?0:ss?9:pool?5:8,y=door?0:pool?5:14;
+   const w=128-x*2,h=door?128:pool?118:82;
    r('#293b41',x-2,y-2,w+4,h+4);r(bar,x,y,w,h);
    r(door?'#475e68':'#7195a1',x+5,y+5,w-10,h-10);
    r(door?'#638591':pool?'#a9c9d4':'#93b8c6',x+5,y+5,w-10,h*.58);
@@ -70,13 +95,6 @@ function glazing(k){
    if(!door&&!pool){
     r(ss?'#a9aaa0':silver,x-4,y+h+1,w+8,5);
     r('#26364254',x-4,y+h+6,w+8,4);
-   }
-   if(dorm){
-    r('#b98170',1,0,8,128);r('#ad7769',8,0,2,128);
-    r('#6f7f87',67,97,40,24);r(silver,69,98,36,21);
-    r('#617071',72,100,18,17);
-    for(let i=0;i<5;i++)r('#a7b5b2',72,101+i*3,18,1);
-    r('#9caba9',94,102,8,11)
    }
   });
   m.map.wrapS=m.map.wrapT=T.RepeatWrapping;return m
@@ -92,6 +110,49 @@ function glazing(k){
   }
   m.geometry=uvs[key]
  }
+}
+
+// 由四維道看向溪側。空拍第 4 張與原有第 04 張校景均可見三組各四列，
+// 高低屋面之間有窄側窗。保留光電材質，陣列間露出米白色檢修帶。
+function swimRoof(k,main,front){
+ const base=main[0].h+.072,top=front.h*8.94/8.7;
+ const line=k.paint(128,64,g=>{
+  g.fillStyle='#e3e5df';g.fillRect(0,0,128,64);
+  g.fillStyle='#536975';g.fillRect(3,4,122,57);
+  g.fillStyle='#93acb8';g.fillRect(5,7,118,14);
+ });
+ line.map.wrapS=T.RepeatWrapping;line.map.repeat.x=12;
+ // 東端最高，後角的斜切線仍從原始白模讀入。
+ const points=main.map(f=>[f.X(-f.len/2,0),f.Z(-f.len/2,0)]);
+ const rear=x=>points[3][1]+(x-points[3][0])*(points[4][1]-points[3][1])/(points[4][0]-points[3][0]);
+ const ranges=[[points[1][0],196.54],[196.54,216.21],[216.21,points[0][0]]];
+ for(const [i,[lo,hi]] of ranges.entries()){
+  const x=(lo+hi)/2,w=hi-lo,y=base+1.18+i*.87;
+  const outline=[[lo,24.43],[hi,24.43]];
+  if(i===2)outline.push(points[5],points[4]);
+  else outline.push([hi,rear(hi)]);
+  if(i===0)outline.push(points[3],points[2]);
+  else outline.push([lo,rear(lo)]);
+  k.poly(outline,base,y,'#b5bfc0');
+  k.poly(outline,y,y+.15,'#e5e4dd');
+  k.box(x,y+.072,24.35,w,.185,.26,ivory,.014);
+  if(i){
+   k.plane(x,(y+top+.38)/2,24.39,w-.22,y-top-.45,line,Math.PI);
+   k.plane(lo-.026,y-.42,36.53,23.9,.73,line,-Math.PI/2);
+   k.box(lo,y+.069,36.5,.3,.19,24.09,ivory,.012);
+  }
+  const dx=i===2?hi-6.04:i===1?208.09:lo+5.72;
+  for(let j=0;j<4;j++){
+   const center=dx+(j-1.5)*2.56;
+   solar(k,center,y+.15,34.32,18.27,1.64,.088,true,.057);
+  }
+  for(let u=lo+2;u<hi-.6;u+=2)k.box(u,y+.16,35.5,.032,.022,21.86,'#c9cccb');
+ }
+ // 窄前棟保留設備走道、集管與落水邊，機組設在既有前棟屋頂高度上。
+ for(const x of [190.12,192.03,193.94,195.85,197.76])condenser(k,x,top,21.61);
+ for(const z of [18.36,24.35])k.box(208.37,top+.19,z,41.64,.38,.15,silver,.01);
+ for(const x of [187.65,229.09])k.box(x,top+.19,21.41,.15,.38,6.18,silver,.01);
+ k.box(194,top+.17,22.56,9.5,.17,.16,'#839197');
 }
 
 // 游泳館前棟直接讀取原版。拆開實例後才套局部比例，厚窗框、百葉、兩面招牌、偏左入口、
@@ -178,15 +239,7 @@ function pool(k,parts,glass){
   hand.rotation.order='YXZ';hand.rotation.z=-Math.atan2(start,right-left)
  }
  for(let i=0;i<=10;i++)B(left+(right-left)*i/10,start*(1-i/10)+.49,vz,.048,.59,.047,'#9caeab');
- // 修正原版前棟以外的裸露端牆、屋簷與粗柱。
- // 空拍 4。高館沿長向分三片斜面，溪側狹長一排退讓兩個斜切角，前棟保留機電空間。
- const deck=main[0].h+.072;
- for(const [x,d] of [[191.54,12.06],[206.02,15.52],[222.74,16.48]]){
-   k.box(x,deck+.24,33.94,d-.16,.48,16.1,'#8a979e',.024);
-   solar(k,x,deck+.48,33.94,16.34,d,.2,true,.061);
- }
- solar(k,208.48,deck,45.13,39.16,4.96,.46);
- for(const x of [190.12,192.03,193.94,195.85,197.76])condenser(k,x,front.h*8.94/8.7,21.61);
+ swimRoof(k,main,front);
  for(const [j,f] of main.entries()){
   const {len:l,h,B}=f;
   B(0,h-.03,.02,l+.21,.36,.45,'#b4bdbc',.016);
@@ -231,6 +284,53 @@ function planter(k,f,u,v,w,flowers){
    if(flowers)k.ball(X(x,v+.14),1.01,Z(x,v+.14),.22,.17,.18,i%2?'#f77070':'#cf4b56')
   }
  })
+}
+
+// 空拍第 3、5 張。宿舍屋緣沿原始折角收口，機房、廊頂與塔樓採各自的標高。
+function dormRoofs(k,n,parts){
+ const edge=(part,h)=>{
+  const y=part.h*.8+.072;
+  for(const f of perimeter(k,part)){
+   if(f.len<.48)continue;
+   f.B(0,y+h/2,-.12,f.len+.04,h,.203,'#a9a19a');
+   f.B(0,y+h,-.12,f.len+.065,.074,.24,ivory)
+  }
+ };
+ for(const [i,part] of parts.entries()){
+  if(n===45&&i===6)continue;
+  edge(part,(i===0||n===45&&i===1)?.49:.27)
+ }
+ const y=parts[0].h*.8+.072;
+ if(n===40){
+  k.box(178.83,y+.24,-69.8,.145,.24,9.54,stone);
+  k.box(176.56,y+.24,-65.13,4.63,.24,.145,stone);
+  for(const x of [174.6,176.53])condenser(k,x,y,-66.38);
+ }else if(n===41){
+  // 入口上的淺綠色連廊，接兩側既有樓面。下方走道維持淨空。
+  const cover=frame(k,196.43,-118.63,-.044,5.85,9.17);
+  for(const s of [-1,1]){
+   const strip=cover.B(0,9.17,s*1.23,6.34,.165,2.5,'#accbb7',.012);
+   strip.rotation.order='YXZ';strip.rotation.x=s*.14;
+   cover.B(0,8.95,s*2.43,6.36,.19,.18,silver)
+  }
+  for(const s of [-1,1])cover.B(3.01*s,8.67,0,.37,.51,4.91,'#9ca6a1');
+  for(let j=-2;j<=2;j++)cover.B(1.13*j,8.96,0,.095,.17,4.92,'#748583');
+  cover.B(0,9.36,0,6.37,.156,.173,ivory);
+ }else if(n===42){
+  const room=perimeter(k,parts[2])[2];
+  room.B(0,room.h+.157,-1.2,5.43,.16,2.4,'#d9b98b');
+  for(let i=-2;i<=2;i++)room.B(i,room.h+.248,-1.2,.052,.07,2.38,'#ba9573')
+ }else if(n===45){
+  for(const [x,z] of [[232.08,-87.88],[274.4,-81.1],[230.02,-62.04],[274.51,-60.64]]){
+   const deck=parts[z< -75?0:1].h*.8+.072;
+   k.box(x,deck+.17,z,2.77,.34,2.34,'#aba5a0',.02);
+   k.box(x,deck+.38,z,2.99,.142,2.49,silver,.01);
+   k.box(x,deck+.46,z,2.31,.077,1.72,'#8b939b')
+  }
+  const top=parts[4].h*.8+.072;
+  for(const x of [249.59,251.71,253.83])condenser(k,x,top,-69.3);
+  k.box(251.73,top+.23,-70.25,6.21,.16,.136,'#788986')
+ }
 }
 
 // 兩段沿街宿舍的舍牌皆被遮住。只補街景能辨識的百葉、分縫、圍欄。
@@ -341,7 +441,7 @@ function brass(k,letter){
 // 井塘樓空拍可見內外兩圈槽口。外圈花槽貼外檐，內弧的高女兒牆退到槽口後面。
 function educationRoof(k,part,faces){
  const h=faces[0].h;
- k.poly(part.p.map(k.xy),h+.072,h+.128,'#e6e1d2');
+ k.poly(part.p.map(k.xy),h+.072,h+.128,'#d4d6d0');
  const trough=k.paint(256,96,g=>{
   g.fillStyle=ivory;g.fillRect(0,0,256,96);
   g.beginPath();g.moveTo(28,7);g.lineTo(228,7);g.quadraticCurveTo(249,7,249,28);
@@ -386,9 +486,12 @@ function educationCanopy(k,f){
   outer.push(point(u,front(u)));
   inner.push(point(v,back(v)))
  }
- k.poly([...outer,...inner.slice().reverse()],3.53,3.87,'#836749');
+ k.poly([...outer,...inner.slice().reverse()],3.53,3.87,'#40546a');
  k.poly([...inner,point(4.64,-.16),point(-4.64,-.16)],3.53,3.88,ivory);
- for(let i=0;i<12;i++)rim(outer[i],outer[i+1],3.718,.149,.47);
+ for(let i=0;i<12;i++){
+  rim(outer[i],outer[i+1],3.718,.149,.47);
+  rim(inner[i],inner[i+1],3.814,.137,.29)
+ }
  for(const i of [0,3,9,12])rim(inner[i],outer[i],3.748,.19,.51);
  // 金字沿雨棚內緣布置，仍留出下方現有的電子看板。
  for(let i=0;i<4;i++){
@@ -407,6 +510,21 @@ function education(k,parts,glass){
  // 井塘樓內弧面向九舍。外弧缺口由後棟與樓梯塔填滿，僅處理露在外面的牆。
  const faces=perimeter(k,parts[0]);
  educationRoof(k,parts[0],faces);
+ // 空拍第 8 張，樓梯機房背後的三角形平台沿兩側退台收邊。
+ const back=perimeter(k,parts[1]),tower=perimeter(k,parts[2]);
+ for(const f of [...back,...tower]){
+  const {h,len:l,B}=f;
+  if(l<.35)continue;
+  B(0,h+.254,-.112,l+.033,.354,.19,'#babcb3');
+  B(0,h+.46,-.112,l+.062,.081,.24,ivory)
+ }
+ const room=tower[6];
+ room.B(0,room.h-.69,.141,room.len,.28,.34,'#d0cbbd',.015);
+ for(const side of [-1,1]){
+  room.P(1.16*side,room.h-1.18,.061,1.56,.57,'#485761');
+  for(const y of [-1.33,-1.18,-1.03])room.B(1.16*side,room.h+y,.097,1.58,.041,.109,'#c4c5b8')
+ }
+
  for(const [j,f] of faces.entries()){
   if(j>=9&&j<=14)continue;
   const {B,len:l,h}=f,inner=j>=31&&j<=52,wing=j===30||j===53;
@@ -417,7 +535,7 @@ function education(k,parts,glass){
   // 第二段 157 秒確認兩端是整片白色山牆，靠弧廊的一側各嵌一列窄窗。
   if(wing){
    const dx=(j===30?1:-1)*(l/2-.92);
-   B(0,h*.5,.062,l,h-.19,.15,'#efede6');
+   B(0,h*.5,.062,l,h-.19,.15,'#e4e6e4');
    B(dx,h*.5,.168,1.33,h-.41,.121,silver);
    glass(f,'white',dx,h*.5,.247,1.11,h-.6,1,4);
    for(let s of [-1,1])B(dx+s*.668,h*.5,.161,.098,h-.42,.213,ivory);
@@ -466,18 +584,40 @@ function education(k,parts,glass){
 }
 
 function residence(k,parts,glass){
- const faces=perimeter(k,parts[1]);
- for(let j of [0,2]){
-  const f=faces[j],{len:l,h,B}=f,cols=j===0?8:9;
-  glass(f,'dorm',0,h*.5,.034,l-.08,h-.17,cols,8);
-  B(0,h-.035,.09,l+.22,.29,.55,silver,.017);
-  k.near(78,()=>{
-   for(let i=0;i<cols;i++)B(l*((i+.01)/cols-.5),h*.5,.093,.21,h-.2,.23,'#c28e7c');
-   for(let i=0;i<8;i++)B(0,(i+.29)*h/8,.093,l,.094,.35,'#eadbd0')
-  });
+ // 雙排錯位的九舍，兩側端牆幾乎留白，內院窗列從低翼以上開始。
+ // 舍牌與一樓玻璃門仍按 2024 年街景定位，背面依空拍保留素牆與冷氣架的交替。
+ const wings=parts.map(part=>perimeter(k,part));
+ const bays=[
+  [[0,7],[4,7],[6,8],[8,8]],
+  [[0,8],[2,9],[4,7,2],[8,7,3]],
+  [[3,7]],[[2,7]]
+ ];
+ for(const [id,rows] of bays.entries()){
+  for(const [j,cols,lower] of rows){
+   const f=wings[id][j],{len:l,h,B}=f,base=lower?parts[lower].h*.8+.35:.08;
+   const count=lower?3:id>1?5:8;
+   const type=(id===1&&j===2||id===0&&j===8)?'dorm':'rear';
+   glass(f,type,0,(base+h)/2,.034,l-.71,h-.18-base,cols,count);
+   B(0,h-.035,.09,l+.12,.27,.47,'#e5c2b4',.017);
+   k.near(78,()=>{
+    for(let i=1;i<count;i++)B(0,base+i*(h-base)/count,.07,l-.06,.094,.227,'#dcae9f')
+   })
+  }
  }
+ for(const f of [wings[0][5],wings[0][9],wings[1][3],wings[1][9]]){
+  const {B,len:l,h}=f;
+  for(let i=1;i<8;i++)B(0,i*h/8,.033,l,.11,.12,'#e2b5a4');
+  // 端牆只在四維道方向開一列小窗，另一端整片粉磚。
+  if(f===wings[1][3]||f===wings[1][9])glass(f,'rear',0,h*.5,.11,1.83,h-.21,1,8)
+ }
+ for(const [id,j] of [[4,1],[4,3],[5,1],[5,3]]){
+  const f=wings[id][j];
+  f.B(0,f.h-.37,.056,f.len,.37,.27,'#dfb8a7',.012);
+  glass(f,'rear',0,13.38,.042,2.74,21.35,1,8)
+ }
+ const faces=wings[1];
  const f=faces[2],u=-f.len/2+4.18;
- const {B,W,text}=f;
+ const {B,W}=f;
  // 延續原版的門框淨寬與兩側厚石柱，按住宿組照片加上金字、紅花及右側公告欄。
  B(u,3.02,.27,7.45,5.98,.61,'#c38b77');
  B(u,2.1,.64,5.89,3.12,.17,'#293b41');
@@ -590,27 +730,76 @@ function mosaic(k){
 }
 
 function kindergarten(k,parts,glass){
- const wall='#e6c0b1',band='#bd9690',steel='#445462',post='#888a81';
- const front=perimeter(k,parts[0]),tower=perimeter(k,parts[3]);
+ const steel='#445462',post='#888a81';
+ const blocks=parts.map(part=>perimeter(k,part)),[front,side,wing,tower]=blocks;
  const art=mosaic(k),span=tower.slice(0,5).reduce((d,f)=>d+f.len,0);
- let offset=0;
- function skin(f,windows){
-  const {B,h,len}=f;
-  B(0,h/2,.028,len+.035,h,.074,wall);
-  B(0,h,.031,len+.102,.191,.31,ivory);
-  for(let i=1;i<=4&&i*3.06<h;i++)B(0,i*3.06-.36,.064,len+.056,.31,.043,band);
-  if(windows)for(let i=0;i<4;i++)glass(f,'pool',0,i*3.06+1.44,.105,len-.37,1.56,Math.max(1,Math.round(len/2.29)))
+ // 第 5 張的三層短翼、四層主棟及兩個弧端均沿白模的轉角延續。
+ for(const [id,faces] of blocks.entries()){
+  const y=faces[0].h+.072;
+  k.poly(parts[id].p.map(k.xy),y,y+.073,'#ede1d2');
+  for(const [i,f] of faces.entries()){
+   if(id===1&&i>=7&&i<=11||id===2&&i===3||id===3&&i===6)continue;
+   const {B,len:l}=f;
+   B(0,y+.235,-.082,l+.079,.36,.18,'#c89e94');
+   B(0,y+.442,-.082,l+.101,.087,.226,ivory);
+   B(0,y-.114,.036,l+.053,.206,.224,'#edcbbb');
+  }
  }
+ const panes=(f,n,rows,bottom=0,width=f.len,x=0)=>{
+  const h=f.h-.22-bottom;
+  glass(f,'kid',x,h/2+bottom,.05,width-.31,h,n,rows);
+ };
+ for(const [i,n] of [[2,1],[3,2],[5,2],[7,4],[9,2],[11,2]])panes(front[i],n,4);
+ // 內轉角的底層實牆由兩座低翼遮住。各自從屋面以上排短窗，與低翼的長腰窗分開。
+ for(const [i,j] of [[24,wing[0]],[26,side[11]]]){
+  const f=front[i],length=f.len-j.len;
+  panes(f,i===24?2:1,4,0,length,-j.len/2);
+  panes(f,1,1,j.h+.21,j.len,length/2)
+ }
+ panes(front[25],2,1,wing[0].h+.21);
+ for(const i of [5,6,12,13])panes(side[i],i===5||i===13?1:2,3);
+ for(const i of [1,2])panes(wing[i],2,3);
+ panes(tower[5],2,4);
+ for(const j of [7,8]){
+  const f=tower[j];
+  for(let i=1;i<5;i++)f.B(0,i*2.94,.054,f.len,.16,.137,'#c49488')
+ }
+ // 兩個圓端各一道連續弧窗。深色玻璃面順著牆的短弦拼接，避免每個折角重貼整扇窗。
+ function ribbon(curve,rows,spacing){
+  let length=0;
+  for(const f of curve){
+   const {B,len:l,h}=f,dy=h/rows;
+   for(let j=0;j<rows;j++){
+    const y=(j+.57)*dy;
+    f.P(0,y,.047,l+.039,dy*.44,'#485b68');
+    f.P(0,y+dy*.148,.056,l+.041,dy*.089,'#7798a8');
+    B(0,y-dy*.233,.061,l+.051,.104,.171,'#e8c4af');
+    B(0,(j+.921)*dy,.023,l+.034,.12,.115,'#c49488');
+    for(let u=Math.ceil(length/spacing)*spacing;u<length+l;u+=spacing){
+     B(u-length-l/2,y,.063,.055,dy*.44,.072,'#c2b3ac')
+    }
+   }
+   length+=l
+  }
+ }
+ ribbon(front.slice(13,24),4,1.28);
+ ribbon([...side.slice(14),...side.slice(0,5)],3,1.84);
+ // 東北弧端外梯間高出女兒牆，短翼下層屋頂保留露台。
+ const stairs=front[24];
+ stairs.B(-2.59,stairs.h+1.36,-1.19,4.82,2.72,2.19,'#d4a69a',.032);
+ stairs.B(-2.59,stairs.h+2.78,-1.19,5.03,.131,2.42,ivory,.011);
+ stairs.P(-2.59,stairs.h+1.64,-.082,3.63,.38,'#657984');
+ const rail=stairs.B(-.36,stairs.h+1.22,-2.56,4.11,.227,.78,'#656269',.011);
+ rail.rotation.order='YXZ';rail.rotation.z=-.53;
+ let offset=0;
  for(const [i,f] of tower.entries()){
-  skin(f,false);
-  if(i>=5)continue;
+  if(i>=5)break;
   const m=f.P(0,4.69,.113,f.len*1.044,3.61,art);
   m.geometry=m.geometry.clone();
   const uv=m.geometry.attributes.uv;
   for(let j=0;j<uv.count;j++)uv.setX(j,(offset+uv.getX(j)*f.len)/span);
   offset+=f.len
  }
- for(const i of [4,5,6,7,8])skin(front[i],i===5||i===7);
  const porch=front[5];
  porch.B(0,1.46,.15,4,2.88,.19,'#775d52');
  glass(porch,'door',0,1.36,.257,3.76,2.53,2);
@@ -691,11 +880,27 @@ function kindergarten(k,parts,glass){
  }
 }
 
+// 空拍第 3、5 張可見園舍兩翼與九舍間的樹冠。樹幹收在圍欄內或校舍間的綠帶。
+function eastGroves(k){
+ for(const [x,z,s] of [
+   [191.87,-73.9,1.08],[193.41,-96.27,.96],[201.72,-97.1,1.16],
+   [221.18,-86.41,1.13],[219.72,-78.1,1.46],[217.53,-69.9,1.51],[213.12,-64.1,.97],
+   [181.39,-90.7,1.32],[184.97,-85.54,1.14],[183.99,-78.83,.96],
+   [230.4,-76.2,1.26],[238.7,-76.69,1.45],[268.53,-73.04,1.51],[276.43,-73.78,1.41],
+   [233.64,-96.78,1.41],[241.37,-97.6,1.35],[249.76,-96.16,1.22],
+   [256.15,-94.39,1.74],[264.91,-94.32,1.62],[272.45,-92.81,1.66],
+   [234.16,-6.53,1.55],[237.24,-14.2,1.21],[243.2,5.81,1.43],
+   [286.46,4.1,1.36],[291.61,-2.14,1.52],[292.21,-10.8,1.46],
+ ])k.tree(x,z,s)
+}
+
 export function eastDetail(k,D){
  const buildings=D.buildings||D,glass=glazing(k);
  const build={38:pool,39:arcadeDorm,40:firstDorm,41:(k,p)=>rearDorm(k,p,true),42:(k,p)=>rearDorm(k,p,false),44:kindergarten,45:residence,46:education,47:social};
  for(const b of buildings){
-  const fn=build[+b.code.slice(1)];
+  const n=+b.code.slice(1),fn=build[n];
+  if([39,40,41,42,45].includes(n))dormRoofs(k,n,b.parts);
   if(fn)fn(k,b.parts,glass)
  }
+ eastGroves(k)
 }

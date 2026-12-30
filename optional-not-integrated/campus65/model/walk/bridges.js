@@ -23,7 +23,7 @@ function viaduct(k,{x0,z0,turn=0,begin,crest,end,high,width,under}){
  const cross=(z,y,w,h,d,color,out=0)=>k.box(axis(z),y,z,w,h,d,color,out,0,yaw);
  const pier=(z,d)=>{
    const h=height(z)-.59;
-   cross(z,(h-.38)/2,width*.56,h-.38,d,concrete,.04);
+   cross(z,(h-3.38)/2,width*.56,h+3.38,d,concrete,.04);
    cross(z,h-.175,width*.9,.41,d+.31,concrete,.028);
  };
  k.floor((x,z,level)=>{
@@ -118,21 +118,10 @@ export function bridges(k,strip,drives){
    for(let i=0;i<4;i++)F(sx-.99+i*.66,.027,35.9,.37,1.5,white);
  }
  // 空拍 13、15。橋尾落在對岸橋台，續接樹林中的彎道，管制線仍是原遊戲的可走邊界。
- const beyond=[[x,end],[x,83.6],[146.54,87.8],[147.95,92.1],[150.4,96.05],[153.94,99.69],[158.6,104.01]];
+ // 院外坡道與對岸土方在 foothills.js 共用同一條中心線。
  const h=ji.height(end);
  B(x,h/2-.035,end+1.83,8.53,h-.07,5.94,concrete,.027);
- B(150.1,h/2-.08,92.45,17.88,h-.16,20.67,'#77a75c');
- for(const side of [-1,1]){
-  for(let i=0;i<5;i++){
-   const z=81.9+4.95*i,u=146.15+side*(7.61+Math.sin(i))+.54*i*i;
-   k.ball(u,-.37,z,7,6.3,6.64,i%2?'#75a859':'#82b45c');
-   k.tree(u, z,1.73+.27*Math.sin(u),4.92)
-  }
-  strip(beyond,.127,h+.023,white,side*2.94);
-  strip(beyond,.106,h+.023,yellow,side*.115);
-  B(x+side*2.83,h+.5,end,.27,1,.27,steel,.014)
- }
- strip(beyond,6.63,h,asphalt);
+ for(const side of [-1,1])B(x+side*2.83,h+.5,end,.27,1,.27,steel,.014);
  for(let i=-2;i<=2;i++)B(x+1.12*i,h+.87,end,1.12,.155,.138,i%2?white:'#cc5546');
  k.wall(x,end,6.3,.32);
  cyl(149.63,1.36,-26.8,.057,.069,2.72,steel);

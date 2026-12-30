@@ -1,0 +1,102 @@
+// 校外街廓。只在量體有足夠依據時補屋頂，背面和巷內不套用通用窗格。
+import {streetDetails} from './street-details.js';
+const asphalt='#606876',slate='#545d65',ivory='#e3dfd2';
+export function streetBlocks(k,{rear,lanes,curve,corner,faces},strip){
+ const {poly,flat,box,tree}=k;
+ const palette=['#c1bbb1','#d0b9a1','#ccc8ba','#dbd2c0','#bcaea3','#b59c92'];
+ const roofs=['#938984','#acb3ad','#9e9991','#b7b6ac','#a5a9a3'];
+ for(const [j,[,h,p]] of rear.entries()){
+  if(p.some(([x,z])=>x>=240 && z> -122)){
+   for(const [i,[x,z]] of p.entries()){
+    const [a,b]=p[(i+1)%p.length];
+    k.wall((x+a)/2,(z+b)/2,Math.hypot(a-x,b-z)+.03,.16,-Math.atan2(b-z,a-x))
+   }
+  }
+  poly(p,0,h-.105,palette[j%palette.length]);
+  poly(p,h-.105,h,roofs[j%roofs.length])
+ }
+ // 指南路彎角白模 B43，沿不規則外牆設碰撞。
+ const [h,p]=corner;
+ poly(p,0,h,'#cdb89c');poly(p,h,h+.22,'#b4b0a2');
+ for(const [i,[x,z]] of p.entries()){
+  const [a,b]=p[(i+1)%p.length],length=Math.hypot(a-x,b-z),yaw=-Math.atan2(b-z,a-x);
+  k.wall((x+a)/2,(z+b)/2,length+.02,.2,yaw);
+  for(const y of [3.48,h+.38])box((x+a)/2,y,(z+b)/2,length+.08,.31,.24,ivory,.018,0,yaw)
+ }
+ box(234.6,h+.85,-111,4.4,1.7,4.52,ivory,.032);
+ // 三角地後方依街廓收邊，避免把道路外側的樹地全鋪上水泥。
+ poly([[-198,-153],[-207,-212],[-180,-300],[23,-294],[105,-270],[152,-273],[178,-205],[210,-164],[210,-151],[-163,-151]],-.21,.003,'#bab9ad');
+ streetDetails(k,rear,faces);
+ for(const [,w,path] of lanes)strip(path,w,.014,asphalt);
+ for(const path of [[[-40,-150.54],[-40,-177],[-40.28,-218.87]],[[92,-150.5],[92,-179]],[[144.5,-150.5],[144.5,-184]]]){
+  strip(path,4.37,.012,asphalt)
+ }
+ const bend=[[210.8,-145.11],...curve.filter(p=>p[0]>211)];
+ // 彎道漸縮，兩側貼近白模的街屋都留在車道外。
+ strip(bend,6.42,.021,asphalt);
+ poly([[210.75,-150.62],[216.53,-146.27],[227.53,-141.62],[226,-137],[215,-138.83],[210.75,-139.6]],-.22,.017,asphalt);
+ for(const s of [-1,1]){
+  strip(bend,.104,.033,'#f5cb66',s*.12);
+  strip(bend,.114,.032,ivory,s*3.09);
+  strip(bend,1.5,.015,'#b6b8b3',s*3.97)
+ }
+ // 道南橋沿舊白模橋軸，銜接新光路口附近已加寬的道路。橋面在兩側落地。
+ const spans=[[-344,-53,0],[-300.2,-80.44,0],[-273.87,-96.51,1.36],[-216.5,-135.95,1.36],
+  [-203.97,-145.04,.021],[-180,-145.11,.021],[-161.3,-145.11,.021]];
+ for(let i=1;i<spans.length;i++){
+  const [x,z,h]=spans[i-1],[a,b,y]=spans[i],l=Math.hypot(a-x,b-z),r=-Math.atan2(b-z,a-x);
+  const c=Math.cos(r),s=Math.sin(r),dx=(a+x)/2,dz=(b+z)/2;
+  const beam=(off,up,w,t,col)=>{
+   const m=box(dx+s*off,(h+y)/2+up-t/2,dz+c*off,Math.hypot(l,h-y)+.08,t,w,col);
+   m.rotation.set(0,r,Math.atan2(y-h,l),'YXZ')
+  };
+  beam(0,0,11.02,.14,asphalt);
+  beam(0,-.14,13.94,.77,'#b6b4a9');
+  for(const side of [-1,1]){
+   beam(side*.13,.012,.113,.02,'#efcc67');
+   beam(side*5.31,.012,.114,.02,ivory);
+   beam(side*6.24,-.01,1.5,.14,'#bdc1ba');
+   if(i===1||i>4)continue;
+   beam(side*6.82,.91,.18,.2,ivory);
+   beam(side*6.82,.2,.27,.28,slate);
+   for(let t=0;t<l;t+=2.4)box(x+c*t+s*side*6.82,h+(y-h)*t/l+.47,z-s*t+c*side*6.82,.14,.61,.14,ivory)
+  }
+ }
+ // 用橋台收掉引道轉入市區的斜角。
+ poly([[-208,-150.82],[-203.96,-150.62],[-199.91,-150.62],[-203.97,-144.92]],-.38,.026,asphalt);
+ const yaw=Math.atan2(39.44,57.37);
+ for(const n of [15,54])box(-273.87+Math.cos(yaw)*n,-2.5,-96.51-Math.sin(yaw)*n,1.35,6.1,10,ivory,.02,0,yaw);
+ strip([[-195.13,-133.45],[-198.4,-140.54]],6.1,.012,asphalt);
+ strip([[-199.6,-143.7],[-200.23,-155.5],[-204,-178],[-211,-207],[-215,-228]],5.3,.013,asphalt);
+ strip([[-146.93,-153],[-146.9,-148]],6.5,.012,asphalt);
+ for(const [x,z,s] of [[-187,-126,1.35],[-180,-130,1.68],[-163,-132,1.48],[-151,-130,1.29],[-142,-124,1.56],[-127,-123,1.21],[-209,-121,1.52],[-205,-98,1.37]])tree(x,z,s);
+ // 堤後的樹列沿河道向北延伸。保留橋上視線，避免在水中放樹。
+ for(let j=0;j<17;j++){
+  const z=-158-j*6.5,x=-241-j*1.48;
+  for(const d of [-1,1])tree(x+d*(21+1.27*Math.cos(j)),z,1.33+.29*Math.sin(j))
+ }
+ // 路口楔形街角。正面兩戶在騎樓列，後段逐漸收窄，不擋住任一支路。
+ poly([[27.21,-156.16],[43.9,-156.16],[38.49,-168.15],[34.91,-168.15]],0,7.96,'#a582aa');
+ poly([[27.21,-156.16],[43.9,-156.16],[38.49,-168.15],[34.91,-168.15]],7.96,8.16,'#8a848c');
+ for(const [a,b] of [[-147,-101],[-95.9,-42.3],[-37.7,17],[26.6,44.5],[59.7,87.7],[98.3,141.6],[147.4,206.48]]){
+  flat((a+b)/2,.016,-152.13,b-a,3.012,'#cfb99f');
+  flat((a+b)/2,.022,-150.78,b-a,.16,'#c75e4b')
+ }
+ flat(73.7,.011,-155.64,28,4.48,'#ceccbc');
+ for(const [x,z,f] of [[59.88,-154,1.24],[73.8,-154,1.6],[86.97,-154.51,1.3],[128.6,-152.5,.87],[-117.2,-152.3,1.18],[-139,-152.63,1.25],[181.77,-153.7,1.33],[196.5,-152,1.17]])tree(x,z,f);
+ // 郵局和身心健康中心前成排機車，面向人行道停放。
+ k.near(69,()=>{
+  for(let i=0;i<15;i++){
+   const x=67.68+1.21*i;
+   if(i===5||i===8)continue;
+   for(const z of [-154.01,-152.94]){
+    const m=k.cyl(x,.239,z,.237,.237,.16,'#434851',0,8);
+    m.rotation.z=Math.PI/2
+   }
+   box(x,.5,-153.46,.48,.45,1.31,['#647b9b',ivory,'#b74d45','#525965'][i%4],.023,.088);
+   box(x,.74,-153.26,.45,.125,.79,'#4a4e51');
+   box(x,.83,-154,.45,.59,.14,slate);
+   box(x,1.1,-154,.76,.09,.1,slate)
+  }
+ })
+}

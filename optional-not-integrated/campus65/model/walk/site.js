@@ -20,8 +20,6 @@ const pi=Math.PI,red='#db5b49',blue='#2b5388',milk='#fcf4dd',stone='#d3d2c6',dee
 let seed=3403;
 const rand=()=>((seed=seed*16807%2147483647)-1)/2147483646;
 function paving(materials){
- flat(0,-.08,0,1250,1250,'#8bbd61');
- flat(0,0,-50,700,420,'#99cd66');
  buildRoads(k,materials)
 }
 function park(){

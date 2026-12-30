@@ -2,6 +2,7 @@
 // 面向建築時 u 向右，v 朝觀者。窗洞和室內反光畫在重複使用的小圖上。
 import * as T from 'three';
 import {information,computerWing} from './information.js';
+import {hipTiles} from './hip-tiles.js';
 const cream='#f5efe0',rose='#dba99b',ink='#334856',dark='#254753',steel='#496773';
 const serif='"BiauKai","Kaiti TC","Songti TC",serif';
 const tex=new Map();
@@ -20,9 +21,28 @@ function bar(B,u,y,v,len,w,col,angle){
  const m=B(u,y,v,len,w,w,col);m.rotation.order='YXZ';m.rotation.z=angle;
 }
 function roseHouse(k,F,j,l,h,face,steps,glass,door){
+ // 玫苑的兩側鋸齒形輪廓取自白模，矮女兒牆隨每一道退折轉彎。
+ F.box(0,h+.262,0,l+.133,.398,.156,'#cf9988',.013);
+ F.box(0,h+.478,0,l+.193,.062,.211,cream);
  if(j===5)return;
  if(j!==4){
   const {box:B,plane:P}=F;
+  if(j>=31&&j<=40){
+   // 面對指南路的五跨粉磚牆。轉角留實牆，窗帶沿正面階梯狀錯開。
+   const pink='#d7a99a',cap='#ebc1ab';
+   const stripe=tile(k,'roseStripe',r=>{
+    r(0,0,192,192,pink);r(0,0,192,57,cap);
+    r(0,59,192,67,'#8e706f');r(18,61,150,60,'#4d5c69');r(20,76,146,42,'#667784');
+    for(let x=18;x<169;x+=37)r(x,62,4,58,'#a29991');
+    r(0,123,192,6,'#f4d1bd');
+   });
+   if(j%2)P(0,h/2,.025,l,h,stripe,1,4);
+   else{
+    B(0,h/2,.022,l,h,.089,'#b78079');
+    for(let r=0;r<4;r++)B(0,(r+.82)*h/4,.086,l,.45,.095,'#c69185')
+   }
+   return
+  }
   const windowed=l>2.28;
   const m=tile(k,'rose'+windowed,r=>{
    r(0,0,192,192,'#f2ddd1');r(0,0,192,37,rose);r(0,96,192,9,rose);
@@ -67,6 +87,12 @@ function roseHouse(k,F,j,l,h,face,steps,glass,door){
  B(2.758,(h+3.18)/2,.74,.87,h-3.15,1.12,'#e5b7a4',.017,.033);
  for(let i=0;i<2;i++)script(k,A,2.758,h-1.47-i*1.83,1.323,.94,1.09,'玫苑'[i],'#244877');
  B(0,h+.057,.63,6.59,.22,1.73,cream,.015,.051);
+ // 屋頂小機房縮進正面，露出前方平臺。
+ B(-.79,h+.84,-5.54,3.39,1.65,3.06,'#d9ad9a',.025);
+ B(-.79,h+1.72,-5.54,3.58,.16,3.27,cream,.014);
+ B(-.79,h+1.84,-5.54,3.19,.088,2.92,'#acac9e');
+ B(-.79,h+1.05,-3.97,2.19,.47,.14,steel);
+ for(const u of [-1.86,.28])B(u,h+1.104,-3.89,.163,1.18,.23,cream);
  P(-1.446,1.86,1.414,.296,.464,'#2d608c');
  // 將馬賽克嵌在地面，不會抬高碰撞面。
  for(const [x,z,w,c] of [[-104.38,-89.83,5.2,'#699ec0'],[-100.3,-91.63,2.62,'#77bc91']]){
@@ -159,19 +185,21 @@ function plaza(k,F,j,l,h,steps,glass,door){
 function center(k,F,j,l,h,steps,door){
  const {box:B,plane:P,wall:W}=F;
  if(j===0){
-  for(let s of [-1,1]){
-   let u=s*2.03;
-   B(u,3.65,.059,3.79,4.82,.11,cream,.019);
-   const sign=k.paint(384,500,g=>{
-    g.fillStyle=s<0?'#2c416c':'#fff9ea';g.fillRect(0,0,384,500);
-    g.fillStyle=s<0?'#efd18a':ink;g.textAlign='center';g.font='900 71px serif';g.fillText('NCCU',192,103);
-    g.font='800 32px sans-serif';g.fillText(s<0?'CHAMPIONS':'政大紀念品',192,154);
-    for(let i=0;i<9;i++){g.fillStyle=['#69adaa','#e6ac55','#c66646'][i%3];g.fillRect(64+(i%3)*94,191+79*Math.floor(i/3),66,54)}
-   },false);P(u,3.65,.125,3.79,4.82,sign)
-  }
+  // 正門斜空拍的指南路端牆。酒紅板偏店屋側，校名招牌位在另一邊的長廊。
+  B(0,3.46,.027,l,6.92,.114,'#efece2');
+  B(.97,3.65,.11,3.89,6.19,.135,'#8d4641',.012);
+  k.near(77,()=>{
+   for(let j=0;j<14;j++)B(.97,.76+j*.44,.181,3.88,.033,.025,'#aa6760');
+   for(const s of [-1,1])B(.97+s*1.98,3.65,.118,.135,6.19,.24,'#c4beb2',.011)
+  });
+  B(3.67,1.18,.112,.52,1.41,.098,ink,.008);
  }
- B(0,h,.092,l+.35,.22,.62,dark,.016,.037);
- if(j!==3)return;
+ // 舊白模只到二樓窗腰。由此往上封閉簷下，兩端的山牆和長廊共用同一高度。
+ if(j!==3){
+  B(0,(h+7)/2,-.083,l+.06,7-h,.23,'#efece2');
+  B(0,6.92,.092,l+.35,.22,.62,dark,.016,.037);
+  return
+ }
  const wall=tile(k,'alum',r=>{
   r(0,0,192,192,cream);r(40,26,115,111,ink);r(46,33,103,98,'#599394');r(46,33,103,35,'#82bbbd');
   r(91,33,7,98,cream);for(let x of [44,103])for(let y of [144,163])r(x,y,46,14,'#b66747')
@@ -195,11 +223,15 @@ function center(k,F,j,l,h,steps,door){
  for(let s of [-1,1])k.plane(F.X(s*l/2,.91),5.08,F.Z(s*l/2,.91),1.89,3.59,green,F.a+s*Math.PI/2);
  B(0,3.18,.9,l,.24,2.18,dark,.01);
  B(0,6.94,.92,l+.48,.24,2.51,dark,.023,.037);
- for(let s of [-1,1]){
-  const m=B(0,7.48,-4.03+s*3.16,l+.59,.17,6.51,'#516573',.015);
-  m.rotation.order='YXZ';m.rotation.x=.154*s
- }
- B(0,7.99,-4.03,l+.75,.225,.33,dark,.009,.06);
+ // 長屋脊兩端向四角放坡，灰瓦向各簷垂直收頭。
+ const roof=hipTiles(k,F,7.08,'#5b6775'),edge='#455366';
+ const half=l/2+.51,tip=half-5.13;
+ const a=[-half,0,-9.69],b=[half,0,-9.69],c=[half,0,2.44],d=[-half,0,2.44];
+ const left=[-tip,1.43,-3.625],right=[tip,1.43,-3.625];
+ B(0,6.988,-3.625,2*half,.183,12.13,edge,.017);
+ roof.slope(a,b,right,left);roof.slope(b,c,right);roof.slope(c,d,left,right);roof.slope(d,a,left);
+ for(const [u,v] of [[a,left],[b,right],[c,right],[d,left],[left,right]])roof.ridge(u,v,edge);
+ roof.finish();
  // 門廊三格連續白帶。中央校徽只保留可辨識的藍色花形外框。
  const m=k.paint(2048,170,g=>{
   g.fillStyle='#fffdf1';g.fillRect(0,0,2048,170);

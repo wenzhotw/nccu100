@@ -1,3 +1,5 @@
+import {foothills} from './foothills.js';
+import {channels,riverCurve} from './waterways.js';
 import {gateStreet} from './gate-street.js';
 import {levee} from './levee.js';
 import {bridges} from './bridges.js';
@@ -8,7 +10,6 @@ const mix=(a,b,u)=>a.map((x,j)=>x+(b[j]-x)*u);
 const norm=([x,z])=>{const l=Math.hypot(x,z)||1;return [x/l,z/l]};
 const delta=(a,b)=>[b[0]-a[0],b[1]-a[1]];
 const dist=(a,b)=>Math.hypot(...delta(a,b));
-const mid=(a,b)=>mix(a,b,.5);
 function shift(p,offset){
  return p.map(([x,z],i)=>{
   const [u,v]=norm(delta(p[Math.max(i-1,0)],p[Math.min(i+1,p.length-1)]));
@@ -27,7 +28,8 @@ function roundPath(p){
 export const waterways=[],roads=[],drives=[];
 export function landscape(k,D,hit,{walk}){
  const {box:B,flat:F,plane:P,ball,cyl,tree,wall,near,text}=k;
- let seed=945;const rand=()=>((seed=seed*16807%2147483647)-1)/2147483646;
+ // 舊版第一列行道樹的亂數起點，調整河道後維持校內樹高。
+ let seed=1925051300;const rand=()=>((seed=seed*16807%2147483647)-1)/2147483646;
  const [W,S,E,J]=D.curves.map(([,name,p])=>roundPath(p.map(k.xy)));
  const strip=(p,w,y,color,offset=0)=>{
    const a=shift(p,offset+w/2),b=shift(p,offset-w/2);
@@ -50,12 +52,6 @@ export function landscape(k,D,hit,{walk}){
    s-=l
   }
  };
- const blockLine=(p,width=.13)=>{
-   for(let i=1;i<p.length;i++){
-    const a=p[i-1],b=p[i],c=mid(a,b);
-    wall(...c,dist(a,b)+.04,width,-Math.atan2(b[1]-a[1],b[0]-a[0]))
-   }
- };
  const foot=(p,w=3.2,y=.007)=>{
   strip(p,w,y,walk);roads.push(p)
  };
@@ -75,14 +71,9 @@ export function landscape(k,D,hit,{walk}){
    drives.push([p,w])
  };
  drive(W,6.1,.009);drive(S,6.45,.010,'double');drive(eastRoad,5.5,.012,'double');drive(J,4.6,.008,'none');
- const river=roundPath([[-242,-145],[-225,-62],[-211,34],[-199,118],[-197,198],[-202,246],[-173,270],[-117,211],[-75,196],[-36,196],...shift(S,17).filter((v,i)=>i%3===0)]);
- waterways.push(river);
- strip(river,24,.003,'#82bd87');strip(river,18,.004,'#e2d9bb');strip(river,16.8,.005,'#81d7ca');strip(river,13.4,.006,'#47b4ba');
- along(river,3.32,(x,z,a,i)=>{
-   const u=Math.sin(a),v=Math.cos(a),d=(rand()-.5)*12;
-   F(x+u*d,.011,z+v*d,1+rand()*3,.08+rand()*.17,i%3?'#92e1d2':'#64ccc8',a);
-   if(i%3===0)ball(x+7.5*u,.08,z+7.5*v,.78,.54,.64,'#9ba595')
- });
+ const bank=riverCurve(D.curves[1][2].map(k.xy));
+ const south=channels(k,bank,shift,waterways);
+ foothills(k,south,shift);
  for(const p of [W,S,E,J])for(let side of [-1,1]){
   along(shift(p,side*5.36),11,(x,z,a,i)=>{
    // 兩處新路口退到彎道外側。游泳館後方貼著車道，不在屋內種樹。
@@ -93,6 +84,7 @@ export function landscape(k,D,hit,{walk}){
     if(x>90&&x<96&&z>42&&z<49){x=95.7;z=44.82}
    }
    if(x>341||x< -96&&x> -140&&z> -34&&z<33||x>187&&x<198&&z< -32||x>245&&x<256&&z< -28||hit(x,z,1.5)||Math.abs(x-146)<9||x< -20&&x>-32&&z>149||x>28&&x<64&&z>44&&z<94)return;
+   if(p===S&&side===1){if(i%4)rand();return}
    if(p===W&&((side===1&&x<-85&&z>-103)||(side===-1&&z>84&&z<108))){
     if(i%4)rand();
     return
@@ -144,45 +136,27 @@ export function landscape(k,D,hit,{walk}){
  foot([[16,49],[16,60]],3.17);
  foot([[46.6,41],[48.67,48]],3.35);
  for(const [x,z,w,d] of [[147.7,-88,14,27],[192.3,-40.2,31,5.15],[256.5,-16,26.1,6.2],[146,-126,17,13.2],[-81,-51.9,15,3.8]])F(x,.005,z,w,d,'#d9d2c0');
- for(const [x,z,a,l] of [[-60.4,-131.4,0,12.2],[-39.9,-131.4,0,12.2],[136,-129.2,0,7.9],[153,-129,0,3.14],[153,-118,pi/2,5],[152.6,-95.3,pi/2,6],[152.6,-83.4,pi/2,6.6],[239,-23,.07,10],[260.5,-23,.03,4.1],[270.6,-23,.03,4.1],[260,-33,pi/2,7.2],[172,-40,0,11.5],[207.3,-40,0,5.8],[23.4,57.5,pi/2,5.4],[8.4,56,pi/2,6]]){
+ for(const [x,z,a,l] of [[136,-129.2,0,7.9],[153,-129,0,3.14],[153,-118,pi/2,5],[152.6,-95.3,pi/2,6],[152.6,-83.4,pi/2,6.6],[239,-23,.07,10],[260.5,-23,.03,4.1],[270.6,-23,.03,4.1],[260,-33,pi/2,7.2],[172,-40,0,11.5],[207.3,-40,0,5.8],[23.4,57.5,pi/2,5.4],[8.4,56,pi/2,6]]){
    if(!hit(x,z,.72))hedge(x,z,a,l)
  }
- for(const [x,z] of [[-59,-127],[-41,-127],[137,-127],[157,-129],[257.9,-29.1],[241,-28],[271,-24],[232,-21],[169,-40],[210,-40],[207,-52],[160,-58],[278,-28],[28,40],[36,44],[62,45]]){
+ for(const [x,z] of [[137,-127],[157,-129],[257.9,-29.1],[241,-28],[271,-24],[232,-21],[169,-40],[210,-40],[207,-52],[160,-58],[278,-28],[28,40],[36,44],[62,45]]){
    if(!hit(x,z,1.1))tree(x,z,1.19)
  }
  for(const [x,z] of [[247,-23],[260,-23],[156,-128],[136,-128],[-55,-130],[-45,-130],[12,53],[21,53],[182,-40],[205,-40],[153,-86]])if(!hit(x,z,.58))lamp(x,z);
- for(const [x,z] of [[243,-24],[260.5,-24.3],[270.6,-24.3],[171,-41.5],[208,-41.5],[-58,-130],[-42,-130]]){
+ for(const [x,z] of [[243,-24],[260.5,-24.3],[270.6,-24.3],[171,-41.5],[208,-41.5],[-55,-127],[-45,-127]]){
    if(hit(x,z,1.27))continue;
    wall(x,z,2.4,.53);
    for(const d of [-1,1])B(x+d*.82,.22,z,.17,.44,.55,iron,.007,.045);
    B(x,.48,z,2.32,.12,.56,'#ad7046',.014,.042);
    B(x,.78,z+.21,2.32,.38,.09,'#c48b55',.008,.032)
  }
- // 兩側枝葉和低丘遮住校外，預覽止於校界。
- for(let i=0;i<34;i++){
-  const a=i*2*pi/34;
-  ball(75+455*Math.cos(a),-48,417*Math.sin(a)+23,103,99+rand()*96,114,['#6caa7f','#78a58a','#60a17e'][i%3])
- }
- for(let i=0;i<67;i++){
-  const x=-218+i*8.15,z=-179-rand()*14;
-  ball(x,-4,z,10+rand()*6,9+rand()*6,10,['#70a95b','#84b961','#82b670'][i%3])
- }
- for(let i=0;i<50;i++){
-   let x=-160+10.8*i,z=x<-90?290:x<10?237:x<165?183-.49*x:180-.43*x;
-   ball(x,-9,z+rand()*17,15,18+rand()*15,18,['#609f73','#6ba472','#7fb56b'][i%3]);
- }
+ // 原先遮擋校外的球體移除後，沿用原本的行道樹排列。
+ for(let i=0;i<34+67*3+50*2;i++)rand();
  function lamp(x,z,a=0){
   cyl(x,1.96,z,.069,.098,3.92,iron,.011,7);
   cyl(x,3.86,z,.29,.14,.3,cream,0,8);
   cyl(x,4.07,z,.088,.39,.15,iron,.011,9);wall(x,z,.25,.25)
  }
-
- // 對岸林帶沿著河彎，橋軸兩側留缺口，避免吞掉遠景引道。
- along(shift(S,33.2),6.18,(x,z,a,i)=>{
-   if(x>130&&x<172||x< -7||x>236)return;
-   ball(x,-1,z,7.54,8.3+2.1*Math.sin(i),6.37,['#559868','#72aa56','#619d58'][i%3]);
-   if(i%2)tree(x,z,1.61+.31*Math.sin(x))
- });
 
  // 門樓等候鋪面接外側道路，維持原本可步行界線。
  F(48.8,.009,-136.325,19,6.65,'#d8c9b9');
@@ -302,6 +276,6 @@ export function landscape(k,D,hit,{walk}){
   [-165.44,-59.42,1.29],[-163.68,-46.97,1.38],[-166,-83.6,1.55],[-163.87,-75.7,1.51],[-158.76,-102.36,1.65],[-151.08,-105.75,1.94],[-167.12,-92.51,1.27],[-168.47,-86.5,1.47]]){
    if(!hit(x,z,1.35))tree(x,z,size)
  }
- gateStreet(k,hit);
+ gateStreet(k,hit,strip);
  levee(k,W,strip,shift,walk)
 }

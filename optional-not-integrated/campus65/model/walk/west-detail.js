@@ -6,7 +6,7 @@ import {createDarenHall} from '../src/world/buildings/daren-hall/model.js';
 import {DAREN,localHeightAt as renHeight} from '../src/world/buildings/daren-hall/layout.js';
 import {createLohasHall} from '../src/world/buildings/lohas-hall/model.js';
 import {LOHAS,localCollisionBoxes} from '../src/world/buildings/lohas-hall/layout.js';
-import {fit} from './kit.js';
+import {fit,hit} from './kit.js';
 
 const ivory='#f4f3e9',stone='#d9d6c9',rim='#9a9f9a',slate='#405868',gold='#ceac70';
 const serif='"Noto Serif TC","Songti TC",serif';
@@ -479,7 +479,36 @@ function journalism(k,b,p){
  F.steps(0,9.82,.337,5,.124,1.344);
  k.ball(F.X(4.84,.63),3.388,F.Z(4.84,.63),.093,.102,.107,'#b73135')
 }
+// 空拍中集英樓各翼的平屋頂由同一道折線女兒牆包圍，管路從小機房轉向兩側。
+function jiyingRoof(k,b){
+ const {cyl}=k;
+ for(let j=0;j<b.parts[0].p.length;j++){
+  const {B,h,w}=face(k,b,0,j);
+  B(0,h+.286,.021,w+.157,.482,.179,'#bda58b',.014);
+  B(0,h+.56,.021,w+.19,.088,.214,'#e2dace')
+ }
+ const y=b.parts[0].h*.8+.078;
+ // 集英樓長軸相對四維道旋轉，機房和管溝仍沿各自的屋面方向排列。
+ const top=face(k,b,0,3),[x0,z0]=top.local(-80,-85);
+ function B(x,h,z,w,b,d,col,r=0){
+  top.B(x0+x,y+h,z0+z,w,b,d,col,r)
+ }
+ B(2.11,.62,-2.18,2.15,1.24,1.92,'#d9d4cb',.027);
+ B(2.11,1.31,-2.18,2.36,.141,2.12,ivory,.013);
+ B(2.11,1.41,-2.18,2.02,.079,1.81,rim);
+ for(const [x,z,w,d] of [[-1.34,-1.99,5.08,.2],[-3.82,-.23,.2,3.44],[.66,1.41,9.09,.2],[5.14,-1,.2,4.96]]){
+  B(x,.127,z,w,.263,d,'#dedfd0');
+ }
+ for(const x of [-6.68,-5.34]){
+  B(x,.28,1.42,1.17,.52,1.26,'#90979b',.019);
+  const u=top.X(x0+x,z0+1.42),v=top.Z(x0+x,z0+1.42);
+  cyl(u,y+.57,v,.439,.439,.11,slate,0,10);
+  cyl(u,y+.66,v,.12,.12,.125,stone,0,8)
+ }
+}
+
 function jiying(k,b,p){
+ jiyingRoof(k,b);
  // 原作照片裡書局、餐廳兩塊店招在轉角相接，直排樓名置於挑出帶窗左側的素牆。
  const F=face(k,b,0,3),{B,P,W,w,h,label}=F,white='#e4ded1',brown='#ac886d',darkBrown='#805f4d',steel='#48525a';
  const left=-w/2,split=left+6.5,sx=left+3.25,cx=3.25,wide=w-6.5;
@@ -671,4 +700,13 @@ export function westDetail(k,D){
   k.zone(b.name);
   fn(k,b,paint)
  }
+ // 大智樓南面與玫苑鋸齒牆前的樹叢，留出店屋後巷及集英樓支路。
+ // 羅馬廣場弧牆後方保留中間的出口，樹幹在草地內，不延伸到跑道。
+ k.zone('玫苑與羅馬廣場樹帶');
+ for(const [x,z,s] of [
+  [-146,-112,1.49],[-138,-106,1.86],[-134,-112,1.52],[-124,-106,1.79],
+  [-118,-111,1.37],[-112,-115,1.74],[-103,-111.4,1.45],[-98,-116,1.52],
+  [-78,-115,1.43],[-70,-115,1.49],[-118,-83.5,1.32],[-111,-70,1.45],
+  [-62,-3.37,1.37],[-54.2,-4.82,1.26],[-43,-5.13,1.41],[-36.8,-9.43,1.33]
+ ])if(!hit(x,z,1.67))k.tree(x,z,s)
 }

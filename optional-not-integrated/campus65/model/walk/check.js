@@ -1,6 +1,9 @@
+import {checkStreet} from './street-check.js';
+import {checkEast} from './east-check.js';
 import {checkAerial} from './aerial-check.js';
 import {checkWindows} from './window-check.js';
 import {checkBridges} from './bridge-check.js';
+import {checkWater} from './water-check.js';
 import {checkRoads} from './road-check.js';
 import {build,regions} from './site.js';
 import {recordPolygons} from './kit.js';
@@ -85,5 +88,8 @@ for(let i=0;i<5000;i++){
 console.log('碰撞格網與逐牆判斷相符 5000 點');
 checkRoads();
 checkBridges();
+checkWater();
 checkWindows();
 checkAerial();
+checkEast();
+checkStreet();

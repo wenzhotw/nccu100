@@ -49,42 +49,77 @@ function gateSide(k,F,h,mat,style){
  coping(k,F,.1,h+3.05,-.84,6.97);
 }
 
-// 指南路側。上層長凹台由兩根方柱分隔，下層有窄長窗、米粉色窗間板與厚窗台。
-function street(k,F,len,h,mat,style){
- const {box:B,plane:P}=F, strip=mat(style,'lab-strip'), floor=h/8, width=len*.46;
- const pink='#d6beb4';
- for(let i=0;i<8;i++){
-  const y=floor*(i+.5), balcony=i===4||i===5;
-  if(balcony){
-   P(0,y,.052,width,2.21,strip,6);
-   for(const side of [-1,1]){
-    const w=(len-width)*.5;
-    P(side*(width+w)/2,y,.65,w-.62,1.56,strip,3);
-    B(side*(width+w)/2,y,.24,w,floor,.75,wall);
+// 指南路空拍。上兩層是窄窗和通長挑簷，兩翼外緣只開扁窗。
+// 中央的兩層深廊在正中留空，下面六跨用淡粉色窗間牆連到菱形飾板。
+function street(k,F,len,h){
+ const {box:B,plane:P}=F, fl=h/8, bay=len/14;
+ const blush='#d4b6a7',blue='#44566a',trim='#c0c8c4';
+ // 一張圖畫出三種開窗和大片留白，橫向尺寸以開間、縱向尺寸以樓層計。
+ const elevation=k.paint(896,512,(g,w,h)=>{
+  g.scale(w/14,h/8);g.translate(7,0);
+  const rect=(c,x,y,a,b)=>{g.fillStyle=c;g.fillRect(x-a/2,y,a,b)};
+  const window=(x,y,a,b,split=false)=>{
+   rect(blue,x,y,a,b);
+   rect('#607b87',x,y+.09,a-.07,b-.11);
+   rect('#a0b4b9',x,y+.09,a-.07,.053);
+   if(split)rect(trim,x,y,.052,b);
+   rect('#a6aba8',x,y+b,a+.03,.043)
+  };
+  rect(wall,0,0,14,8);
+  for(let floor=0;floor<2;floor++){
+   for(let j=-5;j<=5;j+=2)for(const s of [-1,1])window(j+s*.36,floor+.25,.43,.54);
+   for(const s of [-1,1])window(s*6.36,floor+.24,.89,.28);
+  }
+  for(const s of [-1,1]){
+   // 外側縫窗、梯間的小方窗與粉灰色窗間板。
+   for(const i of [2,3,4,6,7])window(s*6.19,i+.25,1.24,.28);
+   for(let i=2;i<8;i++){
+    if(i!==5)window(s*5.11,i+.24,.51,.53);
+    rect(i%2?'#c5b5ae':'#cdbeb5',s*3.89,i+.41,.85,.61);
+    window(s*3.89,i+.03,.8,.46,true)
    }
-  }else{
-   if(i>5){
-    // 指南路一側最上兩層沿長簷留短窗和實牆。
-    for(let j=0;j<7;j++){
-     const x=(j-3)*len/7;
-     for(const sign of [-1,1])P(x+sign*.84,y+.07,.08,.96,1.46,metal)
+   for(let j=.5;j<3;j++){
+    const x=s*j;
+    for(const offset of [-.19,.19])window(x+offset,4.17,.29,.61);
+    for(const i of [5,6,7]){
+     if(j===.5&&i>=6)continue;
+     rect(blush,x,i+.69,.81,.39);
+     window(x,i+.09,.81,.62,true);
     }
-   }else P(0,y+.14,.08,len-.67,1.59,strip,12);
+   }
   }
-  B(0,(i+1)*floor-.12,.27,len+.17,.38,.78,wall,.012);
-  if(i<4)B(0,y-1.01,.098,len-.32,.63,.23,pink);
+ });
+ P(0,h/2,.055,len,h,elevation);
+ for(const i of [6,7,8]){
+  const y=i*fl;
+  B(0,y-.13,.29,len+.19,.41,.87,wall,.016);
+  B(0,y+.105,.35,len+.21,.092,.84,rim);
  }
- for(const side of [-1,1]){
-  B(side*width/6,5*floor,.46,.42,2*floor,.58,metal,.025);
-  B(side*width/2,5*floor,.55,.61,2*floor,.6,wall,.021);
-  for(let j=1;j<=6;j++){
-    B(side*j*(len-.67)/12,2*floor,.144,j===3?.87:.58,4*floor,.38,wall,.013);
+ for(const s of [-1,1]){
+  for(const col of [1,2,3,4.49]){
+   const top=col<3?4:6;
+   B(s*col*bay,fl*top/2,.115,col<3?.45:.54,fl*top,.29,wall,.014)
+  }
+  for(const i of [2,6])B(s*5*bay,i*fl,.171,bay*4,.17,.39,trim,.011);
+ }
+ // 兩側的廊板只探至中央缺口，頂部飾帶及下方花台跨接兩端。
+ P(0,5*fl,.083,bay*6,2*fl,'#344550');
+ for(const s of [-1,1]){
+  for(const i of [4,5]){
+   P(s*2*bay,(i+.6)*fl,.104,bay*1.89,fl*.62,blue);
+   B(s*2*bay,i*fl+.47,.351,bay*2,.88,.72,stone,.017);
+   B(s*2*bay,i*fl+.93,.688,bay*2,.13,.22,rim,.01);
+   for(const x of [1,3])B(s*bay*x,(i+.5)*fl,.381,.35,fl,.68,wall,.018);
   }
  }
- for(const i of [4,5,6]){
-  B(0,i*floor,.48,width+.64,.33,.91,stone,.02);
-  B(0,i*floor+.16,.95,width+.7,.135,.14,rim);
+ B(0,4*fl,.331,bay*6.22,.29,.73,stone,.016);
+ B(0,4*fl+.23,.63,bay*6.24,.21,.32,wall,.012);
+ for(const s of [-1,1])for(let i=0;i<3;i++){
+  k.ball(F.X(s*(1.46+i*.78),.53),4*fl+.45,F.Z(s*(1.46+i*.78),.53),.56,.217,.23,i%2?'#749655':'#699253')
  }
+ B(0,fl,.123,bay*1.98,fl*2,.16,wall);
+ const lozenge=B(0,fl,.23,bay*1.1,bay*1.1,.14,blush,.01);
+ lozenge.rotation.order='YXZ';lozenge.rotation.z=Math.PI/4;
  coping(k,F,0,h+.4,.13,len+.41);
 }
 
@@ -111,11 +146,15 @@ export function researchFace(k,face,F,id,j,len,h,mat,style){
   return true;
  }
  if(id===1&&j===11)return true;
- if(id===1&&j===10){street(k,F,len,h,mat,style);return true}
+ if(id===1&&j===10){street(k,F,len,h);return true}
  if(id===0&&[5,9,10,14].includes(j)){wing(k,F,j,len,h,mat,style);return true}
  if(id===2){
-  // 中央屋突四面為窄高百葉，僅露出主體屋頂以上的部分。
-  F.plane(0,h-2.21,.05,len-.98,2.49,mat(style,'lab-strip'),2);
+  // 從指南路看，白色屋突的正中央有一道垂直灰帶，百葉只放其餘三面。
+  if(j===2){
+   F.box(0,h-3.79,.052,len*.24,7.58,.18,'#9dabad');
+   F.box(0,h-.11,.059,len+.18,.34,.46,metal,.023);
+   for(const s of [-1,1])F.box(s*(len-.23)/2,h-3.82,.09,.22,7.32,.31,stone)
+  }else F.plane(0,h-2.21,.05,len-.98,2.49,mat(style,'lab-strip'),2);
   coping(k,F,0,h+.36,.15,len+.38);
   return true;
  }
