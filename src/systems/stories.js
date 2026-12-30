@@ -1,4 +1,4 @@
-import { campus65, fromBase, fromLegacy, safePoint } from '../campus65/coords.js';
+import { campus65, model, fromBase, fromLegacy, safePoint } from '../campus65/coords.js';
 /**
  * 校園故事（可收集的發光水晶）。
  */
@@ -31,7 +31,8 @@ STORIES.forEach(st=>{ const room=st.room||(st.inside?'siwei-hall':null);
     at=safePoint(point.x,point.z,.65);
   }
   if(campus65 && room==='siwei-hall') pin=fromBase(49,-26.9);
-  const c=crystal(at.x+(st.inside?IX:0),st.y,at.z,st.title,st.lines,room);
+  const y=st.y+(campus65 && !room ? model.ground(at.x,at.z) : 0);
+  const c=crystal(at.x+(st.inside?IX:0),y,at.z,st.title,st.lines,room);
   c.id=st.id; c.mapAt=pin||at;
 });
 state.found=0; state.dogTalked=false;

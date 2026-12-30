@@ -1,22 +1,25 @@
-/** 可審查的獨立產物。普通 vite build 不載入這份設定或試走模型。 */
-import { defineConfig } from 'vite';
+/** 正式遊戲與獨立預覽共用同一份山下模型。只有預覽改標題和儲存空間。 */
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import normal from './vite.config.js';
 
 const root = resolve('optional-not-integrated/campus65/model');
 const preview = createRequire(import.meta.url)(resolve(root,'walk/build.cjs'));
 const candidate = name => resolve('src/campus65', name+'.js');
 const legacy = /\/world\/(terrain\/(fountain|campus-roads)|environment\/grass)\.js$/;
 
-export default defineConfig(env=>{
-  if(env.mode!=='campus65') throw Error('請用 npm run build:campus65 建置');
-  const config=normal(env);
-  config.build.outDir='dist/campus65';
-  config.plugins=[{
+export default function campusGame({ mode }) {
+  return {
+    define: { __CAMPUS65__: 'true' },
+    plugins: [campusPlugin(mode === 'campus65')],
+  };
+}
+
+function campusPlugin(isPreview) {
+  return {
     name:'campus65', enforce:'pre',
     transformIndexHtml(html) {
+      if (!isPreview) return;
       return html.replace('<title>蓋亞造界</title>','<title>蓋亞造界 · Campus65 整合預覽</title>')
         .replace('class="ribbon">政大百年慶版','class="ribbon">Campus65 整合預覽')
         .replace('© 2026 GaiaCraft．依照片手工建模，建築比例與距離為示意','© 2026 GaiaCraft．進度只存在此瀏覽器，預覽版獨立存檔');
@@ -59,6 +62,5 @@ export default defineConfig(env=>{
       for(const path of Object.keys(result.metafile.inputs)) if(path!=='<stdin>') this.addWatchFile(resolve(root,path));
       return result.outputFiles[0].text;
     }
-  }];
-  return config;
-});
+  };
+}

@@ -1,13 +1,14 @@
-/** npm run build:campus65 && npm run smoke:campus65 */
+/** 正式版跑 npm run smoke:production，獨立預覽跑 npm run smoke:campus65。 */
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const dir='test-results/campus65';
+const production=process.argv.includes('--production');
+const dir=production?'test-results/campus65-production':'test-results/campus65';
 mkdirSync(dir,{recursive:true});
-const baseline=process.env.BASELINE==='1';
-const server=await preview({configFile:false,build:{outDir:baseline?'dist':'dist/campus65'},preview:{host:'127.0.0.1',port:0}});
+const baseline=!production && process.env.BASELINE==='1';
+const server=await preview({configFile:false,build:{outDir:baseline?'test-results/legacy':production?'dist':'dist/campus65'},preview:{host:'127.0.0.1',port:0}});
 const url='http://127.0.0.1:'+server.httpServer.address().port+'/?debug';
 const channel=process.env.PLAYWRIGHT_CHANNEL;
 const browser=await chromium.launch({channel,args:channel?['--ignore-gpu-blocklist']:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
@@ -18,9 +19,17 @@ async function open(opts,seed) {
   await page.route(/^https:\/\//,r=>r.abort());
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack?.slice(0,630));});
   page.on('console',e=>{ if(e.type()==='error'&&!e.text().includes('Failed to load resource')){errors.push(e.text());console.error(e.text().slice(0,300));} });
-  if(seed) await page.addInitScript(data=>localStorage.setItem('nccu100-save',data),seed);
+  if(seed) await page.addInitScript(data=>{
+    // 只在初次造訪放入舊檔，重整後必須真的讀到遊戲剛存的位置。
+    if(localStorage.getItem('nccu100-save')!==null) return;
+    localStorage.setItem('nccu100-save',data);
+    const slots={headwear:'beret',outerwear:'gold-vest',leftHand:'book'};
+    const player={schemaVersion:1,actorId:'player',slots};
+    localStorage.setItem('nccu100.wardrobe.game.v1',JSON.stringify({schemaVersion:1,actors:{player}}));
+  },seed);
   page.on('console',e=>{if(e.type()==='warning'&&/\[far\]|bz26|campus65/i.test(e.text()))console.warn(e.text().slice(0,165));});
   await page.goto(url+(opts.isMobile?'&perf':''),{waitUntil:'domcontentloaded'});
+  assert.equal(await page.title(),production||baseline?'蓋亞造界':'蓋亞造界 · Campus65 整合預覽');
   await start(page);
   return page;
 }
@@ -460,24 +469,37 @@ try {
  await visit('uphill-campus','bus');
  await visit('dah-hsian','gate');
  await checkQuestResidents(page);
+ // 確認四維堂的任務角色沒有陷進新版斜屋頂。
+ const roofHeight=await page.evaluate(()=>{
+   __eagle.moveWenzToRoof();
+   const wenz=__game.campus65.model.residents.find(n=>(n.id??n.appearanceId)==='wenz');
+   return wenz.g.position.y;
+ });
+ assert.ok(roofHeight>8.1 && roofHeight<8.3);
  assert.ok(checkDoors.every(([,a,b])=>a&&b));
  await page.close();
  }
  if(!process.env.ONLY_DESKTOP){
  // 麥側門試走會經過學生傳教士，未遇過時會追到下一個鏡位並自動打開對話。
  // 模擬已交談過的舊檔，仍檢查兩人的巡走和交談點，不改遊戲或玩家存檔。
- const original=JSON.stringify({v:1,haveMap:true,stories:['name-stone'],flags:['missionaryMet'],spot:{x:0,z:-60.2,yaw:0}});
+ const original=JSON.stringify({v:1,haveMap:true,haveBadge:true,stories:['name-stone'],flags:['missionaryMet','culture_m00_accept'],spot:{x:0,z:-60.2,yaw:0}});
  const page=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2},original);
- const saved=await page.evaluate(()=>{
+ const saved=await page.evaluate(production=>{
    if(!__game.campus65)return {legacy:true,ok:Math.abs(__game.pos.z+60.2)<1};
-   const {pos,state,campus65:{fromLegacy,canStand}}=__game;
-   const p=fromLegacy(0,-60.2);
-   const ok=canStand(pos,null)&&state.found===1&&state.missionaryMet&&state.haveMap&&Math.hypot(p.x-pos.x,p.z-pos.z)<2;
+   const {pos,state,teleport,campus65:{fromBase,fromLegacy,canStand}}=__game;
+   const next=fromLegacy(0,-60.2),p=production?fromBase(45.8,-133.3):next;
+   const ok=canStand(pos,null)&&state.found===1&&state.missionaryMet&&state.haveMap&&Math.hypot(p.x-pos.x,p.z-pos.z)<.5;
+   if(production) teleport(next.x,next.z);
    window.dispatchEvent(new Event('pagehide'));
-   return {ok,old:localStorage.getItem('nccu100-save'),spot:JSON.parse(localStorage.getItem('nccu100.campus65.nccu100-save')).spot};
- });
+   const guest=localStorage.getItem('nccu100-save'),test=localStorage.getItem('nccu100.campus65.nccu100-save');
+   return {ok,guest,test,next,spot:JSON.parse(production?guest:test).spot};
+ },production);
  console.log('舊檔',saved.ok,saved.spot);
- if(!baseline) assert.equal(saved.old,original);
+ if(production){
+   assert.equal(saved.test,null);
+   assert.equal(saved.spot.map,'campus65');
+   assert.ok(Math.hypot(saved.next.x-saved.spot.x,saved.next.z-saved.spot.z)<.5);
+ } else if(!baseline) assert.equal(saved.guest,original);
  assert.equal(!!saved.legacy,baseline);
  assert.ok(saved.ok);
  async function measure(tag) {
@@ -506,7 +528,14 @@ try {
  if(!baseline) {
  await page.reload({waitUntil:'domcontentloaded'});
  await start(page);
- assert.ok(await page.evaluate(spot=>__game.state.found===1&&Math.hypot(__game.pos.x-spot.x,__game.pos.z-spot.z)<.5,saved.spot));
+ assert.ok(await page.evaluate(spot=>{
+   const {state,pos}=__game;
+   return state.found===1 && state.haveMap && state.haveBadge && state.flags.has('culture_m00_accept') &&
+     Math.hypot(pos.x-spot.x,pos.z-spot.z)<.5;
+ },saved.spot));
+ const outfit=await page.evaluate(()=>JSON.parse(localStorage.getItem('nccu100.wardrobe.game.v1')).actors.player.slots);
+ assert.deepEqual(outfit,{headwear:'beret',outerwear:'gold-vest',leftHand:'book'});
+ console.log('重載後保留任務、故事、道具、衣櫃及新版存檔位置');
  const stick=page.locator('#stick'), rect=await stick.boundingBox();
  assert.ok(rect);
  const before=await page.evaluate(()=>({x:__game.pos.x,z:__game.pos.z}));

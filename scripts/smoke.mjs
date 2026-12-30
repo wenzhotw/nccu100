@@ -5,7 +5,7 @@ import { createServer } from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { replacedBuildings } from '../src/world/photo-district.js';
+import { fromBase } from '../src/campus65/coords.js';
 import { resolveRooms } from './smoke-scope.mjs';
 import { openJournalTab } from './journal-helpers.mjs';
 
@@ -23,8 +23,12 @@ const server = createServer((req, res) => {
 }).listen(0);
 const port = server.address().port;
 
-const buildings = fs.readdirSync(path.join(root, 'src/world/buildings')).filter(f => !replacedBuildings.has(f) && fs.existsSync(path.join(root, 'src/world/buildings', f, 'index.js')));
-const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// 山下外觀由 Campus65 整批載入，保留各房間原有的註冊與進出。
+const buildings = ['business-school', 'dah-hsian', 'gym', 'siwei-hall', 'swimming-hall', 'uphill-campus', 'uphill-teaching', 'zonghe'];
+const sites = JSON.parse(fs.readFileSync(path.join(root, 'optional-not-integrated/campus65/model/walk/base.json'), 'utf8')).buildings.map(b => b.id);
+const gateStart = fromBase(45.8, -133.3), hallExit = fromBase(49, -29.8), avenue = fromBase(49.9, -98);
+const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, args: process.env.PLAYWRIGHT_CHANNEL ? ['--ignore-gpu-blocklist'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
@@ -44,10 +48,10 @@ async function waitMiniMap() {
 }
 const miniMapImage = () => page.locator('#minic').evaluate(cv => cv.toDataURL());
 
-/** 小地圖：站著不動就不重畫、走動和轉頭才畫，圖下載好之後用空拍圖；大地圖打得開、關得掉；互動提示不重寫 */
+/** 小地圖：站著不動就不重畫、走動和轉頭才畫，山下使用模型投影底圖；大地圖打得開、關得掉；互動提示不重寫 */
 async function checkMapAndPrompts() {
   const viewport = page.viewportSize(), origin = await page.evaluate(() => ({ x: window.__game.pos.x, z: window.__game.pos.z })), stats = () => page.evaluate(() => window.__game.miniMapCacheStats());
-  await page.waitForFunction(() => window.__game.miniMapCacheStats().picture, null, { timeout: 60000 }).catch(() => errors.push('小地圖的空拍圖沒有載入'));
+  await page.waitForFunction(() => window.__game.miniMapCacheStats().picture, null, { timeout: 60000 }).catch(() => errors.push('小地圖的模型底圖沒有載入'));
   // 停在原地、鏡頭不動：多等幾秒也不應該重畫
   await page.waitForFunction(() => { const p = window.__game.pos, was = window.__still; window.__still = [p.x, p.z]; return was && was[0] === p.x && was[1] === p.z; }, null, { polling: 300, timeout: 60000 }); await waitGameTime(0.3);
   const before = await stats(); await waitGameTime(1.6); const after = await stats();
@@ -56,7 +60,28 @@ async function checkMapAndPrompts() {
   // 完整地圖比低解析度的 360 px 測試視窗高，讓關閉按鈕也能實際點擊。沒拿到秘寶地圖也打得開，只是不標校園故事
   await page.setViewportSize({ width: viewport.width, height: 720 });
   for (const close of ['Escape', 'button']) {
-    await page.keyboard.press('m'); await page.locator('#mapw').waitFor({ state: 'visible' }); await page.locator('#mapHost .cm-photo.on').waitFor({ state: 'attached', timeout: 60000 }).catch(() => errors.push('校園地圖的空拍圖沒有載入'));
+    await page.keyboard.press('m'); await page.locator('#mapw').waitFor({ state: 'visible' }); await page.locator('#mapHost .cm-plain').waitFor({ state: 'visible' });
+    const atlas = await page.locator('#mapHost .cm-plain').evaluate(cv => {
+      const g = cv.getContext('2d');
+      const colors = new Set();
+      for (let y = 0; y < cv.height; y += 40) for (let x = 0; x < cv.width; x += 40) {
+        colors.add(g.getImageData(x, y, 1, 1).data.join(','));
+      }
+      return colors.size;
+    });
+    if (atlas < 5 || await page.evaluate(() => window.__map().photo)) errors.push('山下地圖未顯示模型投影底圖');
+    if (close === 'Escape') {
+      const blocked = await page.evaluate(() => {
+        const entries = ['law-school', 'swimming-hall', 'jingtang', 'shezi', 'zhuangjing-1', 'zhuangjing-9', 'zhuangjing-inner', 'kindergarten'];
+        return entries.filter(id => {
+          const p = __map().places.find(t => t.id === id);
+          if (!p || !document.querySelector('#mapHost [data-place="' + id + '"]')) return true;
+          const [x, z] = p.d;
+          return !__game.campus65.canStand({ x, y: p.y, z }, null);
+        });
+      });
+      if (blocked.length) errors.push('缺少地圖標記或被碰撞擋住的街區入口：' + blocked.join(', '));
+    }
     if (close === 'Escape') { const names = await page.locator('#mapHost .cm-nm.on').count(), story = await page.evaluate(() => window.__map().things.includes('story')); if (names < 5) errors.push(`校園地圖只看得到 ${names} 個地名`); if (story !== await page.evaluate(() => !!window.__game.state.haveMap)) errors.push('校園故事的標記跟有沒有秘寶地圖對不上'); await page.keyboard.press('Escape'); } else await page.click('#mapClose');
     await page.locator('#mapw').waitFor({ state: 'hidden' });
   }
@@ -92,7 +117,7 @@ async function checkMapAndPrompts() {
   await page.evaluate(({ x, z }) => window.__game.teleport(x, z), origin);
   await page.waitForFunction(() => !window.__game.state.near && document.getElementById('act').hidden && document.getElementById('act2').hidden,
     null, { timeout: 60000 });
-  console.log('介面檢查：小地圖省畫、空拍圖、移動視野、地圖重開、互動提示', JSON.stringify({ before, after }));
+  console.log('介面檢查：小地圖省畫、模型底圖、移動視野、地圖重開、互動提示', JSON.stringify({ before, after }));
 }
 
 async function checkRecovery(){
@@ -103,36 +128,36 @@ async function checkRecovery(){
   await page.locator('#recoveryDialog').waitFor({state:'hidden'});
   const cancelled=await page.evaluate(()=>({x:__game.pos.x,z:__game.pos.z,room:__game.state.room}));
   if(Math.hypot(original.x-cancelled.x,original.z-cancelled.z)>.05||original.room!==cancelled.room) errors.push('取消脫困救援仍移動角色');
-  const baseline=await page.evaluate(()=>{
+  const baseline=await page.evaluate(avenue=>{
     const g=__game,s=g.state;
     // 使用已存在的狀態欄位，驗證救援不重置道具或旗標。
     const before={haveMap:s.haveMap,haveBadge:s.haveBadge,found:s.found,flags:[...(s.flags||[])]};
     s.haveMap=true;s.haveBadge=true;
-    g.teleport(-2,24);
+    g.teleport(avenue.x,avenue.z);
     return before;
-  });
+  },avenue);
   try {
     await page.click('#rescueOpen');
     page.once('dialog',d=>d.accept());
     await page.click('#rescueNearby');
     await page.locator('#recoveryDialog').waitFor({state:'hidden'});
     const got=await page.evaluate(()=>({x:__game.pos.x,z:__game.pos.z,room:__game.state.room,haveMap:__game.state.haveMap,haveBadge:__game.state.haveBadge,found:__game.state.found,flags:[...(__game.state.flags||[])],saved:JSON.parse(localStorage.getItem('nccu100-save'))}));
-    if(got.room!==null||Math.hypot(got.x+2,got.z-21)>.1) errors.push('區域入口救援未返回政大正門');
+    if(got.room!==null||distance(got,gateStart)>.1) errors.push('區域入口救援未返回政大正門');
     if(!got.haveMap||!got.haveBadge||got.found!==baseline.found||JSON.stringify(got.flags)!==JSON.stringify(baseline.flags)||!got.saved?.haveMap||!got.saved?.haveBadge) errors.push('脫困救援未保留遊戲進度');
-    await page.evaluate(()=>__game.teleport(-2,24));
+    await page.evaluate(p=>__game.teleport(p.x,p.z),avenue);
     await page.click('#rescueOpen');
     page.once('dialog',d=>d.dismiss());
     await page.click('#rescueGate');
     if(!await page.locator('#recoveryDialog').isVisible()) errors.push('取消確認未保留救援選單');
     await page.click('#rescueCancel');
     const after=await page.evaluate(()=>__game.pos.z);
-    if(Math.abs(after-24)>.05) errors.push('拒絕返回正門仍移動角色');
+    if(Math.abs(after-avenue.z)>.05) errors.push('拒絕返回正門仍移動角色');
     await page.click('#rescueOpen');
     page.once('dialog',d=>d.accept());
     await page.click('#rescueGate');
     await page.locator('#recoveryDialog').waitFor({state:'hidden'});
     const gate=await page.evaluate(()=>({x:__game.pos.x,z:__game.pos.z,spot:JSON.parse(localStorage.getItem('nccu100-save'))?.spot}));
-    if(Math.hypot(gate.x+2,gate.z-21)>.1||!gate.spot||Math.hypot(gate.spot.x+2,gate.spot.z-21)>.1||gate.spot.room) errors.push('返回正門未在安全地點更新存檔');
+    if(distance(gate,gateStart)>.1||!gate.spot||distance(gate.spot,gateStart)>.1||gate.spot.room||gate.spot.map!=='campus65') errors.push('返回正門未在安全地點更新存檔');
   }finally{
     await page.evaluate(({baseline,original})=>{
       __game.state.haveMap=baseline.haveMap;__game.state.haveBadge=baseline.haveBadge;
@@ -253,22 +278,19 @@ try {
   if (await page.locator('#visitDistrict').count()) errors.push('首頁仍有探索捷徑');
   await page.click('#go');
   await page.waitForTimeout(3000);
-  const districtChecks = await page.evaluate(() => {
-    const g = window.__game;
-    const group = g.scene.getObjectByName('法學院－教育學院照片街區');
-    const issues = [];
-    // 街區裡的法學院、游泳館略過不載入，改用原本的 law-school、swimming-hall（上面的「沒有載入的建築」會檢查）
-    if (!group || group.children.filter(c => c.isInstancedMesh).length !== group.userData.batchCount) issues.push('模型批次不完整');
-    if (Math.hypot(g.pos.x+2,g.pos.z-21) > 1) issues.push('原本的校門起點被改動');
-    if (group.children.some(c => c.isInstancedMesh && !c.material.isMeshToonMaterial)) issues.push('未使用原網頁卡通材質');
-    for (const lot of group.userData.lots) {
-      const p = {x:lot.entry[0],y:0,z:lot.entry[1]};
-      g.resolve(p);
-      if (Math.hypot(p.x-lot.entry[0],p.z-lot.entry[1]) > .1) issues.push(lot.name+'入口被碰撞擋住');
-      if (!g.world.mapShapes.some(s => s.label === lot.name)) issues.push(lot.name+'缺少地圖標記');
-    }
-    return {issues, batches:group?.children.filter(c=>c.isInstancedMesh).length};
-  });
+  const districtChecks = await page.evaluate(({ gateStart, sites }) => {
+    const g = window.__game, group = g.scene.getObjectByName('Campus65');
+    if (!group || !g.campus65) throw Error('正式版沒有載入 Campus65');
+    const { chunks, walls, D } = g.campus65.model, issues = [];
+    const loadedSites = new Set(D.buildings.map(b => b.id));
+    const missing = sites.filter(id => !loadedSites.has(id));
+    if (loadedSites.size < 47 || missing.length) issues.push('沒有載入的山下地標：' + missing.join(', '));
+    if (Math.hypot(g.pos.x - gateStart.x, g.pos.z - gateStart.z) > .1) issues.push('新版校門起點被改動');
+    if (!chunks.length || group.children.length !== chunks.length || chunks.some(({ m }) => m.parent !== group || !m.geometry.attributes.position.count)) issues.push('山下模型批次不完整');
+    if (!walls.length || walls.length !== g.colliders.filter(c => c.campus65).length) issues.push('山下碰撞體未完整載入');
+    if (!chunks.some(({ m }) => m.material.isMeshToonMaterial) || chunks.some(({ m }) => !m.material.isMeshBasicMaterial && !m.material.isMeshToonMaterial)) issues.push('未使用原網頁卡通材質');
+    return { issues, sites: loadedSites.size, batches: chunks.length, walls: walls.length };
+  }, { gateStart, sites });
   errors.push(...districtChecks.issues);
   console.log('街區檢查：', JSON.stringify(districtChecks));
   nextPhase('小地圖與互動提示');
@@ -298,7 +320,7 @@ try {
       await page.click('#rescueNearby');
       await page.locator('#recoveryDialog').waitFor({state:'hidden'});
       const result=await page.evaluate(()=>({room:__game.state.room,x:__game.pos.x,z:__game.pos.z}));
-      if(result.room!==null||Math.hypot(result.x,result.z+72.5)>6.1) errors.push('四維堂救援未返回建築入口附近');
+      if(result.room!==null||distance(result,hallExit)>6.1) errors.push('四維堂救援未返回建築入口附近');
       // 回到室內維持原有正常 exitRoom() 斷言，確保救援沒有取代原測試。
       await page.evaluate(id=>__game.enterRoom(id),id);
       await page.waitForFunction(id=>__game.state.room===id&&!__game.state.busy,id,{timeout:60000});
@@ -328,7 +350,7 @@ try {
   nextPhase('桌機街區截圖');
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.setViewportSize({width:1100,height:720});
-  await page.evaluate(() => { window.__game.teleport(-80,-57); window.__game.view(-68,65,-5,-155,5,-85); });
+  await page.evaluate(() => { window.__game.teleport(-115.6,-68.4); window.__game.view(-72,70,-20,-155,5,-85); });
   await page.waitForTimeout(1500);
   await page.addStyleTag({content:'#banner{opacity:0!important}'});
   await page.screenshot({path:path.join(root,'test-results/law-education-overview.png')});
@@ -346,7 +368,7 @@ try {
   // 保留原手機載入及互動等待時限，先關桌機以減少 CPU 競爭。
   await mobile.addInitScript(()=>{
     // 舊存檔的地圖已不存在，仍要保留進度；不要要求重新開始。
-    localStorage.setItem('nccu100-save',JSON.stringify({v:1,haveMap:true,haveBadge:true,stories:[],flags:['missionaryMet'],spot:{x:0,z:0,yaw:0,room:'removed-room'}}));
+    localStorage.setItem('nccu100-save',JSON.stringify({v:1,haveMap:true,haveBadge:true,stories:[],flags:['missionaryMet'],spot:{map:'campus65',x:0,z:0,yaw:0,room:'removed-room'}}));
   });
   await mobile.goto(`http://localhost:${port}/?debug`,{waitUntil:'domcontentloaded',timeout:120000});
   await mobile.waitForFunction(()=>window.__game&&!document.body.classList.contains('loading'),null,{timeout:120000});
@@ -354,7 +376,7 @@ try {
   await mobile.waitForFunction(()=>window.__game.state.started,null,{timeout:60000});
   await mobile.waitForTimeout(1000);
   const restoredProgress=await mobile.evaluate(()=>({x:__game.pos.x,z:__game.pos.z,room:__game.state.room,haveMap:__game.state.haveMap,haveBadge:__game.state.haveBadge,flag:__game.state.missionaryMet}));
-  if(restoredProgress.room!==null||Math.hypot(restoredProgress.x+2,restoredProgress.z-21)>.1||!restoredProgress.haveMap||!restoredProgress.haveBadge||!restoredProgress.flag) errors.push('無效地圖存檔未在保留進度的情況下回到正門');
+  if(restoredProgress.room!==null||distance(restoredProgress,gateStart)>.1||!restoredProgress.haveMap||!restoredProgress.haveBadge||!restoredProgress.flag) errors.push('無效地圖存檔未在保留進度的情況下回到正門');
   if (!await mobile.locator('#stick').isVisible()) errors.push('手機搖桿未顯示');
   // 救援在畫面上直接點得到；手帳平常看不到項目，點開才出現，點分類不會關，點別處收起來
   if (await mobile.locator('#game-wardrobe-open').isVisible()) errors.push('手機選單沒有收合');
@@ -368,7 +390,7 @@ try {
   await mobile.locator('#game-wardrobe-open').waitFor({state:'visible',timeout:20000}).catch(()=>errors.push('手機選單點不開'));
   await mobile.locator('#stage').dispatchEvent('pointerdown',{pointerId:3,pointerType:'touch',bubbles:true});
   await mobile.locator('#game-wardrobe-open').waitFor({state:'hidden',timeout:20000}).catch(()=>errors.push('手機選單點別處沒有收起來'));
-  await mobile.evaluate(()=>{window.__game.teleport(-144,-80);window.__game.state.yaw=-Math.PI/2;});
+  await mobile.evaluate(()=>{window.__game.teleport(-115.6,-68.4);window.__game.state.yaw=-Math.PI/2;});
   const beforeMove = await mobile.evaluate(()=>({x:__game.pos.x,z:__game.pos.z}));
   const stick = await mobile.locator('#stick').boundingBox();
   await mobile.locator('#stick').dispatchEvent('pointerdown',{pointerId:7,clientX:stick.x+64,clientY:stick.y+24,pointerType:'touch'});

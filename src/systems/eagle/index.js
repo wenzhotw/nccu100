@@ -15,7 +15,7 @@
  *
  * 台詞在 src/content/eagle.json。
  */
-import { campus65 } from '../../campus65/coords.js';
+import { campus65, fromBase, scale } from '../../campus65/coords.js';
 import { state } from '../../core/state.js';
 import { late } from '../../core/late.js';
 import { AU } from '../audio.js';
@@ -56,14 +56,17 @@ if (principal) {
 // y=12.15 比屋頂實際頂面（12）高一點點，純粹避免 Wenz 的模型陷進屋頂；minY=7 只是
 // 「確定你是飛上來的，不是地上走到的」的門檻，跟真正的屋頂高度留一點緩衝。
 // 新四維堂的屋脊沿 Z 軸，Wenz 在斜坡上沿屋脊跑。
-const ROOF = campus65 ? { x0:-1.9,x1:1.1,z0:-102,z1:-94,y:7.16,minY:4.8 } : { x0: -6.3, x1: 6.3, z0: -78.6, z1: -76.4, y: 12.15, minY: 7 };
+const ROOF = campus65 ? { x0:-1.9,x1:1.1,z0:-102,z1:-94,y:(8.98+1.08+.1)*scale+.04,minY:4.8 } : { x0: -6.3, x1: 6.3, z0: -78.6, z1: -76.4, y: 12.15, minY: 7 };
+// 對齊 model/walk/hall.js 的屋脊與兩側斜面，移動後再算腳底高度。
+const ridgeX = fromBase(49.18,0).x;
+const roofY = x => campus65 ? ROOF.y - (1.08/11.54)*Math.abs(x-ridgeX) : ROOF.y;
 let caught = false;
 /** 存檔用：讀取與恢復「已經在屋頂追到 Wenz」 */
 export const wenzCaught = () => caught;
 export function restoreWenzCaught() { if (!wenz) return; caught = true; wenz.spot.label = '交談'; }
 function moveWenzToRoof() {
   wenz.home = { x: (ROOF.x0 + ROOF.x1) / 2, z: (ROOF.z0 + ROOF.z1) / 2 };
-  wenz.g.position.set(wenz.home.x, ROOF.y, wenz.home.z);
+  wenz.g.position.set(wenz.home.x, roofY(wenz.home.x), wenz.home.z);
   wenz.bubble = null;   // 地面那句「這個遊戲好玩嗎？」是一直掛著的泡泡，蓋過 shout，不清掉的話屋頂上永遠喊不出新台詞
   wenz.shout = E.roof.shout;
   wenz.spot.r = 2.2;
@@ -77,7 +80,7 @@ function moveWenzToRoof() {
     openDialog(E.roof.title, E.roof.caught, () => { AU.music('field'); talk(); });
   };
   wenz.after = (n, dt) => {
-    const p = n.g.position; p.y = campus65 ? ROOF.y - .142 * Math.abs(p.x+.4) : ROOF.y;
+    const p = n.g.position;
     if (!caught && pos.y > ROOF.minY) {
       const dx = p.x - pos.x, dz = p.z - pos.z, d = Math.hypot(dx, dz);
       if (d < 12) {
@@ -88,6 +91,7 @@ function moveWenzToRoof() {
         n.g.rotation.y = Math.atan2(-ex, -ez);
       }
     }
+    p.y = roofY(p.x);
     n.spot.x = p.x; n.spot.z = p.z;
   };
 }

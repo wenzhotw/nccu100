@@ -8,7 +8,7 @@ import { saveGame, saveBlocked } from '../../systems/save.js';
 import { profiles } from '../../systems/cloud-save/profiles.js';
 import { googleEnabled } from '../../systems/cloud-save/config.js';
 import { googleDialogs, messages, cloud, cloudStatus } from './google.js';
-import { GAME_KEY, snapshot, sameProgress } from '../../systems/cloud-save/snapshot.js';
+import { GAME_KEY, snapshot, sameProgress, resumeSpot } from '../../systems/cloud-save/snapshot.js';
 
 export function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -98,8 +98,9 @@ function facts(...lines) {
 }
 function details(data, title, time, action) {
   const d = data.game;
-  const place = !d.spot ? '政大正門' : d.spot.room
-    ? rooms[d.spot.room]?.def?.name || '山上校區' : zoneAt(d.spot, '校園大道');
+  const spot = resumeSpot(d.spot);
+  const place = !spot ? '政大正門' : spot.room
+    ? rooms[spot.room]?.def?.name || '山上校區' : zoneAt(spot, '校園大道');
   const count = d.flags.filter(f => f.startsWith('achv_')).length;
   const node = element('section', 'sv-file');
   node.append(element('strong', '', title), element('small', '', when(time)),

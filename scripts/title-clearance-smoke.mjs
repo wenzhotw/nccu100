@@ -7,7 +7,7 @@ const server = await createServer({ logLevel:'error', server:{port:0,host:'127.0
 let browser;
 try {
   await server.listen();
-  browser = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+  browser = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL, args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   const page = await browser.newPage({ viewport: { width: 1024, height: 700 }, reducedMotion: 'reduce' });
   page.setDefaultTimeout(120000);
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
@@ -54,7 +54,7 @@ try {
   assert.deepEqual(result.blocked, [], '環視中心視線被建築阻擋');
   if (process.argv.includes('--shots')) {
     // 停在原先會穿過大樓的角度，方便檢查實際畫面。
-    for (const time of [25, 58, 76]) {
+    for (const time of [25, 50, 58, 76]) {
       await page.evaluate(async seconds => {
         const { setTitleCamera } = await import('/src/core/title-orbit.js');
         const { POST } = await import('/src/render/post.js');
