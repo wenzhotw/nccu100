@@ -64,7 +64,8 @@ export function landscape(k,D,hit,{walk}){
    strip(p,w,y+.002,road);
    for(const s of [-1,1]){
     strip(p,1.21,y,walk,s*(w/2+.605));
-    strip(p,.103,y+.008,marking==='dashed'?light:red,s*(w/2-.24));
+    const edge=p===J?p.filter(([x])=>x< -60).concat([[-59.15,-103.64]]):p;
+    strip(edge,.103,y+.008,marking==='dashed'?light:red,s*(w/2-.24));
     if(marking==='double')strip(p,.11,y+.008,'#f7c557',s*.115)
    }
    if(marking==='dashed')along(p,5.1,(x,z,a)=>F(x,y+.008,z,2.4,.106,cream,a));
@@ -84,7 +85,7 @@ export function landscape(k,D,hit,{walk}){
     if(x>90&&x<96&&z>42&&z<49){x=95.7;z=44.82}
    }
    if(x>341||x< -96&&x> -140&&z> -34&&z<33||x>187&&x<198&&z< -32||x>245&&x<256&&z< -28||hit(x,z,1.5)||Math.abs(x-146)<9||x< -20&&x>-32&&z>149||x>28&&x<64&&z>44&&z<94)return;
-   if(p===S&&side===1){if(i%4)rand();return}
+   if((p===S&&side===1)||(p===J&&x> -75)){if(i%4)rand();return}
    if(p===W&&((side===1&&x<-85&&z>-103)||(side===-1&&z>84&&z<108))){
     if(i%4)rand();
     return
@@ -142,8 +143,8 @@ export function landscape(k,D,hit,{walk}){
  for(const [x,z] of [[257.9,-29.1],[241,-28],[271,-24],[232,-21],[169,-40],[210,-40],[207,-52],[160,-58],[278,-28],[28,40],[36,44],[62,45]]){
    if(!hit(x,z,1.1))tree(x,z,1.19)
  }
- for(const [x,z] of [[247,-23],[260,-23],[156,-128],[136,-128],[-55,-130],[-45,-130],[12,53],[21,53],[182,-40],[205,-40],[153,-86]])if(!hit(x,z,.58))lamp(x,z);
- for(const [x,z] of [[243,-24],[260.5,-24.3],[270.6,-24.3],[171,-41.5],[208,-41.5],[-55,-127],[-45,-127]]){
+ for(const [x,z] of [[247,-23],[260,-23],[156,-128],[136,-128],[12,53],[21,53],[182,-40],[205,-40],[153,-86]])if(!hit(x,z,.58))lamp(x,z);
+ for(const [x,z] of [[243,-24],[260.5,-24.3],[270.6,-24.3],[171,-41.5],[208,-41.5]]){
    if(hit(x,z,1.27))continue;
    wall(x,z,2.4,.53);
    for(const d of [-1,1])B(x+d*.82,.22,z,.17,.44,.55,iron,.007,.045);
@@ -163,7 +164,6 @@ export function landscape(k,D,hit,{walk}){
  F(48.86,.021,-135.1,11.68,9,road);
  for(const d of [-1,1])F(48.86+5.69*d,.03,-135.1,.142,8.76,red);
  for(let i=-6;i<=6;i++)F(48.86+.84*i,.031,-137.64,.46,2.36,light);
- strip([[-50,-139],[-50,-133.4]],10.5,.014,walk);
  // 東側門。三月街景中的反射鏡、藍色直牌、雙黃線與橘色短柱。
  const blue='#2a5982';
  const east=145.78;

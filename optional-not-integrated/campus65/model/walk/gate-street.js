@@ -2,6 +2,7 @@
 import {schoolEdge} from './school-edge.js';
 import district from './zhinan.json';
 import {shopSigns} from './shop-signs.js';
+import {macFronts,macShops} from './mac-shops.js';
 import {streetBlocks} from './street-blocks.js';
 
 const ivory='#eee9d9',steel='#889698',tin='#b4c4c1',ink='#385565',glass='#5e8390';
@@ -9,7 +10,8 @@ const covers=['#a44c42',ivory,tin,'#7b9e9f','#904d44'];
 export function gateStreet(k,strip){
  const {box,flat,plane,near,wall,cyl}=k;
  streetBlocks(k,district,strip);
- const signs=shopSigns(k,district.front);
+ const units=macFronts(district.front);
+ const signs=shopSigns(k,units.filter(u=>!u.mac));
  const shutter=k.paint(32,128,g=>{
   g.fillStyle='#b1b9b5';g.fillRect(0,0,32,128);
   for(let j=0;j<128;j+=6){
@@ -17,7 +19,9 @@ export function gateStreet(k,strip){
    g.fillStyle='#dadbd0';g.fillRect(0,j+2,32,1)
   }
  });
- for(const [i,u] of district.front.entries()){
+ const renderMac=macShops(k,shutter);
+ for(const [i,u] of units.entries()){
+  if(u.mac){renderMac(u);continue}
   const {left:a,right:b,south,kind,h,floors,win}=u,w=b-a,x=(a+b)/2;
   const yaw=south?Math.PI:0,s=south?-1:1,point=kind==='purple',post=kind==='post',campus=kind==='campus';
   const z=south?-133:post?-158:campus?-157.6:point?-153.9:u.ref==='S528'&&a<195?-159:-153.52;
@@ -36,7 +40,20 @@ export function gateStreet(k,strip){
    if(south)wall(x+dx,z-s*.18,.22,.34)
   }
   screen(0,1.32,-depth+.015,w-.22,2.6,u.closed?shutter:ink);
-  if(!u.closed){
+  if(u.counter){
+   // 麥當勞西邊三家是開放櫃檯。上方燈箱、側柱和檯面之間保留取餐口。
+   const t=u.no==='65'?.61:u.no==='63'?.99:.77;
+   block(0,.468,-t,w-.56,.902,.642,accent,.015);
+   block(0,.958,-t,w-.47,.111,.702,ivory,.01);
+   block(0,2.02,-t,w-.53,.294,.451,'#efe6c6',.013);
+   near(62,()=>{
+    for(const side of [-1,1])block(side*(w/2-.354),1.445,-t,.066,.926,.073,steel);
+    for(let j=0;j<3;j++){
+     const u=w*.18+j*.159;
+     cyl(x+u,1.157,z-t,.067,.05,.287,ivory,0,7)
+    }
+   })
+  }else if(!u.closed){
    const count=Math.max(2,Math.round(w/1.28));
    for(let j=0;j<count;j++){
     const width=(w-.29)/count,dx=(j+.5-count/2)*width;
@@ -94,10 +111,6 @@ export function gateStreet(k,strip){
     const m=cyl(x+w*.28,y-wh*.5,z+s*.409,.177,.177,.048,steel,0,9);
     m.rotation.x=Math.PI/2
    })
-  }
-  if(u.no==='67'){
-   for(const side of [-1,1])block(side*(w*.5-.11),6.93,.15,.22,8.25,.41,'#383f46');
-   block(0,h-.16,.13,w,.26,.39,'#d7aa43')
   }
   if(point)continue;
   const corrugated=u.roof==='tin'||south&&floors<3;

@@ -154,6 +154,10 @@ function plaza(k,F,j,l,h,steps,glass,door){
    const b=B(s*3.79,1.146,2.395,.09,.091,1.95,cream);
    b.rotation.order='YXZ';b.rotation.x=.351;W(s*3.79,2.395,.1,1.81)
   }
+  // 理髮店的短牌與轉燈在綠棚下，貼著牆面，避免擋住進店的階梯。
+  B(-2.42,2.84,.32,1.75,.47,.128,cream,.013);
+  P(-2.42,2.84,.398,1.62,.397,k.text('男女理髮',null,'#ac4539',320,80));
+  for(let i=0;i<10;i++)B(-3.48,1.83+i*.117,.29,.186,.117,.189,['#bd4d42',cream,'#367299',cream][i%4]);
   // 麥側正面的獨立彩字與下排英文。
   const m=k.paint(960,350,g=>{
     g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.font='900 222px '+serif;

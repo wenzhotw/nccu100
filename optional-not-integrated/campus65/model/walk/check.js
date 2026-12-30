@@ -1,3 +1,4 @@
+import {checkMac} from './mac-check.js';
 import {checkStreet} from './street-check.js';
 import {checkEast} from './east-check.js';
 import {checkAerial} from './aerial-check.js';
@@ -93,3 +94,5 @@ checkWindows();
 checkAerial();
 checkEast();
 checkStreet();
+
+checkMac();

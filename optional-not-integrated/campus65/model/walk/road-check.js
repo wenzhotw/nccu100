@@ -5,6 +5,10 @@ import {chunks,detail,factor,worldX,worldZ} from './kit.js';
 const asphalt='#5b6270';
 const samples=[
   // 新增路段包含兩類交界。資訊樓保留草坪，中圖、司令台和井塘的側道須接回柏油。
+  ['麥側門斑馬線銜接',-50.11,-139.29,'road:walk'],
+  ['麥側門西側店前',-62.44,-136.74,'road:walk'],
+  ['麥側門東側店前',-44.27,-136.74,'road:walk'],
+  ['集英樓支道南彎',-56.47,-80.72,asphalt],
   ['正門外路口',52.5,-143.92,asphalt],
   ['資訊大樓圓梯',-9.14,-64,'road:walk'],
   ['電算中心橫向通路',-15,-58.9,'road:walk'],

@@ -1,3 +1,4 @@
+import {arcade,equipmentBay,westLobby,towerSide,westWing} from './info-side.js';
 // 資訊大樓與電算中心共用中庭。開口按各翼所在的白模牆段配置，窄折面保留素牆。
 const white='#eeeef0',edge='#a4a49d',slate='#44515d',shadow='#465466',rail='#cdc5ad';
 const level=15.36/4;
@@ -142,28 +143,6 @@ function gallery(k,F,l,h,door){
  }
 }
 
-function back(k,F,l,h){
- const {box:B,plane:P,wall:W}=F;
- for(let i=-4.5;i<=4.5;i++)B(i*2.88,3.119,.23,.28,6.238,.545,white,.009);
- B(0,.27,.63,l,.55,.834,'#c18d76',.012);
- B(0,.651,.616,l-.24,.32,.793,'#6c9e58',0,.122);
- W(0,.63,l,.84);
- B(0,6.43,.206,l,.53,.59,slate);
- for(let i=-4;i<=4;i++){
-  for(const y of [2.12,4.89]){
-   P(i*2.88,y,.027,2.34,1.77,glazing(k));
-   B(i*2.88,y-.93,.092,2.61,.119,.26,edge)
-  }
-  if(i===0)continue;
-  for(const y of [8.98,12.64]){
-   const w=Math.abs(i)%2===0?1.14:2.23;
-   P(i*2.88,y,.027,w,1.67,glazing(k));
-   B(i*2.88,y-.902,.084,w+.16,.131,.21,edge)
-  }
- }
- B(0,h,.037,l+.12,.17,.24,slate)
-}
-
 export function information(k,F,id,j,l,h,door){
  const {box:B,plane:P}=F;
  if(id===2){
@@ -172,7 +151,7 @@ export function information(k,F,id,j,l,h,door){
  }
  if(id===1&&j===0)return southTower(k,F,l,h,door);
  if(id===0&&j===15)return gallery(k,F,l,h,door);
- if(id===0&&j===13)return back(k,F,l,h);
+ if(id===0&&j===13)return arcade(k,F,l,h,10,door);
  if(l>1.48)B(0,h,.02,l+.025,.145,.184,slate);
  if(id===1&&j===1){
   porthole(k,F,-4.36,h-1.87);
@@ -187,25 +166,6 @@ export function information(k,F,id,j,l,h,door){
  }
  if(id===0&&j===8){
   for(let i=0;i<4;i++)P(1.34,1.94+level*i,.034,2.28,1.76,glazing(k))
- }
-}
-
-// 西面朝環山道路，外牆上部只留一排小窗，靠端部為兩層內凹陽台。
-function westWing(k,F,l,h){
- const {box:B,plane:P}=F;
- for(let i=-2;i<=2;i++)P(i*2.05-1.14,h-2.44,.033,.87,1.05,glazing(k));
- P(5.72,11.8,.036,2.71,5.67,shadow);
- for(const y of [9.02,11.96]){
-  B(5.72,y,.08,2.79,.46,.34,white);
-  for(const dy of [.49,.76])B(5.72,y+dy,.187,2.75,.054,.082,rail);
-  for(const u of [5.13,6.31])B(u,y+.5,.18,.052,.49,.066,rail)
- }
- B(0,6.64,.11,l,.35,.39,slate);
- for(let i=-2;i<=2;i++){
-  const u=i*3.07;
-  P(u,4.96,.037,2.21,1.84,glazing(k));
-  P(u,1.55,.037,2.66,3.05,shadow);
-  B(u-1.43,3.23,.116,.29,6.46,.32,white)
  }
 }
 
@@ -259,11 +219,14 @@ export function computerWing(k,F,id,j,l,h){
   }
  }
  if(id===0&&j===9)fanWindow(k,F,h);
+ if(id===1&&j===2)return arcade(k,F,l,h,2);
+ if(id===1&&j===4)equipmentBay(k,F,l,h);
+ if(id===1&&j===5)westLobby(k,F,l,h);
  if(id===2&&j===2)westWing(k,F,l,h);
- if(id===1&&(j===2||j===5)){
-  B(0,6.43,.16,l,.53,.49,slate);
-  for(const u of [-1.32,1.32])for(const y of [2.12,4.89,8.98,12.64])P(u,y,.039,1.83,1.69,glazing(k))
+ if(id===3&&j===2){
+  porthole(k,F,1.76,h-2.64);
+  B(0,h-.53,.05,l,.17,.22,edge)
  }
- if(id===3&&j===2)P(0,h-1.91,.025,4.35,.63,slate);
+ if(id===3&&j===3)towerSide(F,h);
  B(0,h,.021,l+.04,.15,.18,slate)
 }

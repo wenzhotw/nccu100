@@ -4,7 +4,7 @@ export function shopSigns(k,units){
   const cols=vertical?16:4,rows=Math.ceil(items.length/cols);
   const w=vertical?60:240,h=vertical?240:60;
   const mat=k.paint(w*cols,h*rows,g=>{
-   items.forEach(({bg,fg,t,top,bottom,side,side2},i)=>{
+   items.forEach(({bg,fg,t,top,bottom,side,side2,spokes},i)=>{
     const x=i%cols*w,y=Math.floor(i/cols)*h;
     const fill=(a,b,c,d,color)=>{g.fillStyle=color;g.fillRect(x+a,y+b,c,d)};
     fill(0,0,w,h,bg);
@@ -14,7 +14,11 @@ export function shopSigns(k,units){
     if(side2)fill(w-13,0,13,h,side2);
     if(t==='7-ELEVEN')fill(0,h-15,w,5,'#309262');
     g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
-    if(vertical && !/[A-Z]/.test(t)){
+    if(spokes){
+     g.save();g.translate(x+w/2,y+h/2);
+     for(let j=0;j<4;j++){g.fillRect(-3,-22,6,44);g.rotate(Math.PI/4)}
+     g.restore()
+    }else if(vertical && !/[A-Z]/.test(t)){
      const size=Math.min(43,198/t.length);
      g.font='bold '+size+'px sans-serif';
      [...t].forEach((c,j)=>g.fillText(c,x+w/2,y+h/2+(j-(t.length-1)/2)*size*1.05,49))
@@ -26,16 +30,8 @@ export function shopSigns(k,units){
     }
    })
   },false);
-  return (sign,...args)=>{
-   const i=items.indexOf(sign);
-   const [x,y,z,a,b,yaw]=args,m=k.plane(x,y,z,a,b,mat,yaw);
-   m.geometry=m.geometry.clone();
-   const uv=m.geometry.attributes.uv;
-   for(let j=0;j<uv.count;j++){
-    const s=(uv.getX(j)*(w-5)+2.5)/w,t=(uv.getY(j)*(h-5)+2.5)/h;
-    uv.setXY(j,(i%cols+s)/cols,1-(Math.floor(i/cols)+1-t)/rows)
-   }
-  }
+  const panel=sheetPanel(k,mat,cols,rows,w,h);
+  return (sign,...args)=>panel(items.indexOf(sign),...args)
  }
  const face=sheet(units.flatMap(u=>[u.sign,u.up]).filter(Boolean),false);
  const blade=sheet(units.map(u=>u.v).filter(Boolean),true);
@@ -53,5 +49,19 @@ export function shopSigns(k,units){
    for(const side of [-1,1])blade(v,a+side*.092,3.38+h/2,b,.94,h-.04,side*Math.PI/2);
    for(const f of [.16,.84])k.box(a,3.38+h*f,z+s*.24,.09,.086,.53,'#596069')
   }
+ }
+}
+
+// 招牌與店面共用同一種圖集取樣。先複製平面的幾何，避免污染共用的平面。
+export function sheetPanel(k,mat,cols,rows,w,h){
+ return (i,...args)=>{
+  const [x,y,z,a,b,yaw]=args,m=k.plane(x,y,z,a,b,mat,yaw);
+  m.geometry=m.geometry.clone();
+  const uv=m.geometry.attributes.uv;
+  for(let j=0;j<uv.count;j++){
+   const s=(uv.getX(j)*(w-5)+2.5)/w,t=(uv.getY(j)*(h-5)+2.5)/h;
+   uv.setXY(j,(i%cols+s)/cols,1-(Math.floor(i/cols)+1-t)/rows)
+  }
+  return m
  }
 }

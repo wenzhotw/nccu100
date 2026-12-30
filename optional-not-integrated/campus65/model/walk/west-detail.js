@@ -7,6 +7,7 @@ import {DAREN,localHeightAt as renHeight} from '../src/world/buildings/daren-hal
 import {createLohasHall} from '../src/world/buildings/lohas-hall/model.js';
 import {LOHAS,localCollisionBoxes} from '../src/world/buildings/lohas-hall/layout.js';
 import {fit,hit} from './kit.js';
+import {jiyingFacades} from './jiying.js';
 
 const ivory='#f4f3e9',stone='#d9d6c9',rim='#9a9f9a',slate='#405868',gold='#ceac70';
 const serif='"Noto Serif TC","Songti TC",serif';
@@ -484,7 +485,7 @@ function jiyingRoof(k,b){
  const {cyl}=k;
  for(let j=0;j<b.parts[0].p.length;j++){
   const {B,h,w}=face(k,b,0,j);
-  B(0,h+.286,.021,w+.157,.482,.179,'#bda58b',.014);
+  B(0,h+.286,.021,w+.157,.482,.179,j===4||j===5?ivory:'#bda58b',.014);
   B(0,h+.56,.021,w+.19,.088,.214,'#e2dace')
  }
  const y=b.parts[0].h*.8+.078;
@@ -509,102 +510,7 @@ function jiyingRoof(k,b){
 
 function jiying(k,b,p){
  jiyingRoof(k,b);
- // 原作照片裡書局、餐廳兩塊店招在轉角相接，直排樓名置於挑出帶窗左側的素牆。
- const F=face(k,b,0,3),{B,P,W,w,h,label}=F,white='#e4ded1',brown='#ac886d',darkBrown='#805f4d',steel='#48525a';
- const left=-w/2,split=left+6.5,sx=left+3.25,cx=3.25,wide=w-6.5;
- B(sx,h/2,.103,6.5,h,.27,white,.025);label(sx+.88,h-.224-2,.259,1.1,3.54,'集英樓','#6b5a3e');
- B(sx,h-.051,.215,6.75,.33,.803,'#cfc8ba',.024);
- for(const y of [5.41,9.3])P(split-.56,y,.271,.799,1.871,p.glass(1,stone,'#6f8796'));
- P(sx,1.62,.271,5.794,2.903,p.door);
- const rail=p.make('集英窗柵',128,128,R=>{
-  R('#5d6a72',0,0,128,128);
-  for(let x=0;x<128;x+=12)R('#d9d6cf',x,0,3,128);
-  for(let y=0;y<128;y+=41)R('#d9d6cf',0,y,128,4)
- });
- for(let j=-1;j<=1;j++)P(cx+j*wide/3,1.6,.06,wide/3-.08,2.72,rail);
- for(let i=0;i<=3;i++){
-  const u=split+.21+i*(wide-.48)/3;
-  B(u,1.86,1.047,.432,3.72,.502,ivory,.023,.049);W(u,1.047,.44,.502);
-  B(u,7.754,.49,.397,7.82,1.047,stone,.023)
- }
- for(const y of [4.31,8.14,11.734]){
-  B(cx,y,.752,wide+.12,1.16,1.71,brown,.04,.062);
-  B(cx,y+.564,.91,wide+.21,.109,1.59,darkBrown,.009)
- }
- for(const y of [6.235,9.935])for(let j=-1;j<=1;j++)P(cx+j*wide/3,y,.045,wide/3-.24,2.728,p.glass(4,steel,'#859faa'));
- for(let i=-1;i<=1;i++)p.ac(F,cx+wide*i/3,5.32,.53);
- k.near(78,()=>{
-  for(let u=split;u<w/2;u+=.52)B(u,5.29,1.54,.033,.8,.045,steel);
-  B(cx,5.703,1.54,wide,.065,.069,steel)
- });
- B(sx,3.63,.995,6.62,.28,2.12,steel,.021,.065);
- for(const s of signs){
-  B(sx+s*2.954,1.812,1.82,.125,3.57,.124,steel,.01);W(sx+s*2.954,1.82,.151,.15);
-  const post=B(sx+s*2.954,3.05,1.353,.092,.092,1.31,steel);post.rotation.order='YXZ';post.rotation.x=.696
- }
- B(sx,3.23,1.985,6.12,.933,.186,'#267b56',.015,.043);
- const book=p.make('集英書局',512,96,(R,g)=>{
-  R('#287759',0,0,512,96);
-  for(const [x,y,r,col] of [[461,186,132,'#72ac52'],[513,159,102,'#bcd673']]){
-   g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()
-  }
-  g.fillStyle='#ffffff';g.font='900 43px "Noto Sans TC",sans-serif';g.fillText('麗文校園書局',22,48);
-  g.font='700 24px Arial,sans-serif';g.fillText('Liwen Campus Bookstore',22,81)
- },false);
- P(sx,3.23,2.091,6.08,.883,book);
- const navy='#1d2a55';
- B(split+2.85,3.327,1.65,5.86,1.025,.742,navy,.023,.065);
- // 2025 年 11 月沿餐廳方向，藍色橫柵底托白字，右下另有淺灰捲門。
- const sign=p.make('集英樓餐廳',512,96,(R,g)=>{
-  R(navy,0,0,512,96);
-  for(let i=0;i<96;i+=6)R('#334675',0,i,512,2);
-  g.font='900 68px '+serif;g.textAlign='center';g.textBaseline='middle';
-  [...'集英樓餐廳'].forEach((c,i)=>{
-   g.fillStyle='#12223d';g.fillText(c,74+i*92,55);
-   g.fillStyle='#f6f7f6';g.fillText(c,72+i*92,51)
-  })
- },false);
- P(split+2.85,3.327,2.036,5.76,.95,sign);
- P(split+1.811,1.551,.084,2.757,2.48,p.glass(3,'#486962','#455c62'));
- const shutter=p.make('銀色捲門',128,128,R=>{
-  R('#b2b9b8',0,0,128,128);
-  for(let y=0;y<126;y+=6){R('#8b9496',0,y,128,2);R('#e2e6de',0,y+2,128,1)}
- });
- P(split+4.415,1.6,.097,2.258,2.364,shutter);
- B(cx+1.729,.55,1.79,wide-3.63,1.1,.351,'#ecc944',.025,.044);W(cx+1.729,1.79,wide-3.63,.351);
- for(let i=0;i<4;i++){
-  const u=split+4.54+i*1.514;
-  B(u,.36,2.383,1.51,.733,.859,i%2?'#4f8f3e':'#5c9e45',.023,.24);W(u,2.383,1.51,.859)
- }
- F.steps(sx,5.33,.433,4,.126,.81);
- const rear=face(k,b,0,6);
- rear.B(0,h/2,.05,rear.w,h,.17,white,.015);
- rear.label(-rear.w*.339,h-.224-2,.155,1.08,3.54,'集英樓','#6b5a3e');
- for(let y of [1.63,5.7,9.61])for(let i=-1;i<=1;i++)rear.P(1+i*2.81,y,.161,2.522,1.912,p.glass(3,stone));
- rear.B(0,h-.018,.136,rear.w+.16,.217,.658,stone,.016);
- // 285、300 秒，朝大智樓一側，三層凸窗帶向上逐層挑出。
- const side=face(k,b,0,11),span=side.w;
- side.B(0,h/2,.276,span,h,.233,white,.018);side.W(0,.218,span,.441);
- for(let i=-1.5;i<2;i++){
-  const u=i*span/4;
-  side.P(u,1.67,.413,span/4-.253,2.511,rail);
-  side.P(u,6.33,.414,span/4-.322,2.39,p.glass(3,ivory,'#748991'));
-  side.P(u,9.93,1.225,span/4-.136,2.55,p.glass(4,steel,'#849da7'));
-  if(i<0)p.ac(side,u,5.74,.59)
- }
- for(const [y,d] of [[4.21,1.31],[8.26,1.62],[11.73,1.78]]){
-  side.B(0,y,d/2,span,1.17,d,brown,.024,.047);
-  side.B(0,y-.55,d-.014,span+.03,.084,.132,darkBrown,.009)
- }
- for(let j=-2;j<=2;j++){
-  side.B(j*(span-.22)/4,9.92,1.191,.202,4.63,.307,white,.01);
-  side.B(j*(span-.22)/4,6.22,.548,.219,3.54,.297,white,.01)
- }
- side.B(0,5.595,1.242,span,.081,.079,steel);
- k.near(74,()=>{
-  for(let u=-span/2;u<span/2;u+=.48)side.B(u,5.186,1.242,.031,.814,.042,steel);
-  for(let u=-span/2;u<span/2;u+=.83)side.B(u,11.081,1.44,.083,.16,.634,stone)
- })
+ jiyingFacades(k,p,j=>face(k,b,0,j));
 }
 
 

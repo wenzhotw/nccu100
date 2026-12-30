@@ -31,6 +31,28 @@ async function start(page) {
   else await page.locator('#go').evaluate(b=>b.click());
   await page.waitForFunction(()=>__game.state.started && __game.state.time>.25);
 }
+async function climbJiying(page,shot){
+ // 先從校門沿中軸通過兩道黃柱，再右轉走上集英樓，原路下階。
+ const at=await page.evaluate(()=>{
+   const {teleport,campus65:{fromBase},state}=__game;
+   const start=fromBase(-50.2,-133.3);
+   teleport(start.x,start.z);state.yaw=0;
+   return {turn:fromBase(-50.2,-93.35).z,deck:fromBase(-62.34,-92.95).x,base:start.x}
+ });
+ async function walkUntil(test,bound){
+  await page.keyboard.down('w');
+  try{await page.waitForFunction(test,bound,{timeout:22000})}
+  finally{await page.keyboard.up('w')}
+ }
+ await walkUntil(z=>__game.pos.z<z,at.turn);
+ await page.evaluate(()=>{__game.state.yaw=-Math.PI/2});
+ await walkUntil(x=>__game.pos.x>x&&Math.abs(__game.pos.y-1.3)<.025,at.deck);
+ console.log('麥側門走上集英樓平台',await page.evaluate(()=>__game.pos.toArray()));
+ await page.screenshot({path:dir+'/'+shot+'.png'});
+ await page.evaluate(()=>{__game.state.yaw=Math.PI/2});
+ await walkUntil(x=>__game.pos.x<x&&__game.pos.y<.03,at.base+.48);
+ console.log('集英樓下階回到路面',await page.evaluate(()=>__game.pos.toArray()));
+}
 try {
  if(!baseline && !process.env.ONLY_MOBILE){
  const page=await open({viewport:{width:840,height:580}});
@@ -71,7 +93,7 @@ try {
  await page.locator('#mapHost .cm-go').evaluate(b=>b.click());
  await page.waitForFunction(()=>document.getElementById('mapw').hidden&&__guide.own());
  await page.evaluate(()=>__guide.release());
- for(const [id,name,x,z] of [['business-school','商學院',112.75,-55.95],['research-building','研究大樓',87.98,-108.24]]){
+ for(const [id,name,x,z] of [['business-school','商學院',112.75,-55.95],['research-building','研究大樓',87.98,-108.24],['jiying-hall','集英樓',-62.85,-92.95]]){
    await page.keyboard.press('m');
    const mark=page.locator('#mapHost [data-place="'+id+'"]').first();
    await mark.waitFor({state:'attached'});
@@ -90,12 +112,19 @@ try {
    const {pos,spots,campus65:{fromBase}}=__game, plan=await __guide.planner();
    const targets=Object.fromEntries(['siwei-hall','business-1f','gym','swimming-hall','zonghe-library','uphill-campus','uphill-teaching'].map(id=>[id,spots.find(s=>s.id===id+'-enter')]));
    Object.assign(targets,{research:fromBase(87.98,-108.24),library:fromBase(108.6,-30),roman:fromBase(-49.2,-29.8),track:fromBase(-40.7,70.5),fountain:fromBase(50.1,-84.4),admin:fromBase(1.42,-46.6),
-     info:fromBase(-9.16,-78),education:fromBase(265.8,-14),tennis:fromBase(31.68,83),bridge:fromBase(146.15,67)});
+     jiying:{...fromBase(-62.85,-92.95),y:1.3},info:fromBase(-9.16,-78),education:fromBase(265.8,-14),tennis:fromBase(31.68,83),bridge:fromBase(146.15,67)});
    const results={};
    for(const [id,target] of Object.entries(targets)) {
      const p=plan(null,pos,target);
      for(let k=0;k<300 && !p.done;k++) p.step(30);
      results[id]=p.done&&!p.none&&p.pts?.length?p.meters:0;
+   }
+   const side=fromBase(-50.2,-133.3);
+   for(const [id,to] of [['macBook',targets.jiying],['macInfo',fromBase(-40.03,-88.91)]]){
+     const path=plan(null,side,to);
+     for(let k=0;k<300 && !path.done;k++)path.step(30);
+     if(!path.done||path.none||!path.pts?.length)throw Error('麥側導航失敗 '+id);
+     results[id]=path.meters
    }
    // 兩層在同一個位置不可互通。上橋須繞到引道，同層則走直線。
    const deck={...fromBase(146.15,67),y:4.75},low={...fromBase(146.15,40.4),y:0};
@@ -141,6 +170,7 @@ try {
  console.log('濟賢橋雙層碰撞',deck);
  assert.ok(deck.upper.free&&Math.abs(deck.upper.y-5.85*.8125)<.001);
  assert.ok(deck.lower.free&&deck.lower.y<.03&&!deck.rail.free&&deck.underRail.free);
+ await climbJiying(page,'jiying-landing');
  // 先沿四維道邊緣和排水帶檢查整合後的碰撞，再實際從廣場走進門廊。
  const commerce=await page.evaluate(()=>{
    const {spots,heightAt,teleport,state,campus65:{fromBase,canStand}}=__game;
@@ -264,19 +294,37 @@ try {
  await stick.dispatchEvent('pointerdown',{pointerId:6,pointerType:'touch',clientX:rect.x+rect.width/2,clientY:rect.y+rect.height*.18});
  await page.waitForFunction(p=>Math.hypot(__game.pos.x-p.x,__game.pos.z-p.z)>.3,before);
  await stick.dispatchEvent('pointerup',{pointerId:6,pointerType:'touch'});
+ const mobile=await page.evaluate(async()=>{
+   const {heightAt,campus65:{fromBase,canStand}}=__game, plan=await __guide.planner();
+   const start=fromBase(-50.2,-133.3),goal={...fromBase(-62.85,-92.95),y:1.3};
+   const route=plan(null,start,goal);
+   for(let k=0;k<300&&!route.done;k++)route.step(30);
+   const bridge=fromBase(146.15,40.4);
+   const levels=[0,5].map(feet=>{
+    const y=heightAt(bridge.x,bridge.z,null,feet);
+    return canStand({...bridge,y},null)?y:-1
+   });
+   return {levels,route:route.done&&!route.none&&route.pts.length?route.meters:0}
+ });
+ console.log('手機模擬麥側帶路與橋下、橋面',mobile);
+ assert.ok(mobile.route>0&&mobile.levels[0]>=0&&mobile.levels[0]<.03&&Math.abs(mobile.levels[1]-5.85*.8125)<.001);
+ await climbJiying(page,'mobile-jiying-landing');
  // 在舊檔與搖桿測試結束後取景，避免干擾效能抽樣、進度或鏡頭回復。
  // 保留前面的原始介面截圖。以下鏡頭沿路取景，隱藏仍指向角色位置的地名與效能面板。
  await page.addStyleTag({content:'body > *:not(#stage):not(canvas),#stage canvas + canvas[aria-hidden="true"]{visibility:hidden !important}'});
  for(const [orientation,width,height] of [['landscape',844,390],['portrait',390,844]]){
   await page.setViewportSize({width,height});
-  for(const [subject,x,z,aim,y] of [['research',85.82,-149,83.7,5.96],['eastGate',145,-150,146,3],['dorm',184,-149,184,7.6]]){
-   const triangles=await page.evaluate(async([x,z,aim,y])=>{
+  for(const [subject,x,z,aim,y,aimZ=-126] of [
+   ['macGate',-50.5,-147,-50.23,3.61,-126],['macInfo',-52.4,-105.64,-36.7,7.72,-88.75],
+   ['macJi',-51.5,-104.65,-64.45,5.4,-94.4],['jiFront',-47.85,-92.7,-64.4,5.22,-92.7],
+   ['research',85.82,-149,83.7,5.96],['eastGate',145,-150,146,3],['dorm',184,-149,184,7.6]]){
+   const triangles=await page.evaluate(async([x,z,aim,y,aimZ])=>{
     const {campus65:{fromBase},view,perf}=__game;
-    const a=fromBase(x,z),b=fromBase(aim,-126);
+    const a=fromBase(x,z),b=fromBase(aim,aimZ);
     view(a.x,2.03,a.z,b.x,y*.8125,b.z);
     for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);
     return perf.snapshot().triangles
-   },[x,z,aim,y]);
+   },[x,z,aim,y,aimZ]);
    assert.ok(triangles>1000,subject);
    await page.screenshot({path:dir+'/'+orientation+'-'+subject+'.png'})
   }

@@ -4,6 +4,7 @@ import {Raycaster,Vector3} from 'three';
 import {worldX,worldZ,detail,hit,factor,chunks,ground} from './kit.js';
 import {within} from './guide.js';
 import district from './zhinan.json';
+import {macFronts} from './mac-shops.js';
 
 export function checkStreet(){
  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0));
@@ -15,7 +16,12 @@ export function checkStreet(){
   return top.point.y/factor
  };
  checkFrontage();
- const {front}=district;
+ const front=macFronts(district.front);
+ const shop=no=>front.find(u=>u.no===no);
+ const gate=(shop('32').right+shop('34').left)*.5;
+ const arch=(shop('67').left+shop('67').right)*.5;
+ assert.ok(Math.abs(shop('34').left-shop('32').right-8.28)<.01,'麥側門街屋退縮不符');
+ assert.ok(gate-arch>2&&gate-arch<3,'麥當勞與校門的相對位置不符');
  assert.equal(front.length,76);
  for(const {left,right,south,h,no,kind} of front){
   const x=(left+right)/2,z=south?-129:kind==='purple'?-155:-162;
@@ -58,7 +64,15 @@ function checkFrontage(){
 
  // 沿指南路方向往建物投射。窗、格柵與牆的深度必須不同，並檢查窗面沒有被實牆蓋住。
  const ray=new Raycaster(new Vector3(),new Vector3(0,0,1));
+ const mac=[
+  ['萊爾富門面',-56.87,1.4,-134,1.092,true],['萊爾富橫招',-56.87,2.8,-134,.258,true],
+  ['電腦店門面',-43.91,1.4,-134,1.072,true],['電腦店橫招',-43.91,2.8,-134,.238,true],
+  ['麥當勞凹廊',-52.85,1.37,-152,3.703,true,-1],['麥當勞二樓窗',-52.48,4.68,-152,1.499,true,-1],
+  ['麥當勞三樓窗',-52.48,8.23,-152,1.499,true,-1],['金拱門',-52.85,10.31,-152,1.486,true,-1],
+  ['鐵捲門',-48.76,1.1,-152,2.115,true,-1],['摩斯橫招',-45.36,2.84,-152,1.178,true,-1]
+ ];
  const checks=[
+  ...mac,
   ['研究樓基座',82,1,-128,1.2,false],['研究樓百葉門',79.35,1.42,-128,1.1,true],
   ['學思窗罩',132.67,4.53,-127,1.04,true],['學思窗面',132.67,5.89,-127,1.77,true],
   ['西棟梯窗',158.986,10.89,-124.808,1.965,true],['西棟山牆',161.669,10.89,-125.118,1.5,false],
@@ -67,7 +81,8 @@ function checkFrontage(){
   ['東棟遮罩',209.014,10.45,-126.645,.583,false],['東棟雙窗',209.014,11.4,-126.645,1.05,true],
   ['東棟退縮',209.014,1.6,-126.645,1.423,false]
  ];
- for(const [name,x,y,z,d,map] of checks){
+ for(const [name,x,y,z,d,map,direction=1] of checks){
+  ray.ray.direction.z=direction;
   ray.ray.origin.set(worldX(x),y*factor,worldZ(z));
   detail(ray.ray.origin,false);
   const [front]=ray.intersectObjects(chunks.map(c=>c.m).filter(m=>m.visible&&m.material.visible),false);

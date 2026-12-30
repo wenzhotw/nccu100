@@ -1,3 +1,5 @@
+import {macGate} from './mac-gate.js';
+import {jiyingSteps} from './jiying-steps.js';
 import {zhPassage} from './zh-passage.js';
 import {commerce,computer,law} from './adapt.js';
 import D from './base.json';
@@ -59,12 +61,12 @@ function park(){
    if(!hit(x,z,1.3)){
     const size=.89+rand()*.32;
     // 讓出研究大樓入口與樂活館柱廊的視線，樹穴避開兩條橫向通道。
-    if(s>0?Math.abs(x-88)<4||Math.abs(x-9.3)<5:x<32.1)continue;
+    if(s>0?x< -30||Math.abs(x-88)<4||Math.abs(x-9.3)<5:x<32.1)continue;
     tree(x,z,size)
    }
   }
   for(let z of [-57,-66,-75,-87,-96,-114,-124]){
-   if(!hit(-50+s*4,z,1.1)){const size=1+rand()*.33;if(s<0||z>-110)tree(-50+s*4,z,size)}
+   if(!hit(-50+s*4,z,1.1)){const size=1+rand()*.33;if(z> -82)tree(-50+s*4,z,size)}
   }
   for(let x=-153;x<-30;x+=11){
    let z=-44+s*5.4;if(Math.abs(x+109)>4&&Math.abs(x+81)>4&&Math.abs(x+35)>4&&Math.abs(x+50)>4&&!hit(x,z,.6)){
@@ -74,25 +76,8 @@ function park(){
    }
   }
  }
- // 麥側門。
- for(let s of [-1,1]){
-  let x=-50.22+s*3.13;
-  box(x,1.31,-131.8,.69,2.62,.8,'#c9b399',.033,.072);
-  box(x,2.65,-131.8,.84,.16,.92,milk,.018,.043);
-  box(x,1.74,-132.23,.425,.71,.07,blue,.01,.028);
-  plane(x,1.74,-132.27,.387,.34,text('政大',null,milk,128,64),pi);
-  wall(x,-131.8,.74,.85);
-  for(let i=0;i<12;i++)box(x+s*.3,.9,-131+i*.19,.053,1.68,.064,deep);
-  for(let y of [.38,1.55])box(x+s*.3,y,-129.96,.075,.072,2.3,deep);
-  wall(x+s*.3,-129.95,.14,2.3)
- }
- for(let i=0;i<7;i++){
-  let x=-52.5+.761*i;
-  if(i>1&&i<5)continue;
-  cyl(x,.39,-132.7,.071,.09,.73,deep,.009,8);
-  cyl(x,.623,-132.7,.077,.083,.081,'#ffe28b')
- }
- for(let [x,z,str] of [[-21,-48,'行政大樓'],[42.4,-39,'四維堂'],[78,-38,'中正圖書館'],[-45.9,-105,'八德道']]){
+ macGate(k);
+ for(let [x,z,str] of [[-21,-48,'行政大樓'],[42.4,-39,'四維堂'],[78,-38,'中正圖書館'],[-46.42,-106.74,'八德道']]){
   let y=2;
   box(x,1.1,z,.105,2.2,.11,deep,.008);
   box(x,y,z,1.67,.408,.1,'#215b59',.016,.042);
@@ -120,7 +105,11 @@ export function build(){
  const materials=makePaving(k);
  section('四維道與八德道',()=>{paving(materials);park()});
  section('東側校舍',()=>eastDetail(k,D));
- section('西側校舍',()=>westDetail(k,D));
+ section('西側校舍',()=>{
+  westDetail(k,D);
+  k.zone('集英樓');
+  jiyingSteps(k,group(24)[0])
+ });
  section('環校道路與醉夢溪',()=>landscape(k,D,hit,materials));
  section('道路與人行鋪面',finishPaving);
  resizeCampus(65);

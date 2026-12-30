@@ -99,10 +99,27 @@ export function aerialRoads(k,{area,patch,line,cross},walk){
   }
  }
  for(const [a,b] of [[-157,-52],[153.34,210.84]])for(const s of [-1,1])stripe(a,-145.13+s*.13,b,-145.13+s*.13,yellow,.103);
- foot(-41.8,39.5,-139.57,-133.04);
+ // 校側整排騎樓和指南路之間沒有草帶，行穿線正對麥側門。
+ foot(-161.38,-41.8,-139.6,-132.96);
+ foot(-41.8,39.5,-139.6,-133.04);
+ for(const [a,b] of [[-161.38,-52.1],[-48.05,-41.8]]){
+  stripe(a,-139.74,b,-139.74,red,.153);
+  for(const z of [-138.86,-133.75])stripe(a,z,b,z,'#bda48c',.19)
+ }
+ for(let x=-155;x<-51;x+=7.68){
+  flat(x,.042,-139.32,.78,.39,'#797d79');
+  for(let i=-3;i<=3;i++)flat(x+i*.103,.048,-139.32,.045,.337,'#455052')
+ }
  for(const z of [-138.86,-133.75])stripe(-41.8,z,39.5,z,'#bda48c',.19);
  schoolWalk(k,patch,walk,cross,hatch);
- for(const x of [-50,39.26,58.52,151.17])cross(x,-145.15,10.63,0,2.56);
+ // 麥側行穿線對準側門。東緣兩列短塊避開雙黃線，兩端留到路緣。
+ cross(-50,-145.13,10.94,0,2.96);
+ for(let i=1;i<=6;i++)for(const dir of [-1,1]){
+  const z=-145.13+dir*.795*i;
+  flat(-48.194,.038,z,.223,.426,yellow);
+  flat(-47.899,.038,z,.223,.426,ivory)
+ }
+ for(const x of [39.26,58.52,151.17])cross(x,-145.15,10.63,0,2.56);
  for(const [a,b] of [[-48.28,37.03],[60.45,140.25]]){
   for(const d of [-.13,.13])stripe(a,-145.13+d,b,-145.13+d,yellow,.101);
   if(a<0)stripe(a,-139.92,b,-139.92,red,.15)
