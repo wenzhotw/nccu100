@@ -35,7 +35,7 @@ python3 -m http.server 4175 --bind 127.0.0.1 --directory dist
 | 區域 | 從這些檔案開始 | 修改後要一起看 |
 |---|---|---|
 | 全校、入口及鋪面 | `kit.js`、`site.js`、`avenue.js`、`road-surfaces.js`、`landscape.js`、`guide.js` | 物件、可走邊界、樹穴、道路中線、車道兩側及地圖線條。先保留新版地坪與主操場。 |
-| 校舍外觀 | `base.json`、`facades.js`、`window-layout.js`、`roof-details.js`、`east-detail.js`、`west-detail.js` | 立面按白模邊號配置，換點序會改門向。沒有實景依據的牆面先留實牆，尤其資訊大樓。 |
+| 校舍外觀 | `buildings/<id>/`（已搬出的單棟）、`base.json`、`facades.js`、`window-layout.js`、`roof-details.js`、`east-detail.js`、`west-detail.js` | 立面按白模邊號配置，換點序會改門向。沒有實景依據的牆面先留實牆，尤其資訊大樓。 |
 | 正門、商院、研究、學思 | `commerce.js`、`commerce-sides.js`、`research.js`、`xuesi.js`、`school-edge.js` | 商院八階及四維道排水帶、研究大樓臨街面、學思二樓橋面與橋下。 |
 | 麥側與集英樓 | `mac-gate.js`、`mac-shops.js`、`mac-panels.js`、`jiying.js`、`jiying-steps.js`、`information.js`、`info-side.js` | 從指南路進門分看資訊與集英，核對墊高、轉角、兩段階梯、平台與店前淨空。 |
 | 東側門至法學院 | `east-street.js`、`dorm-street.js`、`law.js`、`law-approach.js` | 東側門轉宿舍、八德道望莊敬、一舍前側坡與法學院門廊。 |
