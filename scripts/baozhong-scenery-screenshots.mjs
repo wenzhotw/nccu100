@@ -227,7 +227,7 @@ try {
     } catch (error) { manifest.errors.push({ profile: name, message: String(error), stack: error.stack }); try { await capture('failure-context',{error:String(error)}); } catch {} }
     finally { await context.close(); save(); }
   }
-  // 獨立存檔與場景驗證正常距離觸發，不呼叫 encounter、wakeLion 等劇情捷徑。
+  // 獨立存檔與場景驗證正常距離觸發，不呼叫 encounter 等劇情捷徑。
   for (const subject of ['lion-festival-pause', 'missionary-festival-pause']) {
     console.log(`[scenery] ${subject} ${new Date().toISOString()}`);
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -252,7 +252,10 @@ try {
       await page.waitForFunction(() => window.__game.state.started);
       await page.evaluate(subject => {
         window.__bz26.accept();
-        if (subject === 'lion-festival-pause') window.__game.teleport(-46, -79);
+        if (subject === 'lion-festival-pause') {
+          const p = window.__game.campus65.fromBase(108.6, -32);
+          window.__game.teleport(p.x, p.z);
+        }
         else { const p = window.__missionaries.lead.g.position; window.__game.teleport(p.x, p.z + 1); }
       }, subject);
       check.pausedWaitMs = subject === 'lion-festival-pause' ? 2000 : 16000;
@@ -261,8 +264,15 @@ try {
       assert.ok(check.paused.active && !check.paused.busy && !check.paused.raining, '活動中不得觸發石獅或雨劇情');
       assert.equal(check.paused.dialogVisible, false, '活動中不得彈出劇情對話');
       if (subject === 'lion-festival-pause') {
-        await page.evaluate(() => { window.__bz26.leave(); window.__game.teleport(-46, -79); });
-        await page.waitForFunction(() => window.__game.state.busy, null, { timeout: 15000 });
+        await page.evaluate(() => {
+          window.__bz26.leave();
+          const p = window.__game.campus65.fromBase(108.6, -32);
+          window.__game.teleport(p.x, p.z);
+        });
+        check.resumedWaitMs = 2500;
+        await page.waitForTimeout(check.resumedWaitMs);
+        const atLibrary = await snapshot();
+        assert.ok(!atLibrary.busy && !atLibrary.raining && atLibrary.dialogName !== '石獅子', '離場後也能直接走進中圖');
       } else {
         assert.equal(check.paused.missionaryMet, false, '活動中不得消耗傳教士首次遭遇旗標');
         for (const n of check.paused.missionaries) {

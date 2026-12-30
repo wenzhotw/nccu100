@@ -1,5 +1,5 @@
 /**
- * 天氣系統：中正圖書館前的石獅子跳下台座說「天黑黑，欲落雨」，不管回什麼都會下雨。
+ * 天氣系統：處理下雨時的畫面、體力與雨傘事件。
  *
  * 下雨時：
  *   - 眼前出現一把不知道是誰的雨傘。撐起來就不會淋濕，但幾秒後駐校警察會衝過來說你偷傘：
@@ -8,9 +8,8 @@
  *   - 在四維道上走路，隨時可能踩到會噴水的磁磚，鞋子濕掉被迫回家，遊戲結束
  *
  * 台詞、數值、戰鬥招式都在 src/content/weather.json。
- * 石獅子是中正圖書館模型裡名為「石獅-左／右」的群組，這裡用名稱找，不直接 import 建築。
  */
-import { campus65, fromBase } from '../../campus65/coords.js';
+import { campus65 } from '../../campus65/coords.js';
 import { MAIN_GATE } from '../../core/recovery-position.js';
 import * as THREE from 'three';
 import { state } from '../../core/state.js';
@@ -19,7 +18,7 @@ import { AU } from '../audio.js';
 import { SPH, mk, toon } from '../../render/kit.js';
 import { NPCS, cop } from '../../actors/npc.js';
 import { rig } from '../../actors/player.js';
-import { groundH, indoor, lerpA, pos, sheltered, spots, vel, zoneOf } from '../../core/gameplay.js';
+import { groundH, indoor, pos, sheltered, spots, vel, zoneOf } from '../../core/gameplay.js';
 import * as ROOMS from '../../core/rooms.js';
 import { dlg, openDialog, toast } from '../../ui/dialog.js';
 import { openChoice } from '../../ui/choice.js';
@@ -93,7 +92,7 @@ function giveNpcUmbrellas() {
 }
 
 /* ---------- 狀態 ---------- */
-let raining = false, rainT = 0, hp = 100, holding = false, over = false, lionNext = 0, rainTick = 0, tileT = 0;
+let raining = false, rainT = 0, hp = 100, holding = false, over = false, rainTick = 0, tileT = 0;
 
 function setHP(v) {
   hp = Math.max(0, Math.min(100, v));
@@ -119,7 +118,6 @@ function startRain() {
 function stopRain() {
   raining = false; hpBox.style.display = 'none'; ground.visible = false;
   if (holding) { holding = false; held.visible = false; toast(W.umbrella.returned); } else toast(W.rain.stop);
-  lionNext = storyClock.now() + W.lion.cooldownSeconds * 1000;
 }
 function gameOver(e) { if (over) return; over = true; closeBattle(); showEnding({ title: e.title, sub: e.sub, tone: 'dark' }); }
 
@@ -162,58 +160,6 @@ function copAI(s, moves) {
   return r < 0.28 ? idx('sleep') : idx('ticket');
 }
 
-/* ---------- 石獅子 ---------- */
-const lions = ['石獅-左', '石獅-右'].map(n => scene.getObjectByName(n)).filter(Boolean);
-let lion = null, lionT = 0, lionMode = null, from = new THREE.Vector3(), to = new THREE.Vector3();
-const eyes = lions.map(l => {
-  // 活過來時凸眼裡出現黑眼珠（加在石獅頭上，頭部群組由 library 模型提供）
-  const g = new THREE.Group(); g.visible = false; (l.userData.head || l).add(g);
-  [-1, 1].forEach(s => { mk(SPH, toon('#2a1f2b'), s * 0.11, 0.045, 0.285, { parent: g }).scale.set(0.04, 0.05, 0.02); mk(SPH, toon('#ffffff'), s * 0.11 + 0.015, 0.065, 0.302, { parent: g }).scale.setScalar(0.013); });
-  return g;
-});
-lions.forEach(l => { l.userData.home = { p: l.position.clone(), r: l.rotation.y }; });
-
-function wakeLion() {
-  if (festivalStoriesPaused(state)) return;
-  lion = lions.reduce((a, b) => (a.position.distanceTo(pos) < b.position.distanceTo(pos) ? a : b));
-  eyes[lions.indexOf(lion)].visible = true; state.busy = true;
-  AU.sfx('encounter');
-  // 跳到主角前面兩公尺
-  const dx = lion.position.x - pos.x, dz = lion.position.z - pos.z, d = Math.hypot(dx, dz) || 1;
-  from.copy(lion.position); to.set(pos.x + dx / d * 2.2, 0, pos.z + dz / d * 2.2); to.y = groundH(to.x, to.z);
-  lionMode = 'shake'; lionT = 0;
-}
-function lionTalk() {
-  openDialog(W.lion.title, W.lion.lines, () => openChoice(W.lion.choices, i => {
-    openDialog(W.lion.title, W.lion.replies[i], () => {
-      startRain();
-      from.copy(lion.position); to.copy(lion.userData.home.p); lionMode = 'back'; lionT = 0;
-    });
-  }));
-}
-function updateLion(dt) {
-  if (!lionMode) return;
-  lionT += dt;
-  if (lionMode === 'shake') {
-    lion.rotation.z = Math.sin(lionT * 40) * 0.06;
-    if (lionT > 0.7) { lion.rotation.z = 0; lionMode = 'jump'; lionT = 0; AU.sfx('jump'); }
-  } else if (lionMode === 'jump' || lionMode === 'back') {
-    const k = Math.min(1, lionT / 0.9);
-    lion.position.lerpVectors(from, to, k); lion.position.y += Math.sin(k * Math.PI) * 2.2;
-    const tx = lionMode === 'jump' ? pos.x : to.x, tz = lionMode === 'jump' ? pos.z : to.z;
-    lion.rotation.y = lerpA(lion.rotation.y, lionMode === 'back' && k > 0.8 ? lion.userData.home.r : Math.atan2(tx - lion.position.x, tz - lion.position.z), 1 - Math.exp(-dt * 8));
-    if (k >= 1) {
-      AU.sfx('land');
-      if (lionMode === 'jump') { lionMode = 'talk'; lionT = 0; state.busy = false; lionTalk(); }
-      else { lion.rotation.y = lion.userData.home.r; if (lion.userData.head) lion.userData.head.rotation.z = 0; eyes[lions.indexOf(lion)].visible = false; lionMode = null; toast(W.lion.back); lion = null; }
-    }
-  } else if (lionMode === 'talk') {
-    lion.position.y = to.y + Math.abs(Math.sin(lionT * 3)) * 0.05;
-    if (lion.userData.head) lion.userData.head.rotation.z = Math.sin(lionT * 2.2) * 0.12;
-    lion.rotation.y = lerpA(lion.rotation.y, Math.atan2(pos.x - lion.position.x, pos.z - lion.position.z), 1 - Math.exp(-dt * 6));
-  }
-}
-
 /* ---------- 四維道會噴水的磁磚 ---------- */
 const drops = [];
 function splash() {
@@ -240,7 +186,6 @@ function tick() {
   state.holdUmbrella = holding && held.visible && !sheltered();
   if (!npcUmbrellas.length) giveNpcUmbrellas();
   const open = gloom > 0.35; npcUmbrellas.forEach(u => { u.visible = open; });
-  if (!paused) updateLion(storyDt);
   // 雨滴噴濺
   for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.v.y -= 18 * dt; d.m.position.addScaledVector(d.v, dt); if (d.m.position.y < 0) { scene.remove(d.m); drops.splice(i, 1); } }
   // 天色漸變
@@ -263,11 +208,6 @@ function tick() {
   if (ground.visible) ground.position.y = groundH(ground.position.x, ground.position.z) + 0.35 + Math.sin(now / 300) * 0.05;
   if (over || paused) return;
 
-  // 石獅子：走到圖書館前觸發
-  if (!raining && !lionMode && lions.length && storyNow > lionNext && dlg.hidden && !state.busy && !state.driving && !indoor()) {
-    const T = campus65 ? {...fromBase(108.6,-32),r:W.lion.trigger.r} : W.lion.trigger;
-    if (Math.hypot(pos.x - T.x, pos.z - T.z) < T.r) wakeLion();
-  }
   if (!raining) return;
   rainT -= storyDt; if (rainT <= 0) { stopRain(); return; }
   rainTick -= storyDt; if (rainTick <= 0) { rainTick = 0.38; if (!sheltered()) AU.sfx('rain'); }
@@ -284,5 +224,5 @@ function tick() {
 requestAnimationFrame(tick);
 
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
-  window.__weather = { setGloom: k => { gloom = k; }, setHP, wakeLion, startRain, stopRain, takeUmbrella, sendCop, splash, get hp() { return hp; }, get raining() { return raining; } };
+  window.__weather = { setGloom: k => { gloom = k; }, setHP, startRain, stopRain, takeUmbrella, sendCop, splash, get hp() { return hp; }, get raining() { return raining; } };
 }

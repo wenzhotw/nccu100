@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { libraryFront } from './front.js';
 import { libraryCourt } from './court.js';
+import { libraryRoom } from './room.js';
 import { scene } from '../../../core/engine.js';
 import { GRAD, SPH, basic, block, canvasTex, flat, mk, plane, toon } from '../../../render/kit.js';
 import { boxC, circC, colliders, obbC } from '../../../core/collision.js';
@@ -100,7 +101,7 @@ function build() {
     /* 石獅：在第一段階梯上方的平台兩側 */
     const x=LBX+s*10.2, z=-83.6, y0=1.4;
     block(x,y0+0.55,z,1,1.1,1,'#efece6',0.02);
-    // 獅子本體放在一個群組裡（名稱「石獅-左／右」），天氣系統會讓它跳下台座講話（systems/weather）。
+    // 獅子本體放在一個群組裡（名稱「石獅-左／右」），供窗景和角色圖鑑辨識。
     // userData.noOcc：裡面每一塊身體都是沒有名字的小球、沒有單獨設 noOcc，靜態烘焙（world/bake）
     // 會把它們當成普通裝飾合併掉，合併後天氣系統移動的是這個群組、畫面上卻是烘焙後凍結的獅子，
     // 獅子會變成看起來不會動；用 noOcc 讓烘焙整棵跳過，就能跟原本一樣用群組本身做動畫。
@@ -134,6 +135,7 @@ function build() {
 export default defineBuilding({
   id: 'library',
   name: '中正圖書館',
+  interior: libraryRoom,
   build,
   // 兩段灰石階梯與抬高的入口平台
   heightAt(x, z) {

@@ -72,14 +72,14 @@ test('Real missionary timer does not consume first encounter while hidden; repea
 
 test('Weather pauses narrative after visual updates without freezing the existing weather', () => {
   const text = source('../src/systems/weather/index.js');
-  assert.match(text, /if \(!paused\) updateLion\(storyDt\)/);
+  assert.doesNotMatch(text, /wakeLion|updateLion|W\.lion/);
   assert.match(text, /if \(!paused\) storyClock.flush\(\)/);
   assert.ok(text.indexOf('if (over || paused) return;') > text.indexOf('rainGeo.attributes.position.needsUpdate = true;'));
   assert.ok(text.indexOf('if (over || paused) return;') < text.indexOf('rainT -= storyDt'));
   assert.doesNotMatch(text, /setTimeout\(/);
   assert.match(text, /storyClock\.after\(sendCop,/);
   assert.match(text, /ok: \(\) => !festivalStoriesPaused\(state\)/);
-  for (const name of ['wakeLion', 'startRain', 'takeUmbrella', 'sendCop', 'copTalk', 'splash']) {
+  for (const name of ['startRain', 'takeUmbrella', 'sendCop', 'copTalk', 'splash']) {
     assert.ok(text.includes(`function ${name}() {\n  if (festivalStoriesPaused(state)) return;`), name);
   }
 });
@@ -94,43 +94,51 @@ test('NPC pause guard preserves in-flight catch callback before any movement or 
   assert.deepEqual(n, before);
 });
 
-test('Already shaking lion and active rain retain exact progress across festival and resume normally', () => {
+test('Passing the library before, during or after the festival never stops the player or starts rain', () => {
   const text = source('../src/systems/weather/index.js');
-  const lion = text.slice(text.indexOf('function updateLion(dt) {'), text.indexOf('/* ---------- 四維道會噴水'));
-  const tickPrefix = text.slice(text.indexOf('function tick() {'), text.indexOf('  // 雨滴噴濺')) + '\n}';
+  const frame = text.slice(text.indexOf('function tick() {'), text.indexOf('\nrequestAnimationFrame(tick);'));
   let wall = 0;
-  const state = { started: true, flags: new Set(), busy: true };
+  const state = { started: true, flags: new Set(), busy: false };
   const ctx = {
-    state, festivalStoriesPaused, storyClock: createStoryClock(state, () => wall), requestAnimationFrame() {}, last: 0, storyLast: 0, performance: { now: () => wall },
-    holding: false, held: { visible: false }, indoor: () => false,
-    npcUmbrellas: [{}], gloom: 0.5, lionMode: 'shake', lionT: 0.2,
-    lion: { rotation: { z: 0 } }, rainT: 95, hp: 73,
+    state, festivalStoriesPaused, storyClock: createStoryClock(state, () => wall),
+    requestAnimationFrame() {}, last: 0, storyLast: 0, performance: { now: () => wall },
+    holding: false, npcUmbrellas: [{}], gloom: 0, drops: [], raining: false,
+    indoor: () => false, sheltered: () => false, applyGloom() {}, tint: { style: {} },
+    rain: { material: {} }, ground: { visible: false }, over: false, dlg: { hidden: true },
+    pos: { x: (49.89 - 108.6) * .8125, z: (-133.7 + 32) * .8125 },
   };
-  vm.createContext(ctx); vm.runInContext(lion + tickPrefix, ctx);
-  wall = 100; vm.runInContext('tick()', ctx); assert.ok(Math.abs(ctx.lionT - 0.3) < 1e-9);
-  const frozenRotation = ctx.lion.rotation.z;
-  state.flags.add('bz26_active'); vm.runInContext('tick()', ctx);
-  wall = 500000; vm.runInContext('tick()', ctx);
-  assert.ok(Math.abs(ctx.lionT - 0.3) < 1e-9); assert.equal(ctx.lion.rotation.z, frozenRotation);
-  assert.equal(ctx.rainT, 95); assert.equal(ctx.hp, 73);
-  state.flags.clear(); vm.runInContext('tick()', ctx);
-  wall += 100; vm.runInContext('tick()', ctx); assert.ok(Math.abs(ctx.lionT - 0.4) < 1e-9);
-  assert.equal(ctx.lionMode, 'shake');
+  vm.createContext(ctx); vm.runInContext(frame, ctx);
+  for (const active of [false, true, false]) {
+    if (active) state.flags.add('bz26_active'); else state.flags.clear();
+    for (let i = 0; i < 30; i++) {
+      wall += 100;
+      vm.runInContext('tick()', ctx);
+      assert.equal(state.busy, false);
+      assert.equal(ctx.raining, false);
+      assert.equal(ctx.rain.visible, false);
+    }
+  }
 });
 
-test('Actual paused weather frame keeps rendering but does not damage, expire rain or move lion', () => {
+test('Actual paused weather frame keeps rendering but does not damage or expire rain', () => {
   const text = source('../src/systems/weather/index.js');
   const frame = text.slice(text.indexOf('function tick() {'), text.indexOf('\nrequestAnimationFrame(tick);'));
   const state = { started: true, flags: new Set(['bz26_active']) };
-  let renders = 0, lionUpdates = 0, jobs = 0;
+  let renders = 0, jobs = 0;
   const ctx = { state, festivalStoriesPaused, performance: { now: () => 1000 }, storyClock: { now: () => 0, flush: () => jobs++ }, last: 900, storyLast: 0,
     requestAnimationFrame() {}, holding: false, held: { visible: false }, indoor: () => false, sheltered: () => false,
-    npcUmbrellas: [{}], gloom: 0.5, updateLion: () => lionUpdates++, drops: [], raining: true,
+    npcUmbrellas: [{}], gloom: 0.5, drops: [], raining: true,
     applyGloom: () => renders++, tint: { style: {} }, rain: { material: {}, position: { set() {} } },
     pos: { x: 0, z: 0 }, rainGeo: { attributes: { position: { array: [] } } }, N: 0,
     ground: { visible: false }, over: false, rainT: 95, hp: 73,
   };
-  vm.runInNewContext(frame + '\ntick();', ctx);
+  vm.createContext(ctx); vm.runInContext(frame + '\ntick();', ctx);
   assert.equal(renders, 1); assert.equal(ctx.rainGeo.attributes.position.needsUpdate, true);
-  assert.equal(lionUpdates, 0); assert.equal(jobs, 0); assert.equal(ctx.rainT, 95); assert.equal(ctx.hp, 73);
+  assert.equal(jobs, 0); assert.equal(ctx.rainT, 95); assert.equal(ctx.hp, 73);
+  // Resume the actual countdown with just the next game tick, without charging paused time.
+  state.flags.clear();
+  Object.assign(ctx, { rainTick: 1, tileT: 1, dlg: { hidden: true }, setHP: hp => { ctx.hp = hp; }, W: { rain: { drainPerSecond: 1 } } });
+  ctx.storyClock.now = () => 100;
+  vm.runInContext('tick()', ctx);
+  assert.equal(ctx.rainT, 94.9); assert.equal(ctx.hp, 72.9);
 });
