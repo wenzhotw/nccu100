@@ -80,7 +80,7 @@ for(const b of walk.walls) {
   if(Math.abs(b.z+74.488)<.001 && Math.abs(b.w-.4125)<.001) c.fountain=true;
 }
 const landmarks=walk.places.slice(0,26).concat(walk.places.filter(([key])=>
-  ['dayong','daren','lohas','pool','nine','dazhi','library','fengyu','social','stand'].includes(key)));
+  ['one','dayong','daren','lohas','pool','nine','dazhi','library','fengyu','social','stand'].includes(key)));
 registerZone(10,p=>{
   const {x,z}=toBase(p.x,p.z);
   if(z>174 && Math.abs(x+23)<7) return '渡賢橋';
@@ -95,7 +95,7 @@ registerZone(10,p=>{
   if(x>87.16 && x<138.34 && z>-56.9 && z<=-49.4) return '商學院';
   if(x>71 && x<104.5 && z>-110 && z<=-105.3) return '研究大樓';
   if(x>87.16 && x<138.34 && z>-49.4 && z<-38.84) return '四維道';
-  if(x>71 && x<104.5 && z>-105.3 && z<-100.9) return '八德道';
+  if(x>71 && x<142.355 && z>-105.3 && z<-100.9) return '八德道';
   if(Math.abs(z+44.12)<3.5 && x>8 && x<146) return '四維道';
   if(Math.abs(z+103)<4 && x>-45 && x<42) return '八德道';
   if(x<-88&&x>-129&&z>-14&&z<53) return '綜合院館';

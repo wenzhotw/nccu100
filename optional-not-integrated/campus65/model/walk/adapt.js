@@ -9,6 +9,7 @@ import {buildExterior} from './siwei-front.js';
 export {commerce} from './commerce.js';
 import {buildTower} from './tower.js';
 import {lawParts,lawRoof} from './law.js';
+import {lawApproach} from './law-approach.js';
 
 export function adminFront(k,granite,glass){
  // 原版門廊只有一道淺平台，現在中央門底接新平台。石材兩翼和頂樓的退縮分開對位。
@@ -81,6 +82,7 @@ export function law(k){
  const z0=-37.94,X=188.44,sy=.967;
  fit(lawParts,v=>v.set(X-v.x*.955,v.y*sy,z0+(8-v.z)*(v.z>8?.94:1.29)+v.x*.006));
  lawRoof(k,sy);
+ lawApproach(k);
  k.wall(X,-27.34,49.12,17.29);
  const door=X+4*.955,stone=X-4.08*.955;
  for(const s of [-1,1])k.wall(door+s*4.2*.955,-39.32,.09,2.17);
@@ -98,10 +100,10 @@ export function law(k){
    }
  });
  pave.map.wrapS=pave.map.wrapT=1000;pave.map.repeat.set(8,1);
- k.flat(191.2,.021,-40.79,28.1,1.46,pave);
+ k.flat(191.2,.029,-40.615,28.1,.802,pave);
  k.flat(216.05,.021,-27.66,22.97,2.9,pave,Math.PI/2);
  for(let v of [-.09,.09]){
-   k.flat(191.2,.024,-40.79+v,28.1,.046,'#d6b74e');
+   k.flat(191.2,.032,-40.615+v,28.1,.046,'#d6b74e');
    k.flat(216.31+v,.024,-27.66,.056,22.97,'#d6b74e')
  }
  const park=k.paint(128,512,g=>{

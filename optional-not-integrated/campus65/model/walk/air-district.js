@@ -25,7 +25,7 @@ export function westCourt(k,{patch,line},walk){
 }
 
 // 停放的車輛只佔用格內，車輪和車燈僅在近處顯示。朝向為車頭的本地 +Z 軸。
-function parked(k,x,z,a,i){
+export function parked(k,x,z,a,i){
  const paint=['#f9f9ef','#d6d8d3','#475563','#e6e4db','#38517b','#9b5043'][i%6];
  const c=Math.cos(a),s=Math.sin(a);
  const point=(u,v)=>[x+c*u+s*v,z-s*u+c*v];

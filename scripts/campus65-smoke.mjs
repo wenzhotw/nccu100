@@ -53,6 +53,36 @@ async function climbJiying(page,shot){
  await walkUntil(x=>__game.pos.x<x&&__game.pos.y<.03,at.base+.48);
  console.log('集英樓下階回到路面',await page.evaluate(()=>__game.pos.toArray()));
 }
+// 除了目的地能插旗，還要確認遊戲規劃的折線真的能站立，尤其是柵欄和人行道轉角。
+async function eastRoutes(page){
+ const results=await page.evaluate(async()=>{
+   const {campus65:{model,fromBase,canStand},heightAt}=__game;
+   const plan=await __guide.planner(),distances={};
+   const station=id=>{
+     const [,,x,z]=model.places.find(p=>p[0]===id);
+     return fromBase(x,z)
+   };
+   for(const [a,b] of [['east','dorm'],['xuesi','dorm'],['dorm','one'],['one','law'],['law','east'],['law','inner-east']]){
+     const from=station(a),to=station(b),route=plan(null,from,to),name=a+' → '+b;
+     for(let k=0;k<300&&!route.done;k++)route.step(30);
+     if(!route.done||route.none||route.straight||route.pts.length<2||Math.hypot(route.at.x-to.x,route.at.z-to.z)>.55)
+       throw Error('東側導航無法抵達 '+name);
+     let y=0;
+     for(let i=1;i<route.pts.length;i++){
+       const [x,z]=route.pts[i-1],[u,v]=route.pts[i],n=Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/.15));
+       for(let j=0;j<=n;j++){
+         const p={x:x+(u-x)*j/n,z:z+(v-z)*j/n};
+         p.y=heightAt(p.x,p.z,null,y);
+         if(Math.abs(p.y-y)>.39||!canStand(p,null))throw Error('東側導航通行受阻 '+name+' '+JSON.stringify(p));
+         y=p.y
+       }
+     }
+     distances[name]=route.meters
+   }
+   return distances
+ });
+ console.log('東側門、八德道、莊敬宿舍與法學院導航（公尺）',results);
+}
 try {
  if(!baseline && !process.env.ONLY_MOBILE){
  const page=await open({viewport:{width:840,height:580}});
@@ -93,7 +123,11 @@ try {
  await page.locator('#mapHost .cm-go').evaluate(b=>b.click());
  await page.waitForFunction(()=>document.getElementById('mapw').hidden&&__guide.own());
  await page.evaluate(()=>__guide.release());
- for(const [id,name,x,z] of [['business-school','商學院',112.75,-55.95],['research-building','研究大樓',87.98,-108.24],['jiying-hall','集英樓',-62.85,-92.95]]){
+ for(const [id,name,x,z] of [
+   ['business-school','商學院',112.75,-55.95],['research-building','研究大樓',87.98,-108.24],['jiying-hall','集英樓',-62.85,-92.95],
+   ['east','東側門',145.81,-131],['zhuangjing-inner','莊敬內舍',145.8,-89.4],
+   ['zhuangjing-1','莊敬一舍',176.22,-53.2],['law-school','法學院',192.2,-49.5]
+ ]){
    await page.keyboard.press('m');
    const mark=page.locator('#mapHost [data-place="'+id+'"]').first();
    await mark.waitFor({state:'attached'});
@@ -140,6 +174,7 @@ try {
    return results;
  });
  console.log('校門與橋上下層導航（公尺）',routes);
+ await eastRoutes(page);
  await page.evaluate(()=>__bz26.accept());
  await page.waitForFunction(()=>__bz26arch.arch.active&&__bz26programs.active&&__bz26radio.active);
  const festival=await page.evaluate(()=>{
@@ -308,6 +343,7 @@ try {
  });
  console.log('手機模擬麥側帶路與橋下、橋面',mobile);
  assert.ok(mobile.route>0&&mobile.levels[0]>=0&&mobile.levels[0]<.03&&Math.abs(mobile.levels[1]-5.85*.8125)<.001);
+ await eastRoutes(page);
  await climbJiying(page,'mobile-jiying-landing');
  // 在舊檔與搖桿測試結束後取景，避免干擾效能抽樣、進度或鏡頭回復。
  // 保留前面的原始介面截圖。以下鏡頭沿路取景，隱藏仍指向角色位置的地名與效能面板。
@@ -315,6 +351,8 @@ try {
  for(const [orientation,width,height] of [['landscape',844,390],['portrait',390,844]]){
   await page.setViewportSize({width,height});
   for(const [subject,x,z,aim,y,aimZ=-126] of [
+   ['eastIn',145.78,-137.1,145.78,3.45,-110],['badeEnd',133.8,-103,158,4.32,-103],
+   ['innerArc',145.81,-89.4,156,4.03,-89.5],['eastOne',174.9,-45,176.4,4.8,-57.5],['eastPorch',190,-45,192,4,-34.5],
    ['macGate',-50.5,-147,-50.23,3.61,-126],['macInfo',-52.4,-105.64,-36.7,7.72,-88.75],
    ['macJi',-51.5,-104.65,-64.45,5.4,-94.4],['jiFront',-47.85,-92.7,-64.4,5.22,-92.7],
    ['research',85.82,-149,83.7,5.96],['eastGate',145,-150,146,3],['dorm',184,-149,184,7.6]]){

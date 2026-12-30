@@ -73,15 +73,37 @@ function glazing(k){
     r(ivory,78,28,3,15);r(silver,20,91,88,4);
     return
    }
-   if(type==='j1'){
-    r('#ecdcc3',0,0,128,128);
-    for(let j=0;j<128;j+=8)r('#d7c4ad',0,j,128,1);
-    for(let y of [8,35]){
-     const t=y===8?15:64;
-     r('#625c53',13,y,102,t);r('#99b4be',16,y+2,96,t-5);
-     r('#435b62',16,y+6,96,t-10);r('#ddd6c8',62,y,4,t)
+   if(type==='dorm-wall'){
+    r('#e1dfd5',0,0,128,128);
+    for(let j=0;j<128;j+=8){
+     r('#c8c7bf',0,j,128,1);
+     for(let x=(j%16);x<128;x+=16)r('#d3d2c9',x,j,1,8)
     }
-    r('#d1bba0',12,99,104,5);r('#f6ebdb',12,99,104,2);
+    return
+   }
+   if(type==='dorm-arch'){
+    // 最下層是有窗框、格柵的灰色拱窗。左右實牆延伸到窗臺下方。
+    r('#e1dfd5',0,0,128,128);
+    g.beginPath();g.arc(64,61,59,Math.PI,2*Math.PI);
+    g.lineTo(123,127);g.lineTo(5,127);g.closePath();
+    g.fillStyle='#758083';g.fill();g.strokeStyle='#a2a39c';g.lineWidth=4;g.stroke();
+    g.clip();
+    r('#58636a',0,62,128,66);r('#8c9897',0,65,128,17);
+    for(let x=12;x<123;x+=13)r('#aaaead',x,0,2,128);
+    for(const y of [58,92,123])r('#c9c9bc',0,y,128,4);
+    for(const x of [36,89])r('#c2c3b9',x,0,4,128);
+    return
+   }
+   if(type==='j1'||type==='dorm-vent'){
+    const vent=type==='dorm-vent';
+    r('#8e8d84',0,0,128,128);
+    for(const y of [3,vent?68:34]){
+     const t=y===3?(vent?52:20):124-y;
+     r('#d8d7ce',2,y,124,t);
+     r('#435561',5,y+3,118,t-6);
+     r('#748a93',6,y+6,116,Math.round(t*.31));
+     if(!vent)r('#d6d7cf',62,y,4,t)
+    }
     return
    }
    const x=door?0:ss?9:pool?5:8,y=door?0:pool?5:14;
@@ -97,6 +119,8 @@ function glazing(k){
     r('#26364254',x-4,y+h+6,w+8,4);
    }
   });
+  const label={'dorm-wall':'莊敬淡磚','dorm-arch':'內舍灰拱窗','dorm-vent':'一舍雙氣窗',j1:'莊敬雙窗'}[type];
+  if(label)m.name=label;
   m.map.wrapS=m.map.wrapT=T.RepeatWrapping;return m
  }
  return (f,type,u,y,v,w,h,n=1,rows=1)=>{
@@ -333,51 +357,125 @@ function dormRoofs(k,n,parts){
  }
 }
 
-function arcadeDorm(k,parts){
- const f=perimeter(k,parts[0])[1],{B,W,len:l,h}=f,n=Math.round(l/4.33);
- for(let i=0;i<=n;i++){
-  const x=Math.max(.3,Math.min(l-.3,l*i/n))-l/2;
-  B(x,h/2,.345,.47,h-.3,.095,'#eae3ce');
-  B(x,h/2,.406,.118,h-.39,.086,'#cf9b43')
- }
- const path=k.paint(128,128,g=>{
-  g.fillStyle='#e0b69b';g.fillRect(0,0,128,128);
-  for(let i=0;i<8;i++)for(let j=-1;j<4;j++){
-   g.fillStyle=['#bd7f69','#af735d','#c88a70'][(i+j+3)%3];
-   g.fillRect(j*32+(i%2)*16,i*16,30,14)
-  }
- });
- path.map.wrapS=path.map.wrapT=T.RepeatWrapping;path.map.repeat.set(9,1.6);
- f.F(0,.021,2.06,l,4.08,path);
- k.near(70,()=>{
-  for(const u of [-7.63,-6.72]){
-   B(u,.465,1.04,.657,.112,.58,ivory,.007,.04);
-   B(u,.768,.79,.655,.482,.097,ivory,.007,.046);
-   for(const s of [-1,1])B(u+.237*s,.21,1.04,.08,.42,.484,silver)
-  }
- });
- W(-7.18,1.04,1.56,.58)
+// 由東側門沿環山三道至四維道。小方磚連過轉角，灰色窗檻與黃銅管分開出挑。
+function dormWall(f,glass){
+ const {B,len:l,h}=f;
+ glass(f,'dorm-wall',0,h/2,.034,l,h,l/3.1,h/3.1);
+ B(0,.245,.055,l,.49,.123,'#aaa99f');
+ B(0,h-.081,.06,l+.07,.22,.241,'#eeede4',.011)
 }
 
-// 第二段 00:54。八個窗跨與斜出牆身的成束黃銅管，舍名保留原模型字樣。
-function firstDorm(k,parts,glass){
- const f=perimeter(k,parts[0])[6],{B,W,len:l,h}=f;
- const pitch=l/8,door=pitch*2;
- glass(f,'j1',0,h/2,.041,l-.02,h-.14,8,4);
- B(0,h-.15,.142,l+.12,.33,.49,'#f4e9d0');
- B(0,.245,.116,l,.49,.24,'#b4a287');
- for(let i=0;i<8;i++){
-  const x=(i-3.5)*pitch,lean=i>=1&&i<=4?1.19:0,base=lean?6.74:3.4;
-  for(let j=0;j<4;j++){
-   const dx=x+.262*(j-1.5);
-   B(dx,(h+base)/2,.359,.112,h-base,.112,j%2?'#dfad47':'#f2c566');
-   if(lean){
-    const leg=B(dx,base/2,.359+lean/2,.112,Math.hypot(base,lean),.112,'#d6a044');
-    leg.rotation.order='YXZ';leg.rotation.x=-Math.atan2(lean,base)
+// 一舍和內舍同色立管。斜管以彎折高度為支點，支架及落地位置跟隨管束。
+function dormPipes(k,f,x,rows,lean=0){
+ const {B,W,h}=f,top=h-.26,bend=lean?6.74:rows===4?3.4:.23;
+ const tones=['#b7883e','#e0ad52','#d09841','#e5b861'];
+ for(let j=0;j<4;j++){
+  const u=x+.202*(j-1.5);
+  B(u,(top+bend)/2,.36,.098,top-bend,.102,tones[j]);
+  if(!lean)continue;
+  const leg=B(u,bend/2,.36+lean/2,.098,Math.hypot(bend,lean),.102,tones[j]);
+  leg.rotation.order='YXZ';leg.rotation.x=-Math.atan2(lean,bend)
+ }
+ if(lean){
+  B(x,.104,.36+lean,.921,.208,.315,'#938f82');
+  W(x,.36+lean,.92,.31)
+ }else if(bend<1)W(x,.204,.779,.41);
+ B(x,bend+.039,.225,.861,.098,.448,'#99825f');
+ k.near(77,()=>{
+  for(let i=0;i<rows;i++){
+   const y=top-i*(h-.41)/rows;
+   if(y<bend+.16)break;
+   B(x,y,.426,.861,.065,.068,'#93703a');
+   B(x,y,.17,.589,.069,.283,'#857763')
+  }
+ })
+}
+
+// 2025 年 11 月東側門、八德道視角。首棟、斜牆及草坪後的長棟分別收邊。
+function arcadeDorm(k,parts,glass){
+ const faces=perimeter(k,parts[0]),tower=perimeter(k,parts[2]);
+ for(const f of tower)dormWall(f,glass);
+ for(const [j,n,arches] of [[25,4,[1]],[0,3,[1]],[1,6,[0,2,4]]]){
+  const f=faces[j],{B,len:l,h}=f,pitch=l/n,dy=(h-.41)/5;
+  dormWall(f,glass);
+  for(let i=0;i<=n;i++){
+   const x=(i/n-.5)*(l-.96);
+   B(x,(h-.19)/2,.126,.921,h-.19,.189,'#cecfc5');
+   dormPipes(k,f,x,5);
+   if(i===n)break;
+   const u=(i+.5-n/2)*(l-.96)/n,w=pitch*.546;
+   for(let row=1;row<5;row++){
+    const y=(row+.546)*dy;
+    glass(f,'j1',u,y,.076,w,dy*.609);
+    k.near(84,()=>B(u,y-.319*dy,.147,w+.18,.088,.261,'#e9e7dd'))
+   }
+   if(arches.includes(i)){
+    const width=Math.min(2.19,w+.13);
+    glass(f,'dorm-arch',u,1.426,.073,width,1.991);
+    B(u,.447,.145,width+.14,.126,.289,'#c5c5bb',.009)
    }
   }
-  if(lean)W(x,.359+lean,.88,.18);
-  k.near(65,()=>{for(let j=1;j<=3;j++)B(x,h*j/4+.19,.286,.959,.079,.38,'#ad8a51')})
+  // 平頂下收一圈窄肋。端頭樓梯塔的牆面不開窗。
+  B(0,h-.37,.089,l,.364,.129,'#bab9b0');
+  k.near(93,()=>{
+   const count=Math.round(l/.49);
+   for(let i=0;i<count;i++)B(((i+.5)/count-.5)*l,h-.37,.177,.076,.373,.128,'#736f68')
+  })
+ }
+}
+
+// 八德道朝東能看到靠近四維道路口的一舍短牆，梯間縫沿白模原有的退縮。
+function firstDormEnd(k,faces,glass){
+ const side=faces[1],slot=faces[3],end=faces[5];
+ for(const f of faces.slice(0,6))if(f!==side)dormWall(f,glass);
+ const {B,W,len:l,h}=side;
+ // 上層為整片實牆。下層的矩形凹口留出深度，欄杆前後都能看見側壁。
+ const span=l-1.16,base=.61,top=3.17;
+ const panel=(x,y,w,t)=>{
+  B(x,y,.179,w,t,.364,'#dbdacf');
+  glass(side,'dorm-wall',x,y,.373,w,t,w/3.1,t/3.1)
+ };
+ panel(0,(h+top)/2,l,h-top);
+ panel(0,base/2,l,base);
+ for(const s of [-1,1])panel(s*(l+span)/4,(top+base)/2,(l-span)/2,top-base);
+ side.P(0,(top+base)/2,.037,span,top-base,'#464b4b');
+ side.P(-.538,1.72,.056,2.31,1.948,'#353f45');
+ B(0,base,.237,span+.142,.113,.412,'#bdbfb9');
+ B(0,.222,.281,l,.444,.26,'#a7a59d');
+ B(0,h-.081,.356,l+.062,.22,.246,ivory,.011);
+ B(0,base+.753,.327,span,.064,.076,'#898f8e');
+ k.near(64,()=>{
+  for(let i=-8;i<=8;i++)B(i*span/18,base+.38,.315,.034,.754,.044,'#989f9e')
+ });
+ W(0,.192,l,.389);
+ slot.P(0,h*.501,.062,slot.len-.096,h-.29,'#888983');
+ for(let i=0;i<4;i++){
+  const y=(i+.54)*(h-.41)/4,x=end.len/2-1.033;
+  slot.P(0,y,.089,.791,1.56,'#586568');
+  slot.B(0,y-.786,.129,slot.len,.104,.31,'#cccfc8');
+  glass(end,'dorm-vent',x,y,.087,1.143,1.041);
+  end.B(x,y-.544,.112,1.276,.074,.204,'#bebfb6')
+ }
+}
+
+// 四維道往東北看一舍。正中四組管下段往外斜，門廊前及三階踏面留空。
+function firstDorm(k,parts,glass){
+ const faces=perimeter(k,parts[0]),f=faces[6],{B,W,len:l,h}=f;
+ firstDormEnd(k,faces,glass);
+ const door=l/4,dy=(h-.41)/4;
+ dormWall(f,glass);
+ const pipes=[-11.49,-7.53,-4.44,-2.04,.36,2.76,7.53,11.49];
+ for(const [i,u] of pipes.entries())dormPipes(k,f,u,4,i>=2&&i<=5?1.19:0);
+ // 端部是半跨。玻璃只放在管束之間，底層讓出原入口。
+ const divisions=[-l/2,...pipes,l/2];
+ for(let i=1;i<divisions.length;i++){
+  const left=divisions[i-1],right=divisions[i],x=(left+right)/2,w=right-left-1;
+  for(let j=0;j<4;j++){
+   if(j===0&&Math.abs(door-x)<2.39+w/2)continue;
+   const y=dy*(j+.568);
+   glass(f,'j1',x,y,.084,w,dy*.652);
+   k.near(84,()=>B(x,y-.336*dy,.119,w+.11,.104,.223,'#ede9de'))
+  }
  }
  B(door,1.53,.27,4.74,3.06,.51,'#504947');
  glass(f,'door',door,1.626,.539,3.64,2.53,2);

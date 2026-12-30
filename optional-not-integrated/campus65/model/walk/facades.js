@@ -649,7 +649,8 @@ export function facades(k,buildings){
       if(n===5&&((id===0&&[0,1].includes(j))||(id===2&&j===12)) ||
          n===22&&id===0&&j===0 || n===23&&id===0&&[14,15].includes(j) ||
          n===24 || n===25&&((id===2&&j===1)||(id!==2&&j===0)))continue;
-      if(n===40&&id===0&&j===6)continue;
+      // 八德道的退縮斜棟與一舍朝環山三道的兩片端牆依實際開口另建。
+      if(n===39&&((id===0&&[0,1,25].includes(j))||id===2)||n===40&&id===0&&j<=6)continue;
       // 園舍弧窗與九舍錯層開口由 eastDetail 沿各翼輪廓另建。
       if(n===44||n===45)continue;
       if(n===10&&researchFace(k,face,F,id,j,len,h,mat,style))continue;

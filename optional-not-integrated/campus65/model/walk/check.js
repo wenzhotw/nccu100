@@ -1,6 +1,7 @@
 import {checkMac} from './mac-check.js';
 import {checkStreet} from './street-check.js';
 import {checkEast} from './east-check.js';
+import {checkEastRoute} from './east-route-check.js';
 import {checkAerial} from './aerial-check.js';
 import {checkWindows} from './window-check.js';
 import {checkBridges} from './bridge-check.js';
@@ -93,6 +94,7 @@ checkWater();
 checkWindows();
 checkAerial();
 checkEast();
+checkEastRoute(checkPath);
 checkStreet();
 
 checkMac();

@@ -153,7 +153,7 @@ function photos(n){
  const g=proof.getContext('2d');
  g.fillStyle='#fffdf2';g.fillRect(0,0,proof.width,proof.height);
  const text=(t,x,y,size,c)=>{g.font='800 '+size+'px system-ui,"PingFang TC",sans-serif';g.fillStyle=c;g.fillText(t,x,y)};
- text('政大散步誌　 /　'+['從正門到四維道','商院、中圖與八德道','西側校園與運動場','醉夢溪與東側校園','綜院前庭與穿堂','校舍正面與入口','八德道與校園東側','校門、八德道與西區','學思樓、莊敬內舍與社資中心','樓名與廊下近景','綜合院館　前庭與塔樓'][page],30,58,39,'#153a51');
+ text('政大散步誌　 /　'+['從正門到四維道','商院、中圖與八德道','西側校園與運動場','醉夢溪與東側校園','綜院前庭與穿堂','校舍正面與入口','八德道與校園東側','校門、八德道與西區','學思樓、莊敬內舍與社資中心','樓名與廊下近景','綜合院館　前庭與塔樓','東側門、莊敬宿舍與法學院'][page],30,58,39,'#153a51');
  text('NCCU    ·    65%     /     '+String(page+1).padStart(2,'0'),proof.width-340,55,27,'#1b786a');
  try{
   renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.aspect=w/h;cam=0;
