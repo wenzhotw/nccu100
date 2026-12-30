@@ -2,8 +2,14 @@
 import { GAME_WARDROBE_KEY, createGameWardrobeStore, validateWardrobeConfig } from '../../actors/wardrobe-config.js';
 import { NCCU_CAPS, TOY_LOOK_KEY, validateToyLook } from '../../actors/toy/wardrobe.js';
 import { STD_LOOK_KEY, validateStdLook } from '../../actors/std-humanoid/wardrobe.js';
+import { campus65, campus65Preview } from '../../campus65/coords.js';
 
 export const GAME_KEY = 'nccu100-save';
+export const CAMPUS_MAP = 'campus65';
+// 正式版只回到新版遊戲存下的位置。試走版有獨立鍵，過去未加標記的試走進度仍可原地續玩。
+export function resumeSpot(spot, requireCurrentMap = campus65 && !campus65Preview) {
+  return requireCurrentMap && spot?.map !== CAMPUS_MAP ? null : spot;
+}
 export const playerKeys = [GAME_KEY, GAME_WARDROBE_KEY, TOY_LOOK_KEY, STD_LOOK_KEY];
 const switches = ['haveMap', 'haveBadge', 'haveLetter', 'dogTalked', 'isEagle', 'wenzCaught'];
 const flag = /^(?:(?:culture|bz26|achv|suit)_[a-zA-Z0-9_-]+|bizLiangGoing|bizHuangAsked|missionaryMet|eagleMissing|gymWon)$/;
@@ -12,9 +18,10 @@ const timestamp = t => Number.isSafeInteger(t) && t >= 0 && t <= 864000000000000
 function check(ok) {
   if (!ok) throw new Error('無法辨識存檔，已保留原檔。');
 }
+const validName = (s, pattern) => typeof s === 'string' && s.length <= 80 && pattern.test(s);
 function list(items, pattern) {
   check(Array.isArray(items) && items.length <= 2000);
-  check(items.every(s => typeof s === 'string' && s.length <= 80 && pattern.test(s)));
+  check(items.every(s => validName(s, pattern)));
   return [...new Set(items)];
 }
 
@@ -31,12 +38,17 @@ function progress(d) {
   const s = d.spot;
   game.spot = null;
   if (s != null) {
-    check([s.x, s.z].every(n => Number.isFinite(n) && Math.abs(n) < 1000));
-    check(s.yaw === undefined || Number.isFinite(s.yaw));
-    if (s.room != null) list([s.room], id);
+    const valid = [s.x, s.z].every(n => Number.isFinite(n) && Math.abs(n) < 1000)
+      && (s.yaw === undefined || Number.isFinite(s.yaw))
+      && (s.room == null || validName(s.room, id));
+    // 失效的舊座標不應阻擋帳號的任務、道具及衣櫃。有效舊位置仍保留在原紀錄，供版本比對。
+    if (!valid && resumeSpot(s) === null) return game;
+    check(valid);
     // 大智樓連橋與橋下共用平面座標，舊存檔沒有高度時仍從地面開始。
     const layer = !s.room && Number.isFinite(s.y) && s.y > 0 && s.y < 100 ? { y: s.y } : {};
     game.spot = { x: s.x, z: s.z, ...layer, yaw: s.yaw ?? 0, ...(s.room ? { room: s.room } : {}) };
+    // 目前進度與歷史紀錄可以來自不同地圖，逐筆保留地圖版本。
+    if (s.map === CAMPUS_MAP) game.spot.map = CAMPUS_MAP;
   }
   return game;
 }

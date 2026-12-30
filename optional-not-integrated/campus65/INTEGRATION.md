@@ -1,8 +1,8 @@
 # Campus65 山下全校遊戲整合版接手指南
 
-**分支 `codex/campus65-integration`　｜　最新遊戲程式 `471abc4`　｜　基底 `598d764`（v2.42.0）**
+**從 v2.44 起，正式版的山下直接使用 Campus65。** 以目前的 main 為準。v2.43 的交付分支保留舊版正式入口，不能用來發布新版。資料夾沿用原名，建置時會直接讀取這裡的模型，請保留整個專案。
 
-這份分支可獨立建置整套遊戲。山下換成 65% 校園，保留原角色與鏡頭尺度，並接上室內、山上、達賢、交通、任務、存檔與導航。最後一筆程式提交處理全校通行，前面的提交包含建築、街廓、地形與玩法接線。接手時要取**整條分支**。單獨套用最後一筆或只複製這個資料夾，都會缺少必要程式。
+山下以 65% 校園接上原角色與鏡頭尺度、室內、山上、達賢、交通、任務、存檔與導航。
 
 [24 組空間修正與截圖](validation/README.md) · [導航量測表](validation/routes.csv) · [模型程式](model/walk/) · [遊戲整合](../../src/campus65/) · [舊版研究與原始資料](README.md)
 
@@ -12,23 +12,23 @@
 
 ```sh
 npm ci
-npm run build:campus65
-python3 -m http.server 4175 --bind 127.0.0.1 --directory dist/campus65
+npm run build
+python3 -m http.server 4175 --bind 127.0.0.1 --directory dist
 ```
 
-在瀏覽器開啟 `http://127.0.0.1:4175/?debug&perf`。要看到「Campus65 整合預覽」，進入遊戲後主控台的 `__game.campus65.model` 應存在。按 M 查看地圖，從正門往四維堂走，或選「機車停車場」確認帶路。更新模型後重建、重整。CI 採 Node.js 22，交接時另以 Node.js 26.12.1 測過。使用鎖檔中的 Three.js r149 和 Vite 5。
+在瀏覽器開啟 `http://127.0.0.1:4175/?debug&perf`。正式版顯示「政大百年慶版」，進入遊戲後主控台的 `__game.campus65.model` 應存在。按 M 查看地圖，從正門往四維堂走，或選「機車停車場」確認帶路。更新模型後重建、重整。CI 採 Node.js 22，交接時另以 Node.js 26.12.1 測過。使用鎖檔中的 Three.js r149 和 Vite 5。
 
 | 容易混用的入口 | 實際作用 |
 |---|---|
-| `npm run build:campus65` | 最新可玩整合版，輸出至 `dist/campus65/`。用 HTTP 開啟。 |
-| `npm run dev`、`npm run build` | 原版入口。普通建置會清空 `dist/`，若要同時保留兩版，先跑普通建置，再跑 Campus65。 |
+| `npm run build:campus65` | 獨立預覽，停用帳號，輸出至 `dist/campus65/`。用 HTTP 開啟。 |
+| `npm run dev`、`npm run build` | 正式遊戲使用 Campus65。發布只跑普通建置。若本機需要預覽，先建置正式版，再跑獨立預覽。 |
 | `codex/campus65-research`、`05bef0f` | 早期研究分支，保留白模、道路調查和試走資料。 |
 | [site/campus65.html](site/campus65.html)、[model/verify.txt](model/verify.txt) | 分支內最後更新於 `fd97917` 的獨立模型快照，沒有後續 NPC、機車場和本輪動線變更。整合建置不會刷新它們。 |
 | [mass/](mass/) 的 GLB | 量體和定位參考。最新可玩校園由程式生成，轉交時保留整個專案。 |
 
 ## 2．如何找對修改位置
 
-[專用 Vite 設定](../../vite.campus65.config.js) 在 `campus65` 模式替換原山下入口。它以 [build.cjs](model/walk/build.cjs) 的 esbuild 外掛打包 `virtual:campus65`，經 [site.js](model/walk/site.js) 建場，再由 [install.js](../../src/campus65/install.js) 接到遊戲場景、碰撞、樓層、地名及遠近景。一般模式仍走原入口。跨模式共用的程式也有改動，審查時要連同根目錄的 `src/` 及 `scripts/` 一併看。
+[專用 Vite 設定](../../vite.campus65.config.js) 由 [主設定](../../vite.config.js) 啟用，替換山下入口。它以 [build.cjs](model/walk/build.cjs) 的 esbuild 外掛打包 `virtual:campus65`，經 [site.js](model/walk/site.js) 建場，再由 [install.js](../../src/campus65/install.js) 接到遊戲場景、碰撞、樓層、地名及遠近景。地圖由建模外掛的 `__CAMPUS65__` 控制。只有 `--mode campus65` 使用預覽標題與獨立鍵。比對舊版可用 `npx vite build --mode legacy` 輸出到 `test-results/legacy`，只在全新瀏覽器環境測試，避免舊版覆寫正式進度。跨模式共用的程式也有改動，審查時要連同根目錄的 `src/` 及 `scripts/` 一併看。
 
 **校園幾何**集中在 [model/walk/](model/walk/)。先從 `site.js` 找建置順序，接著依區域查下表。部分建築會同時經過量體、立面和細節三層。另有一份 [model/src/](model/src/) 依賴快照，外掛會替換其部分程式字串。修正前先查實際 import 與轉接，避免只改到原版或用快照覆蓋根目錄。
 
@@ -49,7 +49,8 @@ python3 -m http.server 4175 --bind 127.0.0.1 --directory dist/campus65
 - `people.js` 管居民巡走、固定站位、公車與馬。劇情 NPC、道具、互動點和取景則查 `culture.js`。以真與校史長桌在噴水池前志希樓側的草地，四維道須通行。阿楠在八角亭內側，中心留給取景。
 - `map.js` 分開處理地圖標籤、到站點與手繪路網。`rooms.js`、`buildings.js`、`stops.js` 管進出門、回程與乘車。改門口時也要查 `coords.js` 的遷移錨點、`install.js` 的地名和 [導航程式](../../src/systems/culture/nav/)。
 - `festival.js`、`venue.js` 管包種茶節攤位與導引位置。一般居民與活動開場狀態都要看，避免同點疊人。
-- `storage.js` 使用 `nccu100.campus65.` 前綴，同源首次讀取時複製本機訪客的 `playerKeys`，用 `imported` 避免重匯。預覽停用雲端及模擬雲端。驗證遷移用全新瀏覽器環境，不要刪除正式進度。
+- 正式帳號與訪客沿用既有存檔鍵。舊檔續玩時保留任務、裝備與衣櫃，包含山上在內的舊站位一律從正門重新出發。只有存檔位置帶 `spot.map === 'campus65'` 才還原位置，仍需通過安全站位檢查。詳見 [續玩](../../src/systems/save.js) 與 [雲端快照](../../src/systems/cloud-save/snapshot.js)。無法解析的進度保留原檔，暫停存檔。
+- 獨立預覽的 `storage.js` 使用 `nccu100.campus65.` 前綴，同源首次讀取時複製本機訪客的 `playerKeys`，用 `imported` 避免重匯。預覽停用雲端及模擬雲端。驗證遷移用全新瀏覽器環境，不要刪除正式進度。
 
 ## 3．座標、碰撞和快速定位
 
@@ -84,14 +85,16 @@ npm test
 npm run build
 npm run build:campus65
 unset BASELINE ONLY_MOBILE ONLY_DESKTOP
+PLAYWRIGHT_CHANNEL=chrome npm run smoke:production
+PLAYWRIGHT_CHANNEL=chrome node scripts/cloud-google-smoke.mjs --production
 PLAYWRIGHT_CHANNEL=chrome npm run smoke:campus65
 PLAYWRIGHT_CHANNEL=chrome node scripts/campus65-aerial.mjs daonanRight daonanStair macInfo macJi badeDorm eastLaw
 ```
 
 - [模型檢查](model/walk/check.js) 在交接版本讀入 47 個場址、231 個白模分塊。101 塊完全相符、11 塊抬高底面、8 塊已知調整、111 塊獨立建模。另檢查 72 個站位、3,095 段模型碰撞牆、5,000 個碰撞比對點、43 條步道中心線共 23,311 點、4 條主要車道中心線共 14,449 點，以及 187 輛機車與周邊障礙。數量是基準，新增模型後會變動。
-- [整合測試](../../scripts/campus65-smoke.mjs) 自行啟動本機伺服器，檢查桌機、手機模擬、校門和橋上下層、集英樓階梯、東側及法學院、機車場、室內外往返、存檔和活動。居民 18 位，其中巡走 13 位，取樣 1,474 點。另查以真和四維道路口 741 點。輸出在 `test-results/campus65/`。
+- [整合測試](../../scripts/campus65-smoke.mjs) 自行啟動本機伺服器，檢查桌機、手機模擬、校門和橋上下層、集英樓階梯、東側及法學院、機車場、室內外往返、存檔和活動。居民 18 位，其中巡走 13 位，取樣 1,474 點。另查以真和四維道路口 741 點。正式版輸出至 `test-results/campus65-production/`，預覽版輸出至 `test-results/campus65/`。
 - [定點截圖](../../scripts/campus65-aerial.mjs) 用內建名稱選角度，輸出至 `test-results/aerial/`，可用 `AERIAL_DIR` 分開保存兩版。與步行測試依序執行，避免搶用 GPU。結果僅為該次視角的呼叫與面數，不能換算真機幀率。
-- [48 個目的地](validation/routes.csv) 是正門出發的額外量測，並非以上 smoke 每次重算的清單。行政站要等公車離站，渡賢橋要另查自動換場，達賢公車站終點偏差約 0.55 公尺。
+- [48 個目的地](validation/routes.csv) 是 v2.43 預覽版從正門出發的額外量測，正式版另補回大智樓側階梯，並非以上 smoke 每次重算的清單。行政站要等公車離站，渡賢橋要另查自動換場，達賢公車站終點偏差約 0.55 公尺。
 
 ## 5．資料來源及後續優先順序
 

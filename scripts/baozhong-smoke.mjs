@@ -29,7 +29,7 @@ const nextPhase = name => {
   console.log('包種茶節開始：' + name);
 };
 try {
-  browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, args: process.env.PLAYWRIGHT_CHANNEL ? ['--ignore-gpu-blocklist'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
   page.setDefaultTimeout(60000);
   const errors = [];
@@ -129,9 +129,9 @@ try {
   nextPhase('政大之聲電台');
   assert.equal(await page.evaluate(() => window.__bz26.host.bubble), null, '參加後邀請泡泡收掉');
   await page.waitForFunction(() => window.__bz26radio?.active);
-  const radio = await page.evaluate(() => { const r = window.__bz26radio; return { x: r.placement.x, z: r.placement.z, conflicts: r.placement.conflicts.length, box: r.placement.box }; });
+  const radio = await page.evaluate(() => { const r = window.__bz26radio; return { x: r.placement.x, conflicts: r.placement.conflicts.length, box: r.placement.box }; });
   assert.equal(radio.conflicts, 0, '電台棚位置不能壓到既有物件');
-  await page.evaluate(([x, z]) => { window.__game.teleport(x + 0.9, z + 0.45); window.__game.state.yaw = Math.PI / 2; }, [radio.box.x1, radio.z]);
+  await page.evaluate(([x, z]) => { window.__game.teleport(x + 0.45, z - 0.9); window.__game.state.yaw = Math.PI; }, [radio.x, radio.box.z0]);
   await page.waitForFunction(() => window.__game.state.near?.label === '和主播說話');
   await page.screenshot({ path: path.join(root, 'test-results/baozhong-radio-booth.png') });
   await page.keyboard.press('e'); await page.locator('#dlg').waitFor({ state: 'visible' });
@@ -155,7 +155,7 @@ try {
   assert.equal(pg.conflicts, 0, '跨域學程帳篷位置不能壓到既有物件');
   assert.deepEqual(pg.npcs.map(n => n.id), ['P01', 'P02', 'P03', 'P04', 'P05'].map(id => `bz26-pg-${id}`), 'v2.02 五格（含運動學程）');
   const p04 = pg.npcs.find(n => n.id === 'bz26-pg-P04');
-  await page.evaluate(([x, z]) => { window.__game.teleport(x + 0.6, z); window.__game.state.yaw = Math.PI / 2; }, [pg.box.x1, p04.z]);
+  await page.evaluate(([x, z]) => { window.__game.teleport(x, z + 0.6); window.__game.state.yaw = 0; }, [p04.x, pg.box.z1]);
   await page.waitForFunction(() => window.__game.state.near === window.__bz26programs.programNpcs[3].spot);
   await page.screenshot({ path: path.join(root, 'test-results/baozhong-programs-tent.png') });
   await page.keyboard.press('e'); await page.locator('#dlg').waitFor({ state: 'visible' });
@@ -169,9 +169,9 @@ try {
   await page.waitForFunction(() => window.__bz26.flags().has('bz26_pg_P04') && window.__bz26.flags().has('bz26_pgpf_P04'));
   await finishDialog();
   // 友校（v2.02 搬到中文系東邊，F03、F04 並排）：清華交流大使翻開學系清單；F03 引路人主持友校配對。
-  // 站在交流大使正前方 1 公尺、面向他（帳篷正面朝向 rotY −0.1781）。
+  // 四維道兩排攤位面對面，站在交流大使前方半公尺，面向攤位。
   nextPhase('友校交流');
-  const facePartner = s => { const th = -0.1781; window.__game.teleport(s.x + Math.sin(th), s.z + Math.cos(th)); window.__game.state.yaw = th; };
+  const facePartner = s => { window.__game.teleport(s.x, s.z + 0.5); window.__game.state.yaw = 0; };
   await page.evaluate(`(${facePartner})(window.__bz26programs.partnerNpcs[0].spot)`);
   await page.waitForFunction(() => window.__game.state.near === window.__bz26programs.partnerNpcs[0].spot);
   await page.keyboard.press('e'); await page.locator('#dlg').waitFor({ state: 'visible' });

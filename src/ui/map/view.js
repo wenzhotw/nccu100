@@ -317,6 +317,6 @@ export function closeMap() { cancelAnimationFrame(frame); frame = 0; pick = null
 onGuide(() => { if (!frame) return; whereAmI(); collect(); if (pick?.kind === 'goal') pick = goalMark; replan(); });
 export const focusStage = () => stage.focus({ preventScroll: true });
 /** 給測試看 */
-export const mapState = () => ({ map, me: { ...me }, s, min, W, H, tx, ty, pick: pick && { name: pick.name, kind: pick.kind, id: pick.id }, goal: goalMark && { x: goalMark.x, z: goalMark.z, map: goalMark.map, title: goalMark.title }, hints: hints.map(h => h.id), things: things.map(p => p.kind), photo: photo.classList.contains('on'),
+export const mapState = () => ({ map, places: PLACES[map].places, me: { ...me }, s, min, W, H, tx, ty, pick: pick && { name: pick.name, kind: pick.kind, id: pick.id }, goal: goalMark && { x: goalMark.x, z: goalMark.z, map: goalMark.map, title: goalMark.title }, hints: hints.map(h => h.id), things: things.map(p => p.kind), photo: photo.classList.contains('on'),
   mine: mine && { done: mine.way.done, none: !!mine.way.none, straight: !!mine.way.straight, meters: mine.way.meters, via: mine.via, pts: mine.way.pts.length }, waits: waits && { done: waits.way.done, meters: waits.way.meters },
   at: (x, z, y = heightOf(map)?.(x, z) || 0) => [toX(shot, x) * s + tx, toY(shot, z, y) * s + ty] });

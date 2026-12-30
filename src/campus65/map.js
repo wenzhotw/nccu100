@@ -51,7 +51,7 @@ const destinations = {
   'fengyu-hall': 'fengyu', 'lohas-hall': 'lohas', 'swimming-hall': [219.92, 17.68], jingtang: 'education',
   shezi: 'social', 'zhuangjing-1': 'one', 'roman-plaza': 'roman', 'octagon-pavilion': 'octagon',
   'guofu-hall': 'guofu', 'zhixi-hall': 'zhixi', 'daren-hall': 'daren', 'dayong-hall': 'dayong',
-  'shady-walk': 'west', 'zonghe-passage': 'zh-wall', 'dazhi-hall': 'dazhi', 'journalism-hall': 'journal',
+  'shady-walk': 'west', 'zonghe-passage': 'zh-wall', 'dazhi-hall': 'dazhi', 'dazhi-steps': [-113.8, -89.2], 'journalism-hall': 'journal',
   'xuesi-hall': 'xuesi', 'yixian-hall': 'yixian', 'zhuangjing-inner': 'dorm', 'zhuangjing-9': 'nine',
   'scooter-court': [-123.53, -117.96], 'daonan': [-193.1, -128.3],
   'siwei-tennis': 'tennis', baseball: [-151, 201], basketball: [-170, 76], ...campusStops,

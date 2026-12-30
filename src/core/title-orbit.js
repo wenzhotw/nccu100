@@ -1,7 +1,8 @@
 // 延用原本的校園環視路線。每 30° 設一個高度，從正門往東繞一圈。
 // 行政大樓、商學院與研究大樓前先爬升，開闊處再下降。建築改建後以
 // scripts/title-clearance-smoke.mjs 檢查淨空，首頁不用掃描模型。
-const heights = [42, 27, 33, 40, 39, 37, 29, 28, 40, 47, 47, 53];
+import { campus65 } from '../campus65/coords.js';
+const heights = [42, 27, 33, 40, 39, 37, 29, 28, campus65 ? 43 : 40, 47, 47, 53];
 const speed = 0.07;
 export const orbitSeconds = 2 * Math.PI / speed;
 
