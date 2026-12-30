@@ -59,10 +59,25 @@ try {
  await page.locator('#mapHost .cm-go').evaluate(b=>b.click());
  await page.waitForFunction(()=>document.getElementById('mapw').hidden&&__guide.own());
  await page.evaluate(()=>__guide.release());
+ for(const [id,name,x,z] of [['business-school','商學院',112.75,-55.95],['research-building','研究大樓',87.98,-108.24]]){
+   await page.keyboard.press('m');
+   const mark=page.locator('#mapHost [data-place="'+id+'"]').first();
+   await mark.waitFor({state:'attached'});
+   await mark.evaluate(b=>b.click());
+   await page.locator('#mapHost .cm-go').evaluate(b=>b.click());
+   await page.waitForFunction(()=>document.getElementById('mapw').hidden&&__guide.own(),null,{timeout:12000});
+   const arrival=await page.evaluate(([x,z])=>{
+     const goal=__game.campus65.fromBase(x,z), flag=__guide.own();
+     __guide.release();
+     return {zone:__game.zoneOf(flag),error:Math.hypot(flag.x-goal.x,flag.z-goal.z)};
+   },[x,z]);
+   console.log('地圖帶路',name,arrival);
+   assert.ok(arrival.zone===name&&arrival.error<.55,name);
+ }
  const routes=await page.evaluate(async()=>{
    const {pos,spots,campus65:{fromBase}}=__game, plan=await __guide.planner();
    const targets=Object.fromEntries(['siwei-hall','business-1f','gym','swimming-hall','zonghe-library','uphill-campus','uphill-teaching'].map(id=>[id,spots.find(s=>s.id===id+'-enter')]));
-   Object.assign(targets,{library:fromBase(108.6,-30),roman:fromBase(-49.2,-29.8),track:fromBase(-40.7,70.5),fountain:fromBase(50.1,-84.4),admin:fromBase(1.42,-46.6),
+   Object.assign(targets,{research:fromBase(87.98,-108.24),library:fromBase(108.6,-30),roman:fromBase(-49.2,-29.8),track:fromBase(-40.7,70.5),fountain:fromBase(50.1,-84.4),admin:fromBase(1.42,-46.6),
      info:fromBase(-9.16,-78),education:fromBase(265.8,-14),tennis:fromBase(31.68,83),bridge:fromBase(146.15,67)});
    const results={};
    for(const [id,target] of Object.entries(targets)) {
@@ -114,13 +129,35 @@ try {
  console.log('濟賢橋雙層碰撞',deck);
  assert.ok(deck.upper.free&&Math.abs(deck.upper.y-5.85*.8125)<.001);
  assert.ok(deck.lower.free&&deck.lower.y<.03&&!deck.rail.free&&deck.underRail.free);
+ // 先沿四維道邊緣和排水帶檢查整合後的碰撞，再實際從廣場走進門廊。
+ const commerce=await page.evaluate(()=>{
+   const {spots,heightAt,teleport,state,campus65:{fromBase,canStand}}=__game;
+   const entrance=spots.find(s=>s.id==='business-1f-enter'), goal=fromBase(112.75,-55.95);
+   for(const z of [-49.22,-50.18])for(let i=0;i<=510;i++){
+     const x=87+i*.1, p=fromBase(x,z), y=heightAt(p.x,p.z,null,0);
+     if(y>.03||!canStand({...p,y},null)) throw Error('商院前通行受阻 '+[x,z,y]);
+   }
+   const start=fromBase(112.75,-49.2);
+   teleport(start.x,start.z); state.yaw=Math.PI;
+   return {doorError:Math.hypot(entrance.x-goal.x,entrance.z-goal.z),platform:fromBase(112.75,-54.4).z};
+ });
+ assert.ok(commerce.doorError<.01);
+ await page.keyboard.down('w');
+ try{
+   await page.waitForFunction(z=>__game.pos.z>z&&__game.pos.y>1.07,commerce.platform,{timeout:15000});
+ }finally{await page.keyboard.up('w')}
+ console.log('四維道與排水帶淨空 1022 點，步行上商院平台',await page.evaluate(()=>__game.pos.toArray()));
+ await page.waitForFunction(()=>__game.state.near?.id==='business-1f-enter'&&!document.querySelector('#banner.on'),null,{timeout:10000});
+ assert.equal(await page.textContent('#locname'),'商學院');
+ await page.screenshot({path:dir+'/commerce-landing.png'});
  const checkDoors=await page.evaluate(()=>{
    const {world,spots,campus65:{canStand}}=__game;
    return Object.entries(world.interiors).filter(([,d])=>d.returnTo&&!d.returnRoom).map(([id,d])=>[id,canStand(d.returnTo,null),d.entrance?.auto||!d.entrance||canStand(d.entrance,null)]);
  });
  console.log('回程與入口可站立',checkDoors);
  const visit=async(id,way='door')=>{
-   await page.evaluate(({id,way})=>{
+   if(way==='walk')await page.keyboard.press('e');
+   else await page.evaluate(({id,way})=>{
      const {spots,teleport}=__game;
      const spot=spots.find(s=>s.id===(way==='bus'?'uphill-campus-enter':way==='gate'?'dah-gate-bus':id+'-enter'));
      if(!spot?.ok()) throw Error('無法進入 '+id);
@@ -146,9 +183,11 @@ try {
    },id);
    console.log('往返',...result,out);
    assert.ok(out.clear&&out.error<.5,id);
+   if(id==='business-1f')assert.ok(Math.abs(out.y-1.105)<.02,'離開商院須站在門廊平台');
    return out;
  };
- for(const id of ['siwei-hall','business-1f','zonghe-library','gym','swimming-hall']) await visit(id);
+ await visit('business-1f','walk');
+ for(const id of ['siwei-hall','zonghe-library','gym','swimming-hall']) await visit(id);
  await page.evaluate(()=>{
    const {teleport,campus65:{fromBase},state}=__game;
    const p=fromBase(-22.42,200.6);teleport(p.x,p.z);state.yaw=0;

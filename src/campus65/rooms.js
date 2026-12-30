@@ -4,7 +4,7 @@ import { circC } from '../core/collision.js';
 import { canvasTex, toon } from '../render/kit.js';
 import { createGateBusStop } from '../world/buildings/dah-hsian/gate-bus-stop.js';
 import { mountDahTransit } from '../world/buildings/dah-hsian/transit.js';
-import { fromBase } from './coords.js';
+import { commerceDoor, fromBase } from './coords.js';
 import { campusStops } from './stops.js';
 
 export const gate = fromBase(...campusStops['gate-bus']);
@@ -12,7 +12,7 @@ export const gate = fromBase(...campusStops['gate-bus']);
 // 各門廳的互動點和離開時的站立點。房內入口及返回上一層的座標沿用原定義。
 const doors = {
   'siwei-hall': [49, -26.9, 49, -29.8],
-  'business-1f': [112.75, -52.5, 112.75, -49.8],
+  'business-1f': [...commerceDoor, 112.75, -54.18],
   'gym': [-67.588, 115.019, -65.16, 113.26],
   'swimming-hall': [219.92, 17.68, 219.92, 15.4],
   'zonghe-library': [-112.003, 29.41, -112.003, 26.918],

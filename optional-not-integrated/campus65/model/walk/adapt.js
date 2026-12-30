@@ -6,7 +6,7 @@ import {portico} from './portico.js';
 import {libraryFront} from './library-front.js';
 import {makeLion} from './lions.js';
 import {buildExterior} from './siwei-front.js';
-import {businessParts} from './commerce.js';
+export {commerce} from './commerce.js';
 import {buildTower} from './tower.js';
 import {lawParts,lawRoof} from './law.js';
 
@@ -61,34 +61,6 @@ export function setLionActor(fn){ actor=fn }
 export function lion(x,z,s){
  if(actor){actor(makeLion(-s),x,z,-s);return}
  fit(()=>scene.add(makeLion(-s)),v=>v.set(x-v.x*1.15,2.402+v.y*1.15,z-v.z*1.15),53);
-}
-export function commerce(k){
- // 基座與上部塔樓寬度不同。白模有不對稱北翼，保留整段體積和天井。
- const cx=112.75,cz=-53.59;
- fit(businessParts,v=>{
-  const upper=v.y>9.98&&v.z>2.42;
-  const x=upper?113.38-v.x*1.043:cx-v.x*1.101;
-  const z=upper?-53.396-(v.z-4)*.67:cz-v.z*.655+.126;
-  return v.set(x,v.y<=10?v.y*.94:9.4+(v.y-10)*1.012,z)
- });
- for(const s of [-1,1]){
-  k.wall(cx+s*9.47,-49.93,.88,7.09);
-  for(const u of [2,6])k.wall(cx+s*1.101*u,-49.146,1.32,.8);
- }
- // 四柱雨棚正面留白。院名在後方塔樓和階梯右側的石牆。
- const glass=k.paint(256,256,(g,w,h)=>{
-   g.fillStyle='#384754';g.fillRect(0,0,w,h);
-   for(let i=0;i<4;i++){
-    g.fillStyle=['#517487','#7194a6','#547582','#487281'][i];g.fillRect(5+i*62,10,58,237);
-    g.fillStyle='#b6c6cc';g.fillRect(i*62+4,12,4,236);g.fillRect(i*62+5,65,62,5)
-   }
-   g.fillStyle='#c6af84';for(let n of [118,134])g.fillRect(n,139,4,48)
- },false);
- k.plane(cx,2.885,-53.26,3.32,3.13,glass);
- k.box(cx,1.346,-52.83,3.36,.042,.94,'#87353d',.008,.016);
- k.box(cx,.656,-51.13,18.01,1.31,4.825,'#b9b4ac');
- k.wall(cx+14.865,-45.47,9.47,1.05);
- k.floor((x,z)=>Math.abs(x-cx)<9.01&&z>-53.9&&z<-46.76?Math.min(7,1+Math.floor((-46.76-z)/.3275))*.188:0);
 }
 export function computer(k){
  // 白模塔樓沿斜向立面接後方折翼，圓柱留在東側，石牌移出行人動線。

@@ -51,6 +51,15 @@ const label=row=>row.b.code+'['+row.i+']';
 const pretty=n=>Number.isFinite(n)?n.toFixed(4):'n/a';
 function compare(row,r){
  const {p,holes,base,top,b,i}=row;
+ // 保留原輪廓的每個頂點。只允許商院基座在指定邊插入這四個轉角。
+ if(b.code==='B08'&&i===0){
+   const porch=p.slice();
+   porch.splice(17,0,[103.75,-53.62],[103.75,-56.9],[121.75,-56.9],[121.75,-53.61]);
+   if(contourError(porch,r.p)>EPS||!equalHoles(holes,r.holes)||!close(top,r.top)||!close(base,r.base))return;
+   const [x,z]=p[16],[u,v]=p[17];
+   const depth=Math.max(...porch.slice(18,20).map(([a,b])=>Math.abs((u-x)*(b-z)-(v-z)*(a-x))/Math.hypot(u-x,v-z)));
+   return {type:'adjust',why:'商院低層門廊內縮／recessed commerce entrance',outer:depth,opening:true,ht:true,bt:true,r}
+ }
  const outer=contourError(p,r.p);
  if(!Number.isFinite(outer)||outer>4)return;
  const same=outer<=EPS,opening=equalHoles(holes,r.holes);

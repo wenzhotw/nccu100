@@ -1,4 +1,4 @@
-import { campus65, fromBase, model, safePoint } from './coords.js';
+import { campus65, commerceDoor, fromBase, model, safePoint } from './coords.js';
 import { campusStops } from './stops.js';
 
 // 正式遊戲的兩軸都朝白模反方向。大地圖和小地圖共用同一份俯視投影。
@@ -45,9 +45,9 @@ export function campusMap(shot) {
 
 // 文字放在建物中心，帶路則走到門口或試走已驗過的站位。
 const destinations = {
-  'main-gate': 'gate', 'siwei-hall': [49, -26.9], library: [108.6, -22], 'business-school': [112.75, -52.5],
+  'main-gate': 'gate', 'siwei-hall': [49, -26.9], library: [108.6, -22], 'business-school': commerceDoor,
   'admin-building': 'admin', gym: [-67.588, 115.019], 'law-school': 'law', zonghe: 'zh-front', track: 'field',
-  'computer-center': 'computer', 'info-building': 'info', 'jiying-hall': 'jiying', 'research-building': 'research',
+  'computer-center': 'computer', 'info-building': 'info', 'jiying-hall': 'jiying', 'research-building': [87.98, -108.24],
   'fengyu-hall': 'fengyu', 'lohas-hall': 'lohas', 'swimming-hall': [219.92, 17.68], jingtang: 'education',
   shezi: 'social', 'zhuangjing-1': 'one', 'roman-plaza': 'roman', 'octagon-pavilion': 'octagon',
   'guofu-hall': 'guofu', 'zhixi-hall': 'zhixi', 'daren-hall': 'daren', 'dayong-hall': 'dayong',

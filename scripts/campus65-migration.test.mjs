@@ -11,7 +11,7 @@ function memory(raw) {
 }
 test('一般入口不開啟 Campus65，白模與遊戲座標雙向換算一致',()=>{
   assert.equal(campus65,false);
-  for(const [x,z] of [[45.8,-133.3],[112.75,-52.5],[-21.45,210.5],[304.16,-53.23]]) {
+  for(const [x,z] of [[45.8,-133.3],[112.75,-55.95],[-21.45,210.5],[304.16,-53.23]]) {
     const p=fromBase(x,z), q=toBase(p.x,p.z);
     assert.ok(Math.hypot(q.x-x,q.z-z)<1e-8);
   }
@@ -21,7 +21,7 @@ test('山下存檔只複製一次，重開、刪除進度及更換衣櫃不回�
   for(const key of playerKeys.slice(1)) old.setItem(key,'old');
   const store=createCampusStorage(old);
   const expected=JSON.parse(raw);
-  expected.spot={...fromBase(112.75,-52.5),yaw:1.25};
+  expected.spot={...fromBase(112.75,-55.95),yaw:1.25};
   assert.deepEqual(JSON.parse(store.getItem(GAME_KEY)),expected);
   for(const key of playerKeys.slice(1)) {
     assert.equal(store.getItem(key),'old');

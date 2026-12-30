@@ -7,6 +7,17 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const dir=process.env.AERIAL_DIR || 'test-results/aerial';
 mkdirSync(dir,{recursive:true});
 const views={
+  commerce:[112.7,20,-11,112.7,20,-53.5],
+  porch:[112.75,2.4,-36,112.75,5.84,-55.6],
+  plaque:[126.7,2.12,-44.6,121.3,2.88,-53.35],
+  passage:[137,3.1,-47,111,1.8,-48.6],
+  setback:[118,26,-45,118,0,-49.6],
+  vestibule:[112.75,2.95,-50.75,112.75,3.18,-56.9],
+  gateWall:[36,16,-120,72,16,-116],
+  gateSign:[40,3,-147,73,14,-116],
+  researchDoor:[87.98,2.5,-97,88,5,-109],
+  researchRoad:[89,7,-158,88,11,-125],
+  researchWing:[86.5,4,-97,87.8,9,-107],
   gate:[49,87,-170,49,1,-82],
   info:[-11,28,-35,-10,5,-72],
   court:[-14,10,-40,-8,3,-72],

@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {crown,southRoof} from './zh-crown.js';
 import {north} from './north.js';
+import {researchFace} from './research.js';
 const pi=Math.PI, cream='#f0eee3', slate='#415367', brass='#d2ad63', sill='#c4c6bd', teal='#337d71';
 const roman='"Noto Serif TC","Songti TC",serif';
 // 首層入口由零起算的量體及邊號標定。確認折線轉向後才取邊，凹形開口也朝外。
@@ -11,7 +12,7 @@ const styles={
   5: ['ribbon','#e2dccb','#39978d',3, 0,1],
   8: ['square','#dec9af','#ae674f',3, 0,16],
   9: ['ribbon','#b16f52','#dbc29e',7, 5,2],
-  10:['slit','#e1d4bc','#b59c7d',8, 0,7],
+  10:['lab-slim','#e6e6df','#a8b5b2',9, 0,7],
   11:['fins','#dfddcf','#617977',4, 0,4],
   13:['lattice','#e9d8c5','#aa765a',4, 0,4],
   15:['stone','#c5c3b9',teal,2, 0,12],
@@ -74,17 +75,24 @@ function tile(k,type,wall,accent){
      r('#b6d3d5',24,46,16,48);r('#90b0be',47,47,15,48);
      r('#b3b1a4',14,102,100,7);r(cream,14,102,100,4)
    }else if(type==='blockglass'){
-     r('#96afb0',0,0,128,128);
+     r('#a3acb5',0,0,128,128);
      for(let x=0;x<128;x+=16)for(let y=0;y<128;y+=16){
-       r('#647d7e',x,y,14,14);r('#afc4bc',x+2,y+2,11,11);r('#dae3cf',x+3,y+3,9,2);r('#829c9b',x+4,y+9,7,3)
+       r('#85949f',x,y,14,14);r('#c3ced3',x+2,y+2,11,11);r('#e7edeb',x+3,y+3,9,2);r('#a6b0be',x+4,y+9,7,3)
      }
    }else if(type==='lab-wide'||type==='lab-slim'){
-     r('#e6dfce',0,0,128,128);
-     for(let j=0;j<128;j+=6){r('#c9c2ae',0,j,128,1);r('#d6cfbd',j,0,1,128)}
+     r(wall,0,0,128,128);
+     for(let j=0;j<128;j+=6){r('#d6dbd6',0,j,128,1);r('#dfe0dd',j,0,1,128)}
      const wide=type==='lab-wide';
-     const x=wide?8:30,sw=128-2*x;
-     r('#b8ad9c',x-4,22,sw+8,79);r('#4a5f60',x,25,sw,70);r('#819c9b',x+3,26,sw-6,31);
-     r('#ded5bd',x,60,sw,3);r('#ddd6c5',62,25,3,70);r('#6b6055',x-4,95,sw+8,5)
+     const x=wide?9:42,sw=128-2*x;
+     r('#c2cecb',x-3,0,sw+6,128);
+     r('#a4aea9',x-3,21,sw+6,78);r('#435766',x,25,sw,70);r('#728e92',x+3,37,sw-6,55);
+     r('#a3bbc1',x+3,39,sw-6,14);
+     r('#eee9d9',x,33,sw,3);r('#ddd6c5',62,25,3,70);r('#8f9189',x-4,95,sw+8,4)
+   }else if(type==='lab-strip'){
+     r('#516371',0,0,128,128);
+     r('#8199a2',3,29,121,94);r('#afc5ca',3,29,121,21);
+     for(let i=0;i<4;i++)r('#dcded5',i*32,0,4,128);
+     r(cream,0,25,128,4);r(cream,0,120,128,7)
    }else if(type==='paired'||type==='bare'){
      r('#e2c3bd',0,0,128,128);
      r('#8f706d',0,0,128,4);r('#c2a29c',0,0,1,128);
@@ -395,54 +403,17 @@ function entranceSteps(k,f,u,width,landing,depth,count,rise,rails=false){
  }
 }
 
-// 政大記憶網的正面與左面照片。學思樓方向的窗格、玻璃磚與題字分開配置。
-function researchSide(k,F,j,len,H,mat,style){
- const {box:B,plane:P}=F;
- const fl=H/9, right=j===10,left=j===14, end=right||left, stone='#e6dfcc',cap='#796e5a',tile='#e1d9c5';
- const panels=end?2:3,pitch=(len-1.13)/panels;
- for(let n=0;n<panels;n++){
-   const u=(n-(panels-1)*.5)*pitch;
-   const inset=right&&n===0;
-   B(u,H/2,.036,pitch-.15,H-.15,.127,stone);
-   if(inset)continue;
-   if(left&&n===0){
-     P(u,H*.5,.143,pitch-.42,H-1.18,mat(style,'blockglass'),1,9);
-     for(let i=1;i<9;i++)B(u,fl*i,.28,pitch-.27,.21,.61,stone,.012);
-     continue
-   }
-   const wide=(!end&&((j===5&&n!==0)||(j===9&&n!==2)));
-   P(u,H*.5,.159,pitch-.14,H-.42,mat(style,wide?'lab-wide':'lab-slim'),1,9);
-   k.near(91,()=>{
-    for(let i=0;i<9;i++)B(u,fl*(i+.86),.286,pitch-.13,.139,.49,cap,.006)
-   })
- }
- if(right){
-   const u=-pitch*.5;
-   B(u,H*.5,.151,pitch-.18,H-.64,.21,tile,.009);
-   // 東面較靠八德道的一緣。從學思樓前望過去可以讀到四個獨立的大字。
-   P(u,H-6.06,.307,2.08,10.57,k.text('研究大樓',null,'#363434',192,876,roman))
- }
- B(0,H-.061,.17,len+.11,.33,.86,cap,.019,.04);
- B(0,.28,.16,len,.54,.46,'#a39985',.012);
- if(!end){
-  B(0,fl*6.05,.37,len+.24,.56,.98,stone,.014);
-  B(0,fl*6.05+.29,.4,len+.34,.085,1.03,cap);
-  B(0,fl*5.12,.38,len+.17,.5,.99,'#b9ab8f',.019);
-  for(let i=-3;i<=3;i++)k.ball(F.X(i*1.13,.44),fl*5.12+.44,F.Z(i*1.13,.44),.74,.32,.46,i%2?'#86a554':'#6d8c46')
- }
-}
-
-// 影片一 1636 至 1672 秒研究大樓正面有圍籬。沿用遊戲 research-building 的正常使用形態，
-// 退台、分段圓柱與屋面花池對齊兩座塔翼，不把施工鷹架當成永久立面。
+// 八德道面。保留主入口的圓柱、玻璃磚、柱燈與花台，樓名改在朝校門的一側。
 function researchPorch(k,F,style,mat,h){
  const {box:B,plane:P,wall:W,post:C,X,Z}=F;
- const cap='#625a50',coping='#ba9987',ecru='#efe6da',stone='#d1ac99',fl=h/9;
+ const cap='#737a79',coping='#b88d82',ecru='#e9e8df',stone='#cc9c89',fl=h/9;
  P(0,h*.5,.058,13.33,h-.22,mat(style,'lab-wide'),6,9);
  for(let side of [-1,1]){
-  const x=side*4.6;
-  B(x,fl/2,.82,4.08,fl,1.71,ecru,.017);
-  P(x,1.97,1.698,3.72,1.75,mat(style,'glass'),2);
-  W(x,.82,4.08,1.67);
+  // 左窗退到柱廊後，讓出坡道到中央平台的連續淨寬。
+  const x=side*4.6, depth=side<0?.76:1.67;
+  B(x,fl/2,depth/2,4.08,fl,depth,ecru,.017);
+  P(x,1.97,depth+.03,3.72,1.75,mat(style,'glass'),2);
+  W(x,depth/2,4.08,depth);
   for(let off of [1.87,5.44]){
    C(side*off,2.76,.306,fl*4,stone);
    W(side*off,2.76,.58,.58);
@@ -463,7 +434,7 @@ function researchPorch(k,F,style,mat,h){
  }
  B(0,1.61,.16,5.21,3.23,.38,'#363b39');
  P(0,1.58,.367,3.79,2.26,mat(style,'door'),2);
- // 正面只有白磁磚和方燈，樓名在高處東向牆。
+ // 正面只有白磁磚和方燈。
  const tile=k.paint(128,32,g=>{
   g.fillStyle='#eee8de';g.fillRect(0,0,128,32);g.fillStyle='#c3b9af';
   for(let i=0;i<16;i++)g.fillRect(i*8,0,.73,32);
@@ -477,10 +448,23 @@ function researchPorch(k,F,style,mat,h){
  }
  B(3.37,.238,2.836,2.39,.47,.49,'#836f64',.012);
  W(3.37,2.836,2.39,.49);B(3.37,.91,2.81,2.44,.075,.071,'#b6bbbe');
+ for(const u of [2.23,4.51])B(u,.676,2.81,.063,.464,.063,'#b6bbbe');
  for(let i=0;i<6;i++)k.ball(X(2.39+i*.384,2.836),.551,Z(2.39+i*.384,2.836),.216,.193,.151,i%2?'#629657':'#92b65f');
  P(5.98,1.373,1.745,.913,2.416,mat(style,'door'));
  P(6.544,1.373,1.748,.208,2.416,mat(style,'blockglass'));
  entranceSteps(k,F,0,3.13,2.24,1.13,3,.42);
+ // 左側坡道橫向藏在柱廊裡。坡頂在中央平台左緣，右側的花台仍在柱外。
+ const top=-1.565, run=2.81, rise=.42, mid=top-run/2;
+ const ramp=B(mid,rise/2-.06,1.57,Math.hypot(run,rise),.12,1.34,'#b3b2a7',.01);
+ ramp.rotation.set(0,F.a,Math.atan2(rise,run),'YXZ');
+ const rail=B(mid,.79+rise/2,.95,Math.hypot(run,rise),.06,.06,'#b6bbbe');
+ rail.rotation.copy(ramp.rotation);
+ for(let i=0;i<=3;i++)B(top-i*run/3,.39+rise*(1-i/3),.95,.05,.79,.05,'#b6bbbe');
+ const c=Math.cos(F.a),s=Math.sin(F.a);
+ k.floor((x,z)=>{
+  const u=(x-F.x)*c-(z-F.z)*s,v=(x-F.x)*s+(z-F.z)*c;
+  return u<top-run||u>top||Math.abs(v-1.57)>.67?0:rise*(1+(u-top)/run)
+ });
  for(const d of [-1,1]){
    k.ball(X(d*2.23,.573),2.63,Z(d*2.23,.573),.159,.159,.111,'#fff2c3',.012);
    for(let i=0;i<3;i++){
@@ -731,6 +715,8 @@ export function facades(k,buildings){
     if(n===27&&id===2)crown(k,face,p,h);
     // 主塔嵌入折翼前，先退讓出玻璃門廳與後縮的上層窗帶。
     if(n===20&&id===0)for(const p0 of p)if(p0[1]>-59)p0[1]-=1.91;
+    // 商院低層沿四維道第 16 邊開凹廊。牆段碰撞跟著內凹，塔樓維持原輪廓。
+    if(n===8&&id===0)p.splice(17,0,[103.75,-53.62],[103.75,-56.9],[121.75,-56.9],[121.75,-53.61]);
     k.poly(p,y,h,col,(t.holes||[]).map(l=>l.map(k.xy)));
     if(!pitched&&H>2)k.poly(p,h,h+.072,'#b6c1be',(t.holes||[]).map(l=>l.map(k.xy)));
     for(let j=0;j<p.length;j++){
@@ -746,7 +732,7 @@ export function facades(k,buildings){
          n===24&&id===0&&[3,6].includes(j) || n===25&&((id===2&&j===1)||(id!==2&&j===0)))continue;
       if(n===40&&id===0&&j===6)continue;
       if(n===44&&(id===3||id===0&&[4,5,6,7,8].includes(j)))continue;
-      if(n===10&&id===0&&[5,9,10,14].includes(j)){researchSide(k,F,j,len,h,mat,style);continue}
+      if(n===10&&researchFace(k,face,F,id,j,len,h,mat,style))continue;
       // 影片一 08:21、08:28 及 15:52。端牆中段兩道窄窗，玻璃左側留大面實牆。
       if(n===27&&id===2&&j>=10&&j<=19)continue;
       if(n===27&&(id===8&&(j===5||j===4)||id===1&&[6,7,8].includes(j))){
@@ -771,8 +757,8 @@ export function facades(k,buildings){
       }
       if(n===38 || n===46&&id===0 || n===45&&id===1&&[0,2].includes(j) ||
          n===47&&((id===0&&[3,19,25].includes(j))||(id===1&&j===0)||id===3))continue;
-      // 改建後的正門與塔樓窗帶由原版零件依白模對位，在這些面略過通用窗格。
-      if(n===8&&id<=1&&len>39&&z>-54 || n===20&&id===0&&len>14&&z>-59)continue;
+      // 商院退縮門廊、塔樓窗帶及電算中心有獨立立面，略過通用窗格。
+      if(n===8&&id===0&&j>=16&&j<=20 || n===8&&id===1&&j===16 || n===20&&id===0&&len>14&&z>-59)continue;
       const isFront=n!==27&&id===main&&j===entry;
       if(n===9&&isFront){yixianPorch(k,F,style,mat,h);continue}
       if(n===10&&isFront){researchPorch(k,F,style,mat,h);continue}

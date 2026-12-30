@@ -52,6 +52,17 @@ function checkPath([name,p]){
  if(!failure)console.log('通過',name,steps)
 }
 for(const p of paths)checkPath(p);
+// 以角色半徑橫掃四維道收邊與排水帶，避免院牌、臺階或花台又伸回路面。
+for(const z of [-49.22,-50.18])for(let i=0;i<=510;i++){
+ const x=87+i*.1;
+ assert.ok(!blocked(x,z)&&ground(worldX(x),worldZ(z))<.03,'商院前動線 '+[x,z]);
+}
+assert.ok(blocked(124.4,-51.57)&&blocked(112.75,-56.9),'院牌和內縮的門牆須擋人');
+for(let i=0;i<8;i++){
+ const y=ground(worldX(112.75),worldZ(-51.05-(i+.5)*.275));
+ assert.ok(Math.abs(y-(i+1)*.17*factor)<.001,'商院第 '+(i+1)+' 階');
+}
+console.log('商院前平面淨空 1022 點、院牌、門牆與 8 階高度通過');
 const [outer,inner]=D.buildings[28].parts.map(t=>t.p.map(xy));
 for(let i=0;i<8;i++){
  const a=(i+.5)/8;
