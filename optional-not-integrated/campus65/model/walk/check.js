@@ -1,3 +1,4 @@
+import {checkRoads} from './road-check.js';
 import {build,regions} from './site.js';
 import {recordPolygons} from './kit.js';
 import {auditWhiteModel} from './audit.js';
@@ -67,4 +68,5 @@ for(let i=0;i<5000;i++){
  const x=worldX(rnd()*560-210),z=worldZ(rnd()*409-140),r=[.136,.4,.64][i%3];
  assert.equal(hit(x,z,r),hit(x,z,r,0,true))
 }
-console.log('碰撞格網與逐牆判斷相符 5000 點')
+console.log('碰撞格網與逐牆判斷相符 5000 點');
+checkRoads();

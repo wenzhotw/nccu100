@@ -41,6 +41,8 @@ function setCam(i){
 function updateCamera(){
  const u=Math.sin(heading),v=Math.cos(heading);
  const game=cam===1,air=cam===2;
+ // 隨鳥瞰高度調整近裁面，讓高處的地坪與標線保有深度精度。步行鏡頭仍能貼近建築。
+ camera.near=air?T.MathUtils.clamp(-dist*Math.sin(tilt)*.04,.09,5):.09;
  scene.fog.near=air?148:57;scene.fog.far=air?323:149;
  let r=game?dist*Math.cos(tilt):dist;
  const h=game?.9-dist*Math.sin(tilt):lift;

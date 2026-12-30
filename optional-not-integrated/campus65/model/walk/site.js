@@ -10,59 +10,18 @@ import {westDetail} from './west-detail.js';
 import {front} from './admin.js';
 import {garden} from './garden.js';
 import {hall} from './hall.js';
-import {k,bake,hit,xy,chunks,resizeCampus} from './kit.js';
+import {k,bake,finishPaving,hit,xy,chunks,resizeCampus} from './kit.js';
+import {buildRoads} from './road-surfaces.js';
+import {makePaving} from './road-materials.js';
 import {landscape} from './landscape.js';
 const {flat,wall,poly,box,cyl,plane,ball,near,tree,paint,text}=k;
 const pi=Math.PI,red='#db5b49',blue='#2b5388',milk='#fcf4dd',stone='#d3d2c6',deep='#334352',sage='#739b56';
 let seed=3403;
 const rand=()=>((seed=seed*16807%2147483647)-1)/2147483646;
-function paving(){
- function repeat(m,u,v){m.map.wrapS=m.map.wrapT=1000;m.map.repeat.set(u,v);return m}
- function bricks(n,row,col,grid,mosaic=false){
-  return paint(512,512,(g,w,h)=>{
-   let u=w/n,v=h/row;g.fillStyle=grid;g.fillRect(0,0,w,h);
-   for(let i=0;i<n;i++)for(let j=0;j<row;j++){
-    const k=Math.floor(Math.abs(i-n/2)+Math.abs(j-row/2));
-    const accent=mosaic&&(k===11||k===12||k===7&&(i+j)%5<3||(k<=2)||(i+j)%17===0&&k===18);
-    const idx=(i*11+j*17+i*j*3)%col.length;
-    g.fillStyle=accent?['#73787d','#8b8f8b','#6a7171'][idx%3]:col[idx];
-    g.fillRect(i*u+1,j*v+1,u-1.45,v-1.45)
-   }
-  })
- }
+function paving(materials){
  flat(0,-.08,0,1250,1250,'#8bbd61');
  flat(0,0,-50,700,420,'#99cd66');
- const paver=bricks(24,24,['#c4c6c2','#bebfbc','#d6d3c7','#c7c8c1','#bfc1bf','#d5d1c6'],'#919696',true);
- const apron=bricks(24,24,['#c9c9c1','#c1c3be','#cdcac2','#b3b6b2','#d3d0c7'],'#919698');
- const tan=bricks(12,12,['#d3baa1','#efe2c0','#dcceb7','#d0c1a8','#ddcdb6'],'#aba090');
- const road='#666d79';
- flat(59,.009,-38.6,171,28,repeat(apron,23,4));
- flat(59,.021,-44.12,170,10.35,repeat(paver,32,2));
- for(let side of [-1,1]){
-  flat(59,.023,-44.12+side*5.24,170,.16,'#888e95');
-  flat(59,.023,-44.12+side*5.43,170,.12,'#fcf5dc');
- }
- for(let x=-21;x<142;x+=10.63)for(let z of [-50.35,-37.78]){
-   flat(x,.023,z,.37,.37,deep,pi/4);
-   flat(x,.024,z,.18,.18,stone,pi/4)
- }
- flat(49.78,.013,-87.2,17.8,93.6,repeat(tan,4,20));
- flat(49.78,.018,-86.6,10.45,74.3,stone);
- for(let s of [-1,1])flat(49.78+s*4.56,.019,-86.6,.26,74.3,'#f7edce');
- flat(49.78,.02,-74.6,15,11.8,'#ecdcc2');
- const walk=bricks(15,15,['#dfd7c4','#d8cfc3','#e5dccb','#c5c1b3'],'#ac9a85');
- flat(47.6,.016,-103.05,196,7.6,repeat(walk,48,2));
- flat(47.91,.018,-103.1,195.7,4.4,'#d6d3c9');
- flat(-50,.013,-89.25,9.1,94.3,repeat(bricks(10,10,['#c89378','#cb9a81','#e2b390','#d49f84'],'#a98275'),4,36));
- flat(-50,.016,-89.25,5.4,94.3,road);
- flat(-96,.015,-44.5,141,11.2,repeat(bricks(12,12,['#d6d2bd','#cdcaba','#bcb8aa','#e2dbc8'],'#aba698'),45,4));
- flat(-96,.019,-44.5,141,5.9,'#989ea2');
- for(let [x,z,w,d] of [[-25.72,-14.9,5.2,59],[27.4,11,6,94],[69.8,11,5.3,94],[10,-77,4.5,49],[19,-79,3.7,45]]){
-  flat(x,.012,z,w+3.1,d+1.7,stone);flat(x,.014,z,w,d,road)
- }
- for(let i=-14;i<13;i++)flat(i*4.6-101,.022,-44.5,2,.11,milk);
- for(let x of [-54,-46])for(let z of [-102,-44.5])for(let i=-2;i<=2;i++)flat(x,.025,z+i*.98,2.6,.46,milk);
- for(let z of [-109,-98,-50])for(let i=-2;i<=2;i++)flat(-50+.98*i,.024,z,.46,2.7,milk);
+ buildRoads(k,materials)
 }
 function park(){
  function lamp(x,z){
@@ -156,9 +115,11 @@ export function build(){
  section('綜合院館穿堂',()=>zhPassage(k));
  section('校舍',()=>facades(k,group(3,5,8,9,10,11,13,15,16,17,18,19,20,21,22,23,24,25,27,28,38,39,40,41,42,44,45,46,47)));
  section('羅馬廣場與運動區',()=>sports(k,group(6,12,26,29,30,31,32,33,35)));
- section('四維道與八德道',()=>{paving();park()});
+ const materials=makePaving(k);
+ section('四維道與八德道',()=>{paving(materials);park()});
  section('東側校舍',()=>eastDetail(k,D));
  section('西側校舍',()=>westDetail(k,D));
- section('環校道路與醉夢溪',()=>landscape(k,D,hit));
+ section('環校道路與醉夢溪',()=>landscape(k,D,hit,materials));
+ section('道路與人行鋪面',finishPaving);
  resizeCampus(65);
 }

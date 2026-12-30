@@ -673,8 +673,8 @@ function footbridge(k,face,p,y,h){
    k.wall(dx,z+.63,.161,.161)
   }
  }
- k.flat(x,.0205,z-3.31,15.74,9.21,'#c9c4b8');
- for(let j=-2;j<=2;j++)k.flat(x,.023,-103.1+j*.834,2.86,.424,'#fbf8eb');
+ // 橋下沿用八德道的柏油與兩側鋪磚，行穿線對準天橋入口。
+ for(let j=-2;j<=2;j++)k.flat(x,.034,-103.1+j*.834,2.86,.424,'#fbf8eb');
  k.near(64,()=>{
   for(let i=0;i<10;i++){
    const dz=z+.85+i*1.03;

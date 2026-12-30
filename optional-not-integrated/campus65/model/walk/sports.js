@@ -144,12 +144,13 @@ const vineTex = () => canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#4f6b2e'
    }
   })
  }
- tiles.map.repeat.set(3,3);
- for(let i=-2;i<=2;i++)k.flat(X+i*6.42,.033,Z-3.25,6.42,6.5,tiles);
+ tiles.name='road:roman';tiles.map.repeat.set(3,3);
+ // 靠東的一片退到新鋪面下方，路緣隨斜線收邊。
+ for(let i=-2;i<=2;i++)k.flat(X+i*6.42,i===2?.017:.033,Z-3.25,6.42,6.5,tiles);
  k.flat(X,.033,Z-8.45,6.42,3.9,tiles);
  for(const s of [-1,1]){
   const x=X+s*(RO+2.45);
-  for(let i=0;i<4;i++)k.flat(x,.031,-31.07+i*6.4,3.7,6.4,tiles);
+  for(let i=0;i<4;i++)k.flat(x,s>0&&i===0?.017:.031,-31.07+i*6.4,3.7,6.4,tiles);
   k.tree(x+s*.9,-25.44,.89);k.tree(x+s*.9,-15.1,1.03);
   seat(frame(k,x+s*.98,-20.16,s*PI/2),0,.028,0,2.32)
  }

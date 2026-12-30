@@ -1,3 +1,5 @@
+import {asphalt} from './road-materials.js';
+import {cutRoads} from './road-cut.js';
 import * as T from 'three';
 import {scene} from '../src/core/engine.js';
 import {toon, basic, OUT, BOX, SPH, canvasTex, GRAD} from '../src/render/kit.js';
@@ -51,7 +53,17 @@ function ball(x,y,z,rx,ry,rz,col,out=0){
  const m=part(SPH,x,y,z,col,out,0,rx,ry,rz);if(rx<5)m.userData.small=true;return m
 }
 function plane(x,y,z,w,h,col,yaw=0){return part(planes,x,y,z,col,0,yaw,w,h,1)}
-function flat(x,y,z,w,d,col,yaw=0){const m=plane(x,y,z,w,d,col);m.rotation.set(-Math.PI/2,yaw,0,'YXZ');return m}
+// 分區建模時暫存道路，等各區路口都齊了再一起裁切。仍保留每件的區名與顯示距離。
+const roadParts=[];
+function flat(x,y,z,w,d,col,yaw=0){
+ const m=plane(x,y,z,w,d,col);
+ m.rotation.set(-Math.PI/2,yaw,0,'YXZ');
+ if(col===asphalt||col?.name?.startsWith('road:'))roadParts.push(pending.pop());
+ return m
+}
+export function finishPaving(){
+ pending.push(...cutRoads(roadParts));roadParts.length=0
+}
 // 僅供離線驗證。在建立網格當下擷取原參數，正常遊戲不留存額外輪廓。
 let tracePoly;
 export function recordPolygons(build){
@@ -139,8 +151,26 @@ function tree(x,z,s=1,y=0){
   const b=cyl(x+.43*s*dx,y+(2.9+i*.22)*s,z+.43*s*dz,.075*s,.159*s,1.85*s,'#80593d',0,6);
   pending.at(-1).far=46;b.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx*.7,1,dz*.7).normalize());
  }
+ // 依空照分段調整冠幅。只將枝葉往路心伸展，路口、噴水池和廣場中軸留空。
+ let breadth=1,dx=0,dz=0;
+ const jitter=.08*Math.cos(rot),eastZ=-45-4*Math.max(0,Math.min(1,(x-209)/78));
+ if(x>=-160&&x<=-59&&Math.abs(z+44.5)<6.4&&Math.abs(x+109)>5){
+  breadth=1.42+jitter;dz=Math.sign(-44.5-z)*1.41
+ }else if(x>=160&&x<=331&&Math.abs(z-eastZ)<7.2){
+  breadth=1.75+jitter;dz=Math.sign(eastZ-z)*1.68
+ }else if(Math.abs(x+50)<=4.1&&z>=-125&&z<=-56&&Math.abs(z+103)>6){
+  breadth=1.28+jitter;dx=Math.sign(-50-x)*1.13
+ }else if(x>=-44&&x<37&&Math.abs(z+103.1)<4.6){
+  breadth=1.39+jitter;dz=Math.sign(-103.1-z)*1.21
+ }else if(x>=-22&&x<=140&&(Math.abs(z+51.22)<.05||Math.abs(z+34.8)<.05)){
+  breadth=1.18+jitter;dz=Math.sign(-44.12-z)*.38
+ }else if(x>25&&x<74&&z>=-32&&z<=-16&&s>.8){
+  breadth=1.38+jitter
+ }
  for(let [i,[u,v,w,r]] of [[0,5.28,0,2.35],[1.16,4.29,.83,1.8],[-1.36,4.52,.14,1.77],[.07,4.32,-1.42,1.68],[.28,6.06,-.27,1.47]].entries()){
-  let m=part(CROWN,x+s*(u*Math.cos(rot)-w*Math.sin(rot)),y+v*s,z+s*(w*Math.cos(rot)+u*Math.sin(rot)),foliageMaterial,0,i*1.7+rot,r*s,r*s,r*s);
+  const reach=s*(1+(breadth-1)*.72),lean=i===0||i===4?1:.69;
+  const h=breadth===1?v*s:Math.max(v*s+.19,2.84+r*s);
+  const m=part(CROWN,x+reach*(u*Math.cos(rot)-w*Math.sin(rot))+dx*lean,y+h,z+reach*(w*Math.cos(rot)+u*Math.sin(rot))+dz*lean,foliageMaterial,0,i*1.7+rot,r*s*breadth,r*s,r*s*breadth);
   m.userData.leaf=true;
  }
 }
@@ -243,14 +273,15 @@ export function bake(){
   scene.add(m)
  }
 }
-export function detail(pos,full,air=false){
+export function detail(pos,full,air=false,compact=false){
  let changed=false;
  const x=baseX(pos.x),z=baseZ(pos.z);
  for(let q of chunks){
   if(q.off)continue;
   let d=Math.hypot(x-q.x,z-q.z);
-  const active=full||d-q.r<Math.min(q.far,air?415:q.m.material===OUT?98:186);
-  const close=full||q.feature||d<(Math.abs(q.mode)===1?36:26);
+  const radius=compact?(air?245:q.m.material===OUT?54:128):(air?415:q.m.material===OUT?98:186);
+  const active=full||d-q.r<Math.min(q.far,radius);
+  const close=full||q.feature||d<(Math.abs(q.mode)===1?36:26)*(compact?.72:1);
   const visible=active&&(!q.mode||close===(q.mode>0));
   if(q.m.visible!==visible&&q.m.castShadow)changed=true;
   q.m.visible=visible;

@@ -1,5 +1,6 @@
+import {asphalt} from './road-materials.js';
 import {basic,canvasTex,GRAD,hText,vText} from '../src/render/kit.js';
-import {MeshToonMaterial,BufferGeometry,Float32BufferAttribute,TorusGeometry,RingGeometry} from 'three';
+import {MeshToonMaterial,BufferGeometry,Float32BufferAttribute,TorusGeometry,MirroredRepeatWrapping,RepeatWrapping} from 'three';
 
 // 政大正門與都會林蔭廣場。基準為試走版八成座標，與場景一起等比換算。
 // 由校外望向四維堂時，畫面左側為正 X，入口朝負 Z。
@@ -249,13 +250,33 @@ function lodge(k,mat,x,side){
   box(last,1.796,z+4.47,.286,3.58,.204,'#d1cbbc',.016,.036)
 }
 
+// 沿大道方向錯半磚，外圈與門房步道共用灰色石材。
+function stoneWalk(g,x,z,w,d){
+  const rand=sequence(431),tones=['#c4c3bb','#c9c8bf','#b8bab6','#d1cec5','#bfc1ba'];
+  g.fillStyle='#999d99';g.fillRect(x,z,w,d);
+  for(let i=0;i<w/.36;i++){
+    for(let j=0;j<d/.72+(i%2)*.5;j++){
+      g.fillStyle=tones[Math.floor(rand()*tones.length)];
+      g.fillRect(x+i*.36+.009,z+(j-(i%2)*.5)*.72+.009,.342,.702)
+    }
+  }
+}
+
 // 安全島留在白模中線。兩側是車道，另可從門房穿堂入校。
 function booth(k,mat){
   const {box,cyl,wall,plane,near,flat}=k;
   const x=48.84,z=-116.33;
-  flat(49.57,.027,-122.02,29.4,21.97,'#dccfba');
-  flat(48.86,.031,-118.94,11.68,23.54,'#767c81');
-  flat(48.86,.034,-131.73,11.68,2.26,'#b5b5ac');
+  const walk=k.paint(512,512,(g,w,h)=>{
+    g.scale(w/4.32,h/4.32);stoneWalk(g,0,0,4.32,4.32)
+  });
+  walk.name='road:gate';
+  walk.map.wrapS=walk.map.wrapT=RepeatWrapping;
+  walk.map.repeat.set(2,6.4);
+  const junction=-105.3,entry=-130.6;
+  flat(48.86,.021,(entry+junction)/2,11.68,junction-entry,asphalt);
+  for(const [a,b] of [[34.87,43.02],[54.7,64.27]]){
+    flat((a+b)/2,.021,(-133+junction)/2,b-a,133+junction,walk)
+  }
   wall(x,z,2.72,6.00);
   box(x,.17,z,2.73,.34,6.04,'#ccc2af',.023,.16);
   box(x,.623,z,2.208,.677,5.24,'#dbd9cc',.024,.105);
@@ -385,27 +406,50 @@ function boulevard(k,mat){
 }
 
 function fountain(k){
-  const {cyl,flat,near,wall,paint}=k,x=49.956,z=-74.488;
-  // 徑向鋪磚。廣場、池身和水面皆沿白模橢圓，讓兩旁步行動線銜接。
-  const plaza=paint(512,512,g=>{
-    g.fillStyle='#cebea7';g.fillRect(0,0,512,512);
-    g.translate(256,256);g.lineWidth=1.38;
-    for(let j=12;j<36;j++){
-      const r=j*11.13;g.strokeStyle=j===15||j===21?'#f2e7ca':'#aca38f';
-      g.beginPath();g.arc(0,0,r,0,tau);g.stroke();
-      const n=Math.round(tau*r/20);
-      for(let i=0;i<n;i++){
-        const a=tau*(i+j*.483)/n;
-        g.beginPath();g.moveTo(Math.sin(a)*r,Math.cos(a)*r);g.lineTo(Math.sin(a)*(r+11.13),Math.cos(a)*(r+11.13));g.stroke()
+  const {cyl,near,wall,paint}=k,x=49.956,z=-74.488;
+  // 半張橢圓鏡射成整圈。格柵和扇形石磚畫在同一底面，避免細柵條遠看閃爍。
+  const rx=8.871,rz=8.014;
+  const plaza=paint(1024,512,(g,w,h)=>{
+    const rand=sequence(114),tones=['#bdb2a2','#b4a796','#cabba7','#ada59c','#c2b5a8','#afa192'];
+    g.translate(w/2,0);g.scale(w/(2*rx),h/rz);
+    stoneWalk(g,-rx,0,2*rx,rz);
+    function band(r,color,width){
+      g.beginPath();g.ellipse(0,0,5+r,3.21+r,0,0,pi);
+      g.strokeStyle=color;g.lineWidth=width;g.stroke()
+    }
+    // 每排依周長分格，磚縫隨相鄰排交錯。
+    const pitch=.17,rows=13;
+    band(rows*pitch+.035,'#928b81',.09);
+    for(let j=0;j<rows;j++){
+      const r=j*pitch,n=Math.round(pi*(4.19+r)/.205);
+      band(r+pitch/2,'#8e877e',pitch+.006);
+      for(let i=0;i<n+(j%2);i++){
+        const a=(i-(j%2)*.5)*pi/n,b=a+pi/n;
+        g.beginPath();
+        g.ellipse(0,0,5+r+.009,3.21+r+.009,0,a+.002,b-.002);
+        g.ellipse(0,0,5+r+pitch-.009,3.21+r+pitch-.009,0,b-.002,a+.002,true);
+        g.closePath();g.fillStyle=tones[Math.floor(rand()*tones.length)];g.fill()
       }
     }
+    band(-.15,'#444b50',.35);
+    band(.005,'#778082',.034);
+    for(let i=0;i<=160;i++){
+      const a=i*pi/160,u=Math.cos(a),v=Math.sin(a);
+      g.beginPath();g.moveTo(4.71*u,2.92*v);g.lineTo(4.98*u,3.19*v);
+      g.strokeStyle=i%10?'#838986':'#a2a59c';g.lineWidth=i%10?.032:.056;g.stroke()
+    }
   });
+  // 圓柱頂面的 U 沿 Z 軸、V 沿 X 軸，轉回大道的方向再鏡射。
+  plaza.map.rotation=pi/2;
+  plaza.map.wrapT=MirroredRepeatWrapping;
+  plaza.map.repeat.y=2;
+  plaza.map.offset.y=2;
   function disc(a,b,y,d,col,out=0){
     const m=cyl(x,y,z,a,a,d,col,out,40);
     m.scale.z=b;return m
   }
   // 以略高的鋪磚圓盤銜接大道地坪。
-  const base=disc(8.871,8.014,.017,.032,plaza);base.castShadow=false;
+  const base=disc(rx,rz,.017,.032,plaza);base.castShadow=false;
   // 25:40、26:32 水池為靜水。保留原外徑及碰撞，淺色水面烘入樹影和碎光。
   const grit=paint(256,256,(g,w,h)=>{
     const rnd=sequence(242);
@@ -435,8 +479,6 @@ function fountain(k){
     c2.addColorStop(0,'#fffff1');c2.addColorStop(.31,'#fcfff984');c2.addColorStop(1,'#f5f4e000');
     g.fillStyle=c2;g.fillRect(137,215,88,88)
   },false);
-  const drain=shape(k,new RingGeometry(.932,1,48),x,.041,z,'#67757c',false);
-  drain.rotation.x=-pi/2;drain.scale.set(4.974,3.156,1);
   disc(4.707,2.956,.207,.344,grit);
   disc(4.445,2.766,.398,.022,water).castShadow=false;
   const rim=shape(k,new TorusGeometry(4.548,.219,8,48),x,.424,z,grit);
@@ -450,10 +492,6 @@ function fountain(k){
       const a=i*pi/4,dx=3.817*Math.sin(a),dz=2.19*Math.cos(a);
       cyl(x+dx,.406,z+dz,.107,.13,.021,'#435b59',0,9);
       cyl(x+dx,.421,z+dz,.054,.068,.016,'#dde5cd',0,8)
-    }
-    for(let i=0;i<88;i++){
-      const a=tau*i/88;
-      k.box(x+4.859*Math.sin(a),.047,z+3.067*Math.cos(a),.031,.014,.172,'#b3bec4',0,0,Math.atan2(Math.sin(a)*.64,Math.cos(a)))
     }
   })
 }

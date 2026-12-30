@@ -1,6 +1,7 @@
 import D from './base.json';
 import {xy,baseX,baseZ} from './kit.js';
-import {roads,waterways} from './landscape.js';
+import {roadPlan} from './road-surfaces.js';
+import {roads,waterways,drives} from './landscape.js';
 import {court} from './zh-frame.js';
 import {places} from './places.js';
 const $=id=>document.getElementById(id);
@@ -32,7 +33,11 @@ export function guide(go){
  route(bands,0,'#cee3ad',true);
  for(let p of waterways)route(p,18,'#72c2c2');
  for(let p of roads)route(p,3.7,'#f5edca');
- for(const r of D.roads)if(r.k!=='zn')route(r.line.map(xy),r.k==='sw'||r.k==='av'?10:r.k==='bdw'||r.k==='bde'?6:5,color);
+ // 示意圖沿用實際鋪面外緣，斜路、麥側門和步行廣場不再沿舊中心線畫。
+ for(const [p,w] of drives)route(p,w,'#859095');
+ for(const [p,c] of roadPlan)route(p,0,c,true);
+ route([[48.86,-133.7],[48.86,-105.3]],11.68,'#859095');
+ route([[145.78,-137.2],[145.78,29.5]],6.85,'#859095');
  // 前庭在羅馬廣場與玻璃帷幕的視線上，雙側階梯與通道隨入口一起旋轉。
  route([[-49.2,-34.7],[-64,-34.7],[-70,-29],[-70.91,-18.21],court(117,-54),court(117,-62.7),court(124.8,-62.7),court(124.8,-68),[-112.7,-1.54]],4.85,color);
  route([[110,-54],[127,-54],[127,-68],[110,-68]].map(p=>court(...p)),.4,'#f3dfc1',true);

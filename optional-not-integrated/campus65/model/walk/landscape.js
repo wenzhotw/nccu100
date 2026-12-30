@@ -1,5 +1,6 @@
 import * as T from 'three';
-const cream='#fff1d4',red='#c05947',teal='#246b6d',iron='#3b5362',stone='#d4d2c1',road='#727884',light='#f8f3dd',pi=Math.PI;
+import {asphalt as road} from './road-materials.js';
+const cream='#fff1d4',red='#c05947',teal='#246b6d',iron='#3b5362',stone='#d4d2c1',light='#f8f3dd',pi=Math.PI;
 const mix=(a,b,u)=>a.map((x,j)=>x+(b[j]-x)*u);
 const norm=([x,z])=>{const l=Math.hypot(x,z)||1;return [x/l,z/l]};
 const delta=(a,b)=>[b[0]-a[0],b[1]-a[1]];
@@ -20,20 +21,21 @@ function roundPath(p){
  }
  return q.concat([p.at(-1)])
 }
-export const waterways=[],roads=[];
-export function landscape(k,D,hit){
+export const waterways=[],roads=[],drives=[];
+export function landscape(k,D,hit,{walk}){
  const {box:B,flat:F,plane:P,ball,cyl,tree,wall,near,text}=k;
  let seed=945;const rand=()=>((seed=seed*16807%2147483647)-1)/2147483646;
  const [W,S,E,J]=D.curves.map(([,name,p])=>roundPath(p.map(k.xy)));
  const strip=(p,w,y,color,offset=0)=>{
    const a=shift(p,offset+w/2),b=shift(p,offset-w/2);
    // 用相鄰採樣點共用邊界，彎道不會出現缺口。
-   const coords=[];
+   const coords=[],uv=[];
    for(let i=1;i<p.length;i++){
-    for(const [x,z] of [a[i-1],a[i],b[i-1],b[i-1],a[i],b[i]])coords.push(x,0,z)
+    for(const [x,z] of [a[i-1],a[i],b[i-1],b[i-1],a[i],b[i]]){coords.push(x,0,z);if(color.map)uv.push(x,-z)}
    }
    const m=F(0,y,0,1,1,color);m.rotation.set(0,0,0);m.scale.setScalar(1);
-   const g=m.geometry=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(coords,3));g.computeVertexNormals();g.computeBoundingBox();
+   const g=m.geometry=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(coords,3));if(color.map)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+   g.computeVertexNormals();g.computeBoundingBox();
    const v=g.boundingBox.getCenter(new T.Vector3());g.translate(-v.x,0,-v.z);m.position.x=v.x;m.position.z=v.z;m.castShadow=false
  };
  const along=(p,step,fn)=>{
@@ -52,15 +54,24 @@ export function landscape(k,D,hit){
    }
  };
  const foot=(p,w=3.2,y=.007)=>{
-  strip(p,w+.44,y,'#b4aa98');strip(p,w,y+.001,'#e5d8bc');roads.push(p)
+  strip(p,w,y,walk);roads.push(p)
  };
- const drive=(p,w,y,lines=true)=>{
-   strip(p,w+2.42,y,'#d4cbbc');strip(p,w,y+.001,road);
-   for(const s of [-1,1])strip(p,.103,y+.002,lines?light:'#bd6455',s*(w/2-.24));
-   if(lines)along(p,5.1,(x,z,a)=>F(x,y+.003,z,2.4,.106,cream,a));
-   roads.push(p)
+ // 社資中心階梯前，柏油與雙黃線一起北移。保留原始曲線供兩側樹列、碰撞及路徑測試使用。
+ const eastAxis=D.curves[2][2].map(k.xy);
+ eastAxis[0]=[145.78+6.85/2,eastAxis[0][1]];
+ eastAxis.splice(4,0,[298,-51.12],[311,-51.12]);
+ const eastRoad=roundPath(eastAxis);
+ const drive=(p,w,y,marking='dashed')=>{
+   strip(p,w,y+.002,road);
+   for(const s of [-1,1]){
+    strip(p,1.21,y,walk,s*(w/2+.605));
+    strip(p,.103,y+.008,marking==='dashed'?light:red,s*(w/2-.24));
+    if(marking==='double')strip(p,.11,y+.008,'#f7c557',s*.115)
+   }
+   if(marking==='dashed')along(p,5.1,(x,z,a)=>F(x,y+.008,z,2.4,.106,cream,a));
+   drives.push([p,w])
  };
- drive(W,6.1,.009);drive(S,6.45,.010);drive(E,6,.012);drive(J,4.6,.008,false);
+ drive(W,6.1,.009);drive(S,6.45,.010);drive(eastRoad,5.5,.012,'double');drive(J,4.6,.008,'none');
  const river=roundPath([[-242,-145],[-225,-62],[-211,34],[-199,118],[-197,198],[-202,246],[-173,270],[-117,211],[-75,196],[-36,196],...shift(S,17).filter((v,i)=>i%3===0)]);
  waterways.push(river);
  strip(river,24,.003,'#82bd87');strip(river,18,.004,'#e2d9bb');strip(river,16.8,.005,'#81d7ca');strip(river,13.4,.006,'#47b4ba');
@@ -77,10 +88,10 @@ export function landscape(k,D,hit){
   })
  }
  // 接上草場和橋頭；靠溪步道留白色短欄。
- for(const line of [[[-168,54],[-141,53],[-128,64]],[[-162,91],[-139,95],[-117,95]],[[-129,130],[-149,159],[-155,191]],[[25,14],[28,46],[16,73],[11,120]],[[70,35],[82,35],[94,51]],[[21,2],[27,2],[34,2],[38,2]],[[-116,67],[-116,79],[-74,81],[-70,92]],[[-99,10],[-108,14],[-111,23]],[[141,-23],[131,-23]],[[153,-14],[174,-11],[195,-16]],[[185,-12],[192,0],[197,20]],[[223,-46],[224,-19],[225,8],[221,41]],[[278,-45],[274,-25],[272,16]],[[309,-44],[306,-21],[315,-7]],[[187,-46],[187,-78],[180,-82]],[[213,-46],[215,-59]],[[246,-47],[246,-58]],[[86,-105],[86,-77],[86,-51]],[[105,-129],[105,-98]],[[20,-133],[19,-105]],[[-47,-98],[-15,-98],[14,-98],[14,-53]],[[-5,-53],[-7,-75]],[[-20,-44],[-23,-66],[-21,-80]],[[-141,-45],[-141,-54.4]],[[-141,-65],[-141,-87.5]],[[-115,-44],[-115,-76]],[[-108,-76],[-163,-76],[-174,-69]],[[-93,-44],[-93,-36],[-126,-36]],[[-50,-110],[-74,-110],[-91,-109]],[[140,-78],[145,-79],[153,-83]],[[214,-25],[228,-19],[252,-21],[258,-8]]])foot(roundPath(line));
+ for(const line of [[[-168,54],[-141,53],[-128,64]],[[-162,91],[-139,95],[-117,95]],[[-129,130],[-149,159],[-155,191]],[[25,14],[28,46],[16,73],[11,120]],[[70,35],[82,35],[94,51]],[[21,2],[27,2],[34,2],[38,2]],[[-116,67],[-116,79],[-74,81],[-70,92]],[[-99,10],[-108,14],[-111,23]],[[141,-23],[131,-23]],[[153,-14],[174,-11],[195,-16]],[[185,-12],[192,0],[197,20]],[[223,-46],[224,-19],[225,8],[221,41]],[[278,-45],[274,-25],[272,16]],[[309,-44],[306,-21],[315,-7]],[[187,-46],[187,-78],[180,-82]],[[213,-46],[215,-59]],[[246,-47],[246,-58]],[[86,-105],[86,-77],[86,-51]],[[105,-129],[105,-98]],[[-47,-98],[-15,-98],[14,-98],[14,-53]],[[-5,-53],[-7,-75]],[[-20,-44],[-23,-66],[-21,-80]],[[-141,-45],[-141,-54.4]],[[-141,-65],[-141,-87.5]],[[-115,-44],[-115,-76]],[[-108,-76],[-163,-76],[-174,-69]],[[-93,-44],[-93,-36],[-126,-36]],[[-50,-110],[-74,-110],[-91,-109]],[[140,-78],[145,-79],[153,-83]],[[214,-25],[228,-19],[252,-21],[258,-8]]])foot(roundPath(line));
  // 綜合院館大門的分岔步道與草坪。
  const west=roundPath([[-49,-43],[-49,-34],[-65,-34],[-75,-30],[-81,-15],[-78,-8],[-85,8],[-98,21]]);
- foot(west,5.5);strip(west,2.75,.011,'#b9bcb7');
+ foot(west,5.5);
  // 08:10 羅馬廣場西側步道分流往跑道與綜院，斜向穿過植栽島。
  foot(roundPath([[-49.2,-29.8],[-49.2,-34.7],[-64,-34.7],[-70,-29],[-70.91,-18.21],[-86.14,-4.2]]),6.47);
  foot([[-87,-14.7],[-103,-14.7],[-109,-15.59],[-124,-15.92],[-140,-14]],2.25);
@@ -105,7 +116,7 @@ export function landscape(k,D,hit){
  foot([[-77.7,-45],[-80,-51],[-81,-54]],6.4);
  foot([[16,49],[16,60]],3.17);
  foot([[46.6,41],[48.67,48]],3.35);
- for(const [x,z,w,d] of [[147.7,-88,14,27],[192.3,-40.2,31,5.15],[256.5,-16,26.1,6.2],[146,-126,17,13.2],[-50.3,-127.4,17.6,11.7],[-81,-51.9,15,3.8]])F(x,.005,z,w,d,'#d9d2c0');
+ for(const [x,z,w,d] of [[147.7,-88,14,27],[192.3,-40.2,31,5.15],[256.5,-16,26.1,6.2],[146,-126,17,13.2],[-81,-51.9,15,3.8]])F(x,.005,z,w,d,'#d9d2c0');
  for(const [x,z,a,l] of [[-60.4,-131.4,0,12.2],[-39.9,-131.4,0,12.2],[136,-129.2,0,7.9],[153,-129,0,3.14],[153,-118,pi/2,5],[152.6,-95.3,pi/2,6],[152.6,-83.4,pi/2,6.6],[239,-23,.07,10],[260.5,-23,.03,4.1],[270.6,-23,.03,4.1],[260,-33,pi/2,7.2],[172,-40,0,11.5],[207.3,-40,0,5.8],[23.4,57.5,pi/2,5.4],[8.4,56,pi/2,6]]){
    if(!hit(x,z,.72))hedge(x,z,a,l)
  }
@@ -140,24 +151,22 @@ export function landscape(k,D,hit){
  }
 
  // 門樓外側僅留入口迴車及等候鋪面。
- F(48.8,.012,-139.5,89,12,'#d8c9b9');
- F(49.3,.014,-136.1,16.65,6.91,'#7b8287');
- for(let d of [-1,1])F(49.3+8.28*d,.019,-136.6,.142,6.8,red);
- for(let i=0;i<11;i++)F(49.3+1.46*(i-5),.018,-137.64,.68,2.36,light);
- F(145.6,.012,-136,10.5,6,stone);F(-50,.014,-136.5,10.5,5,stone);
+ F(48.8,.012,-139.25,89,12.5,'#d8c9b9');
+ F(48.86,.021,-135.1,11.68,9,road);
+ for(const d of [-1,1])F(48.86+5.69*d,.03,-135.1,.142,8.76,red);
+ for(let i=-6;i<=6;i++)F(48.86+.84*i,.031,-137.64,.46,2.36,light);
+ F(145.6,.012,-136,10.5,6,stone);
+ strip([[-50,-139],[-50,-133.4]],10.5,.014,walk);
  // 東側門。三月街景中的反射鏡、藍色直牌、雙黃線與橘色短柱。
  const blue='#2a5982';
  const east=145.78;
- F(east,.015,-81.5,10.2,103.4,stone);
+ for(const side of [-1,1])strip([[east,-133.2],[east,-29.8]],1.675,.0125,walk,side*4.2625);
  F(east,.016,-84.7,6.85,109.8,road);
  for(const s of [-1,1]){
-   F(east+s*.107,.018,-134.8,.1,8.59,'#f7ce68');
-   F(east+s*3.3,.018,-135.2,.095,7.35,red);
- }
- for(const s of [-1,1]){
-  F(east+s*3.3,.018,-82,.095,99,red);
-  F(east+s*.107,.018,-91,.1,79,'#f7ce68');
-  F(east+s*.107,.018,-36,.1,12,'#f7ce68');
+  // 八德道和井塘樓前路的開口，路邊線與雙黃線都不壓過行穿線。
+  const side=s<0?[[-139,-105.3],[-100.9,-49.4],[-38.84,-29.8]]:[[-139,-47.97],[-42.47,-29.8]];
+  for(const [a,b] of side)F(east+s*3.3,.024,(a+b)/2,.095,b-a,red);
+  for(const [a,b] of [[-139,-105.64],[-96.42,-50.2],[-37.42,-29.8]])F(east+s*.107,.024,(a+b)/2,.1,b-a,'#f7ce68');
   for(let i=0;i<17;i++){
     let x=east+s*3.62,z=-129+.79*i;
     near(50,()=>{
@@ -175,7 +184,6 @@ export function landscape(k,D,hit){
   for(let d of [-1,1])F(x+.26*d,.0235,z+.96*s,.18,1.21,light,d*s*.54)
   F(x,.024,z-1.73*s,3.07,.21,light);
   const m=F(x,.023,-112.84,1.52,1.78,text('慢',null,light,192,192));m.rotation.y=s>0?pi:0;
-  F(east+4.8*s,.013,-95,1.5,13,'#ca8a67')
  }
  for(let z of [-103,-44])for(let i=-2;i<=2;i++)F(east+i*1.07,.027,z+4.86,.63,2.7,light);
  const tx=east+4.1;
@@ -292,7 +300,7 @@ export function landscape(k,D,hit){
  }
  // 行政樓旁乘車位置及站名，僅作戶外試走。
  const bx=23.25,bz=-16.3;
- F(bx,.022,bz,2.52,7.85,stone);
+ strip([[bx,-20.225],[bx,-12.375]],2.52,.022,walk);
  for(const s of [-1,1]){
   B(bx-.72,1.54,bz+s*2.8,.14,3.08,.15,iron,.012);wall(bx-.72,bz+s*2.8,.15,.15)
  }

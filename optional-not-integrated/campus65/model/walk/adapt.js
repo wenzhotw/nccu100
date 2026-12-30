@@ -55,7 +55,11 @@ export function libraryDoors(k){
  for(const x of [-5.99,-1.99,1.99,5.99])k.wall(108.56+x,-18.6,.82,.88);
  for(const s of [-1,1])k.wall(108.56+s*3.91,-18.7,3.12,.5);
 }
+// 遊戲版石獅有天氣劇情，需要獨立移動。試走版仍烘焙進靜態網格。
+let actor;
+export function setLionActor(fn){ actor=fn }
 export function lion(x,z,s){
+ if(actor){actor(makeLion(-s),x,z,-s);return}
  fit(()=>scene.add(makeLion(-s)),v=>v.set(x-v.x*1.15,2.402+v.y*1.15,z-v.z*1.15),53);
 }
 export function commerce(k){
