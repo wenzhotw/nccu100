@@ -37,3 +37,10 @@ test('touch-route arrival releases the real joystick pointer rather than a keybo
  const result=new vm.Script(`(${observeNativeWalk.toString()})({x:0,z:0,touchPointerId:71})`).runInContext(context);
  assert.equal(result,'arrived');assert.equal(events.length,1);assert.equal(events[0].id,'stick');assert.equal(events[0].type,'pointerup');assert.equal(events[0].pointerId,71);
 });
+
+test('a slow mobile frame that steps across the target counts as arrived, but passing beside it does not',()=>{
+ const p=player();assert.equal(p.sample(.41,0),false);
+ assert.equal(p.sample(-.2,.15),'arrived','the segment crossed the target although neither endpoint is within .12');
+ const beside=player();beside.context.window.__game.pos.x=.3;
+ assert.equal(beside.sample(.41,0),false);assert.equal(beside.sample(-.2,.15),false,'.3 m to the side is still a miss');
+});
