@@ -294,12 +294,22 @@ try {
         await page.waitForTimeout(check.resumedWaitMs);
         const atLibrary = await snapshot();
         assert.ok(!atLibrary.busy && !atLibrary.raining && !atLibrary.dialogVisible, '離場後石獅也不會攔路');
+        // 每幀最多模擬 50 ms。軟體繪圖以遊戲內 6 秒判定卡路，另設瀏覽器停擺上限。
+        const walkToDoor = async id => {
+          const start = await page.evaluate(() => window.__game.state.time);
+          await page.keyboard.down('w');
+          try {
+            await page.waitForFunction(({id,start}) => {
+              const {state,pos} = window.__game;
+              if (state.time - start > 6) throw new Error(`走不到 ${id}，角色停在 ${pos.toArray()}`);
+              return state.near?.id === id;
+            }, {id,start}, {timeout:240000});
+          } finally { await page.keyboard.up('w'); }
+          await page.keyboard.press('e');
+        };
         // 由原本觸發石獅的階梯下方走上平台，實際按鍵進出，不直接切換房間。
         await page.evaluate(() => { window.__game.state.yaw = 0; });
-        await page.keyboard.down('w');
-        try { await page.waitForFunction(() => window.__game.state.near?.id === 'library-enter'); }
-        finally { await page.keyboard.up('w'); }
-        await page.keyboard.press('e');
+        await walkToDoor('library-enter');
         await page.waitForFunction(() => window.__game.state.room === 'library' && !window.__game.state.busy);
         check.library = { entrance:await snapshot(), views:[] };
         // 以下只定位兩張跟隨鏡頭截圖，分別比對中庭近景和玻璃外的商學院。
@@ -313,10 +323,7 @@ try {
           await page.screenshot({ path:path.join(output,file) });
           check.library.views.push({ file, sha256:sha(fs.readFileSync(path.join(output,file))), x,z,yaw });
         }
-        await page.keyboard.down('w');
-        try { await page.waitForFunction(() => window.__game.state.near?.id === 'library-exit'); }
-        finally { await page.keyboard.up('w'); }
-        await page.keyboard.press('e');
+        await walkToDoor('library-exit');
         await page.waitForFunction(() => window.__game.state.room === null && !window.__game.state.busy);
         check.library.returned = await snapshot();
         assert.ok(!check.library.returned.raining && !check.library.returned.dialogVisible);
@@ -342,6 +349,7 @@ try {
       check.status = 'passed';
     } catch (error) {
       check.status = 'failed'; check.error = String(error);
+      console.error(subject, error);
       try { check.failureContext = await snapshot(); } catch {}
       manifest.errors.push({ subject, message: String(error), stack: error.stack });
     } finally { await context.close(); save(); }
