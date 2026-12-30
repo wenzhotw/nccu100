@@ -8,40 +8,8 @@ import {createLohasHall} from '../src/world/buildings/lohas-hall/model.js';
 import {LOHAS,localCollisionBoxes} from '../src/world/buildings/lohas-hall/layout.js';
 import {fit,hit} from './kit.js';
 import {jiyingFacades} from './jiying.js';
-
-const ivory='#f4f3e9',stone='#d9d6c9',rim='#9a9f9a',slate='#405868',gold='#ceac70';
-const serif='"Noto Serif TC","Songti TC",serif';
-const signs=[-1,1];
-function face(k,b,id,j,last=j+1){
- const t=b.parts[id],p=t.p.map(k.xy);
- if(p.reduce((sum,[x,z],i)=>sum+x*p[(i+1)%p.length][1]-z*p[(i+1)%p.length][0],0)>0)p.reverse();
- const [x,z]=p[j],[u,v]=p[last%p.length],width=Math.hypot(x-u,z-v);
- const a=Math.atan2(z-v,u-x),c=Math.cos(a),s=Math.sin(a),cx=(x+u)/2,cz=(z+v)/2;
- const X=(l,f)=>cx+c*l+s*f,Z=(l,f)=>cz-s*l+c*f;
- const local=(x,z)=>[c*(x-cx)-s*(z-cz),s*(x-cx)+c*(z-cz)];
- const B=(l,y,f,w,h,d,col,o=0,r=0)=>k.box(X(l,f),y,Z(l,f),w,h,d,col,o,r,a);
- const P=(l,y,f,w,h,col)=>k.plane(X(l,f),y,Z(l,f),w,h,col,a);
- const W=(l,f,w,d)=>k.wall(X(l,f),Z(l,f),w,d,a);
- const A=(l,y,f,w,d,col)=>k.flat(X(l,f),y,Z(l,f),w,d,col,a);
- function label(l,y,f,w,h,name,col=ivory,font=serif){
-  P(l,y,f,w,h,k.text(name,null,col,h>w?128:512,h>w?512:128,font))
- }
- function steps(l,w,tread,count,step,landing=0){
-  const d=tread*count+landing;
-  if(landing)B(l,count*step/2,landing/2,w,step*count,landing,stone,.012);
-  for(let i=0;i<count;i++){
-   const y=(count-i)*step;
-   B(l,y/2,landing+(i+.5)*tread,w,y,tread,i%2?'#bdb9ae':'#cbc7bc',.009);
-   B(l,y-.025,landing+(i+1)*tread,w-.09,.05,.035,ivory)
-  }
-  k.floor((x,z)=>{
-   if(Math.abs(x-cx)>d+w||Math.abs(z-cz)>d+w)return 0;
-   const [u,f]=local(x,z);
-   return f<0||f>d||Math.abs(u-l)>w/2?0:step*(count-Math.max(0,Math.floor((f-landing)/tread)))
-  })
- }
- return {a,cx,cz,X,Z,local,B,P,W,A,label,steps,w:width,h:t.h*.8}
-}
+import {face,gold,ivory,rim,serif,signs,slate,stone} from './west-kit.js';
+import {dayong} from './buildings/dayong-hall/index.js';
 
 // 原作已將零件分成實例。這裡保留每一塊的矩陣與原來的貼圖，交給預覽的區塊烘焙。
 function partsOf(model){
@@ -452,85 +420,6 @@ function dazhiStairs(k,S,p){
   return high-rise*Math.max(0,Math.floor((v-deck)*longSteps/run))/longSteps
  })
 }
-function dayong(k,b,p){
- // 白模第十四、十五段是一條立面，依全長置中門廊，避免入口偏在一側。
- const F=face(k,b,0,14,16),{B,P,W,w,h,label}=F;
- const base=.5,fl=(h-base-.47)/4,count=22,dx=w/count,pier='#92969a',band='#777f85',red='#bc3647';
- const pane=p.glass(3,'#f5f2e8','#63808a');
- B(0,h/2,.083,w,h,.248,'#797973',.021);
- for(let r=0;r<4;r++){
-  const y=base+r*fl;
-  for(let i=0;i<count;i++){
-   const u=(i+.5-count/2)*dx;
-   if(!r&&Math.abs(u)<dx)continue;
-   P(u,y+fl*.52,.235,dx-.48,fl*.59,pane);
-   if((3*i+5*r)%7<4||Math.abs(u)<12)p.ac(F,u+(i%2?.59:-.59),y+.296,.213);
-   if(r===1&&Math.abs(u)<17)p.ac(F,u+(i%2?-.54:.54),y+.296,.213);
-   if([4,5,13,14,19,20].includes(i)){
-    const brace=B(u,y+fl*.47,.524,.141,Math.hypot(dx,fl*.88)-.16,.173,'#a9ada7',.01);
-    brace.rotation.order='YXZ';brace.rotation.z=(i%2?-1:1)*Math.atan2(dx,fl*.88)
-   }
-   k.near(76,()=>B(u,y+fl*.22,.257,dx-.47,.1,.2,stone))
-  }
-  B(0,y+fl*.906,.287,w,.247,.312,band,.016);
-  B(0,y+fl*.953,.454,w,.054,.037,rim)
- }
- for(let i=0;i<=count;i++){
-  const y0=i===count/2?3.4:0;
-  B((i-count/2)*dx,(y0+h)/2,.337,.36,h-y0,.388,pier,.02);
- }
- W(0,.183,w,.384);
- B(0,h-.15,.235,w+.18,.585,.64,pier,.035);B(0,h+.144,.31,w+.36,.112,.635,'#d7d3c3',.009);
- B(0,1.83,.327,6.26,2.86,.25,'#813844',.021);
- P(0,1.847,.473,4.89,2.69,p.door);
- B(0,3.38,1.27,8.71,.393,2.53,red,.036,.091);
- B(0,3.19,1.27,8.42,.106,2.41,band,.008);
- B(0,3.58,1.27,8.82,.118,2.61,'#61303b',.009);
- // 第一段 348、392、408 秒。紅篷上方露出分層弓形格子。
- const arch=new T.Shape();
- arch.moveTo(-3.42,0);
- arch.quadraticCurveTo(0,1.51,3.42,0);
- arch.closePath();
- const roof=new T.ExtrudeGeometry(arch,{depth:2.07,bevelEnabled:false,curveSegments:9});
- roof.translate(0,0,-1.035);
- B(0,3.61,1.35,1,1,1,'#812e3d',.021).geometry=roof;
- B(0,3.98,2.392,.127,.75,.184,red,.01);
- for(let i=1;i<=3;i++)B(0,3.581+i*.195,2.389,6.71*Math.sqrt(1-i*.247),.086,.115,red);
- for(let i=-4;i<4;i++){
-  const f=t=>.755*(1-t*t/16),dy=f(i+1)-f(i);
-  const rib=B((i+.5)*.847,3.622+(f(i)+f(i+1))/2,2.416,Math.hypot(.847,dy)+.027,.099,.149,red);
-  rib.rotation.order='YXZ';rib.rotation.z=Math.atan2(dy,.847)
- }
- for(const s of signs){
-  W(s*2.56,1.75,.083,1.57);
-  B(s*3.86,1.61,2.1,.34,3.22,.34,pier,.021,.039);
-  B(s*3.86,3.06,2.1,.49,.21,.49,band,.013);W(s*3.86,2.1,.34,.34);
-  B(s*2.56,1.12,1.1,.071,.92,.071,rim);B(s*2.56,.76,2.4,.071,.89,.071,rim);
-  const rail=B(s*2.56,1.34,1.75,.08,.089,1.57,stone);rail.rotation.order='YXZ';rail.rotation.x=.264
- }
- F.steps(0,5.8,.404,4,.136,.91);
- const tiles=p.make('紅白地坪',256,128,R=>{
-  R('#e6dccb',0,0,256,128);
-  for(let i=0;i<9;i++)R('#c98f80',31.5*i,0,4,128);
-  for(let i=0;i<5;i++)R('#c98f80',0,31*i,256,4)
- });
- F.A(0,.033,4.3,8.63,5.83,tiles);
- // 入口左側的平台與淺色橫向欄杆。
- B(-8.219,.253,1.302,10.522,.51,1.461,'#beb7ac',.024);
- W(-8.219,1.302,10.522,1.461);
- for(let j=0;j<9;j++)B(-13.437+j*1.288,.991,2.013,.069,.973,.066,ivory);
- for(const y of [.835,1.112,1.461])B(-8.219,y,2.013,10.522,.068,.074,ivory);
- // 2023 年 3 月街景和第一段 348 秒，兩面直牌皆在上階時的右手邊。
- for(let i=0;i<2;i++){
-  const u=4.69+i*.704,h=i?1.74:1.949;
-  B(u,h/2,2.912,.506,h,.222,'#d27b56',.014,.042);W(u,2.912,.506,.222);
-  B(u,h-.161,2.912,.516,.31,.23,'#70adb3',.009,.03);
-  if(!i)label(u,.898,3.04,.431,1.377,'大勇樓','#503b37');
-  else B(u,.861,3.032,.053,.698,.018,'#985242')
- }
-}
-
-
 // 兩翼保留原作的綠色遮陽棚。中央高段依新聞系「新聞館今昔」的紅白直板與金屬棚分層。
 function journalism(k,b,p){
  const pane=p.glass(4,'#fff9e9','#56747f');
