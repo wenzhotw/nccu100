@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
+import { avenueGuide, siweiZ } from '../src/campus65/venue.js';
 
 const profile = process.env.ARCH_PROFILE || 'desktop';
 assert.ok(['desktop', 'mobile'].includes(profile), 'Unknown ARCH_PROFILE');
@@ -58,7 +59,7 @@ try {
       colliders: G.colliders.filter(c => c.owner === 'bz26-arch').length, conflicts: A.conflicts, triangles: A.triangles(),
       position: A.arch.group?.position.toArray() || null, flag: G.state.flags.has('bz26_active') };
   });
-  const verifyActive = s => { assert.equal(s.flag, true); assert.equal(s.active, true); assert.equal(s.visible, true); assert.equal(s.builds, 1); assert.equal(s.inScene, 1); assert.equal(s.colliders, 2); assert.deepEqual(s.conflicts, []); assert.deepEqual(s.position, [0, 0, -66]); assert.equal(s.triangles, 10996); };
+  const verifyActive = s => { assert.equal(s.flag, true); assert.equal(s.active, true); assert.equal(s.visible, true); assert.equal(s.builds, 1); assert.equal(s.inScene, 1); assert.equal(s.colliders, 2); assert.deepEqual(s.conflicts, []); assert.deepEqual(s.position, [P.x, 0, P.z]); assert.equal(s.triangles, 10996); };
   const teleport = async (x, z, yaw = 0, pitch = 0.12) => {
     await page.evaluate(([x, z, yaw, pitch]) => { __game.view(); __game.teleport(x, z); __game.state.yaw = yaw; __game.state.pitch = pitch; }, [x, z, yaw, pitch]);
     // Let residual velocity decay and near-interaction selection update on real game frames.
@@ -79,7 +80,7 @@ try {
   };
   const talkHost = async () => {
     const h = await page.evaluate(() => ({ x: __bz26.host.spot.x, z: __bz26.host.spot.z }));
-    await teleport(h.x, h.z + 1.2);
+    await teleport(h.x, h.z + 0.6);
     await page.waitForFunction(() => __game.state.near === __bz26.host.spot && !__game.state.busy);
     await page.keyboard.press('e'); await page.locator('#dlg').waitFor({ state: 'visible' }); await readDialog();
   };
@@ -93,8 +94,8 @@ try {
   report.placement = await page.evaluate(() => __bz26arch.placement);
   const P = report.placement, R = P.pillars[1];
   const nearbyNonArchColliders = () => page.evaluate(R => {
-    // 只看右柱穿越段及其後原有花台；不把活動其他區域收放的樹木算成異常。
-    const region = { x0: R.x - 1.2, x1: R.x + 1.2, z0: R.z - 3, z1: R.z + 3 };
+    // 只看右柱穿越段及兩旁的指示牌和路燈；不把活動其他區域收放的樹木算成異常。
+    const region = { x0: R.x - 1.2, x1: R.x + 1.2, z0: R.z - 4, z1: R.z + 3 };
     const bounds = c => c.c ? { x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r }
       : c.obb ? (() => { const hx = Math.abs(c.hx * c.cs) + Math.abs(c.hz * c.sn), hz = Math.abs(c.hx * c.sn) + Math.abs(c.hz * c.cs); return { x0: c.cx - hx, x1: c.cx + hx, z0: c.cz - hz, z1: c.cz + hz }; })() : c;
     const colliders = __game.colliders.filter(c => {
@@ -104,7 +105,9 @@ try {
     colliders.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
     return { region, colliders };
   }, R);
-  assert.equal(P.x, 0); assert.equal(P.z, -66);
+  const hall = avenueGuide.hallFront;
+  assert.equal(P.x, hall.x);
+  assert.equal(P.z, +(siweiZ - 5.2 - 0.6).toFixed(3));
   report.checks.before = await snapshot();
   assert.equal(report.checks.before.active, false); assert.equal(report.checks.before.inScene, 0); assert.equal(report.checks.before.colliders, 0);
   stage('before-event:no-model-no-collision');
@@ -134,25 +137,27 @@ try {
   await teleport(P.x, P.z + 6);
   const beforeWalk = await position();
   const afterWalk = await walkUntil(P.z - 2.7, 'walk-through:center');
-  assert.ok(beforeWalk.z > P.z + 5); assert.ok(afterWalk.z < P.z - 2.5); assert.ok(afterWalk.z > -72, 'Walking test must stop before the hall door');
+  assert.ok(beforeWalk.z > P.z + 5); assert.ok(afterWalk.z < P.z - 2.5); assert.ok(afterWalk.z > hall.z + P.source.entrance.r, 'Walking test must stop before the hall door');
   assert.ok(Math.abs(afterWalk.x - P.x) < 0.5, 'Center passage must not shove player sideways');
   assert.equal(afterWalk.room, null);
   report.checks.centerWalk = { before: beforeWalk, after: afterWalk }; stage('center-passage:passed');
 
-  await teleport(R.x, R.z + 4);
+  // 新校園的指示牌在右柱前方，從四維堂側走向右柱，避免先撞上指示牌。
+  await page.waitForFunction(t => __game.state.time >= t + 0.5, afterWalk.time);
+  await teleport(R.x, R.z - 3.2, Math.PI);
   const beforePillar = await position();
   stage('walk-against:right-pillar'); await page.keyboard.down('w');
   try { await page.waitForFunction(t => __game.state.time >= t + 2.5, beforePillar.time, { timeout: 120000, polling: 100 }); }
   finally { await page.keyboard.up('w'); }
   const afterPillar = await position(), distance = Math.hypot(afterPillar.x - R.x, afterPillar.z - R.z);
-  assert.ok(beforePillar.z - afterPillar.z > 2, 'Player must actually approach the pillar');
-  assert.ok(afterPillar.z > R.z, 'Player must remain on the approach side');
+  assert.ok(afterPillar.z - beforePillar.z > 2, 'Player must actually approach the pillar');
+  assert.ok(afterPillar.z < R.z, 'Player must remain on the approach side');
   assert.ok(Math.abs(afterPillar.x - R.x) < 0.1, 'Player must not slip around pillar');
   assert.ok(distance >= R.r + 0.4 - 0.02 && distance <= R.r + 0.4 + 0.08, 'Player must stop at the arch collider, not an unrelated object');
   report.checks.pillarBlocks = { before: beforePillar, after: afterPillar, distance }; stage('pillar-collision:passed');
 
   // Stage outside the door, then press the genuine interaction key. Never call enterRoom/exitRoom.
-  await teleport(0, -73.5);
+  await teleport(hall.x, hall.z + 1.3);
   await page.waitForFunction(() => __game.state.near?.id === 'siwei-hall-enter' && !__game.state.busy);
   await page.keyboard.press('e');
   await page.waitForFunction(() => __game.state.room === 'siwei-hall' && !__game.state.busy);
@@ -171,17 +176,18 @@ try {
   stage('leave:hidden-no-colliders');
   report.checks.preservedNonArchColliders.after = await nearbyNonArchColliders();
   assert.deepEqual(report.checks.preservedNonArchColliders.after, report.checks.preservedNonArchColliders.before, 'Existing nearby non-arch collisions must remain unchanged');
-  assert.ok(report.checks.preservedNonArchColliders.after.colliders.some(c => c.x0 === 4.9 && c.x1 === 8.1 && c.z0 === -68.55 && c.z1 === -67.45), 'The original hall planter must remain present');
-  report.checks.preservedNonArchColliders.reason = 'siwei-hall/exterior.js registers the existing planter at x=4.9..8.1, z=-68.55..-67.45. With player radius 0.4 it blocks at z=-67.05. The removed-pillar route stops at z=-66.8, beyond the former pillar center but before this unchanged planter. No scene or collider mutation is performed by this test.';
-  stage('nearby-original-planter:unchanged');
-  // 走進原柱的碰撞範圍，證明不只是報表歸零。不可要求穿過後方原有花台：
-  // siwei-hall/exterior.js 的花台前緣 z=-67.45，角色半徑 0.4，實際擋在 -67.05。
-  // 原拱門柱若仍存在會擋在 -64.98；終點 -66.8 明確在柱後、花台之前。
-  await teleport(R.x, R.z + 3);
+  const fixed = report.checks.preservedNonArchColliders.after.colliders;
+  const hasPost = (x, z, hx, hz) => fixed.some(c => c.campus65 && c.obb && Math.abs(c.cx - x) < 1e-6 && Math.abs(c.cz - z) < 1e-6 && c.hx === hx && c.hz === hz);
+  assert.ok(hasPost(6.085625, -76.94375, .04265625, .0446875), 'Hall sign must remain present');
+  assert.ok(hasPost(6.0775, -82.363125, .1015625, .1015625), 'Street lamp must remain present');
+  report.checks.preservedNonArchColliders.reason = 'The Campus65 hall sign and street lamp flank the right pillar. The crossing stays between them.';
+  stage('nearby-sign-and-lamp:unchanged');
+  // 從指示牌與原柱位的空隙出發，穿過原柱的碰撞範圍，在路燈前停下。
+  await teleport(R.x, R.z + 1.2);
   report.checks.removedPillarWalk = await walkUntil(R.z - 0.8, 'walk-through:removed-pillar');
   assert.ok(report.checks.removedPillarWalk.z <= R.z - 0.75, 'Must cross the former pillar center');
   assert.ok(Math.abs(report.checks.removedPillarWalk.x - R.x) < 0.1, 'Must cross the removed pillar footprint, not go around it');
-  assert.ok(report.checks.removedPillarWalk.z > -67.2, 'Do not mistake the original hall planter for an arch collision');
+  assert.ok(report.checks.removedPillarWalk.z > R.z - 3.37, 'Must stop before the street lamp');
   stage('removed-pillar:walked-through');
   await talkHost(); await page.getByRole('button', { name: '好，我要參加', exact: true }).click(); await readDialog();
   await page.waitForFunction(() => __bz26arch.arch.active);
