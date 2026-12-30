@@ -1,3 +1,4 @@
+import { campus65 } from '../../campus65/coords.js';
 import * as THREE from 'three';
 import { scene } from '../../core/engine.js';
 import { state } from '../../core/state.js';
@@ -26,7 +27,7 @@ export function createActivitySign({ onOpen, layout, content } = {}) {
   const titleMat = basic({map:titleMap,transparent:true}), hintMat = basic({map:hintMap,transparent:true});
   const title = new THREE.Mesh(FACE,titleMat); title.position.set(0,4.13,.13); group.add(title);
   const hint = new THREE.Mesh(SMALL_FACE,hintMat); hint.position.set(0,1.02,.13); group.add(hint);
-  const mapModel = signMapModel(layout, content, {x:0,z:FZ});
+  const mapModel = signMapModel(layout, content, {x:0,z:FZ}, campus65 ? {x,z} : undefined);
   const mapTexture = canvasTex(1536,800,(ctx,w,h)=>drawSignMap(ctx,w,h,mapModel));
   const mapMaterial = basic({map:mapTexture});
   const mapFace = new THREE.Mesh(MAP_FACE,mapMaterial); mapFace.name='bz26-printed-layout-map'; mapFace.position.set(0,2.45,.13); group.add(mapFace);

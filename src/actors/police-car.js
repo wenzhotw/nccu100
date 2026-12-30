@@ -1,3 +1,4 @@
+import { campus65 } from '../campus65/coords.js';
 /**
  * 警車模型（停在校門東側）。
  */
@@ -24,7 +25,7 @@ function makePolice(){
   return g;
 }
 const police=makePolice();
-police.position.set(-14.6,0,3.5);
+police.position.set(-14.6,0,campus65 ? -8.4 : 3.5);
 police.rotation.y=Math.PI/2;
 
 export { police };

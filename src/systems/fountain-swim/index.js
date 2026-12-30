@@ -1,3 +1,4 @@
+import { campus65, scale } from '../../campus65/coords.js';
 import { readyNpcCharacter } from '../../actors/character-part-sources.js';
 /**
  * 噴水池曝露狂：穿著泳衣走出游泳館之後的劇情。
@@ -29,7 +30,9 @@ import { achieve } from '../../ui/achievement.js';
 import { puff } from '../feel.js';
 import F from '../../content/fountain-swim.json';
 
-const FR = 5.6;                                   // 噴水池半徑（world/terrain/fountain.js）
+const FR = campus65 ? 4.707*scale : 5.6;
+const depth = campus65 ? 2.956*scale : FR;
+const poolWalls = campus65 ? colliders.filter(c=>c.fountain) : [];                                   // 噴水池半徑（world/terrain/fountain.js）
 const outside = () => !state.room;
 const inSuit = () => state.outfit === 'swim' && outside() && !state.isEagle && !state.driving;
 state.inFountain = false;
@@ -50,7 +53,7 @@ function jet(x, z, w, h, tilt) {
 jet(0, FZ, 2.2, 5.5);
 for (let i = 0; i < 8; i++) {
   const a = i / 8 * Math.PI * 2, r = FR - 1.1;
-  jet(Math.sin(a) * r, FZ + Math.cos(a) * r, 1, 2.6, [-Math.cos(a) * 0.45, Math.sin(a) * 0.45]);   // 往池中間斜噴
+  jet(Math.sin(a) * (campus65?3.817*scale:r), FZ + Math.cos(a) * (campus65?2.19*scale:r), 1, 2.6, [-Math.cos(a) * 0.45, Math.sin(a) * 0.45]);   // 往池中間斜噴
 }
 let jetK = 0, jetsToastShown = false;
 function updateJets(dt) {
@@ -126,6 +129,7 @@ function jumpIn() {
   if (!crowd) makeCrowd();
   transition(() => {
     if (poolCol) poolCol.r = 0;
+    for(const w of poolWalls) w.top=-1;
     state.inFountain = true; state.swimming = true;
     pos.set(0, 0.12, FZ + 1.5); state.yaw = 0; state.pitch = 0.35; player.rotation.y = Math.PI;
     AU.sfx('splash'); puff(pos.x, 0.5, pos.z, 10, 2.4, 0.5);
@@ -156,13 +160,14 @@ function climbOut() {
   transition(() => {
     state.inFountain = false; state.swimming = false;
     if (poolCol) poolCol.r = poolR;
-    pos.set(0, 0, FZ + FR + 1.4); state.yaw = 0; state.pitch = 0.3; player.rotation.y = Math.PI;
+    for(const w of poolWalls) w.top=undefined;
+    pos.set(0, 0, FZ + depth + 1.4); state.yaw = 0; state.pitch = 0.3; player.rotation.y = Math.PI;
   });
   setTimeout(() => achieve('fountainFlasher'), 1500);
 }
 
 /* 池邊的互動點：跟著主角移到最近的池邊 */
-const spot = { id: 'fountain-swim', x: 0, z: FZ + FR, r: 1.9, room: null, label: F.fountain.spot,
+const spot = { id: 'fountain-swim', x: 0, z: FZ + depth, r: 1.9, room: null, label: F.fountain.spot,
   ok: () => inSuit() && !state.inFountain && !state.holdPang, fn: jumpIn };
 spots.push(spot);
 /* 沒穿泳衣時：池邊可以「看看噴水池」，提示穿泳衣就能跳進來 */
@@ -179,7 +184,8 @@ function tick(now) {
     updateJets(dt);
     updateComments(now);
     const dx = pos.x, dz = pos.z - FZ, d = Math.hypot(dx, dz) || 1;
-    spot.x = dx / d * (FR + 0.3); spot.z = FZ + dz / d * (FR + 0.3);
+    const radius=campus65 ? d/(Math.hypot(dx/FR,dz/depth)||1) : FR;
+    spot.x = dx / d * (radius + 0.3); spot.z = FZ + dz / d * (radius + 0.3);
     hint.x = spot.x; hint.z = spot.z;
     if (state.inFountain) state.swimming = true;   // 在池裡一直維持游泳姿勢
   }

@@ -1,3 +1,5 @@
+import { campus65 } from '../../campus65/coords.js';
+import { horseRoutes } from '../../campus65/people.js';
 /**
  * 老校長：騎馬穿軍裝的老人。在田徑場跑道和八德道上騎馬，快跑一陣子，偶爾停下來慢慢走。
  *
@@ -22,7 +24,8 @@ import { lerpA, pos } from '../../core/gameplay.js';
 import { openDialog, toast } from '../../ui/dialog.js';
 import { openChoice } from '../../ui/choice.js';
 import { openQuiz } from './quiz.js';
-import D from '../../content/old-principal.json';
+import content from '../../content/old-principal.json';
+const D = campus65 ? { ...content, routes:horseRoutes(content.routes) } : content;
 
 /* ---------- 內容檢查：題目寫錯時在主控台說清楚 ---------- */
 D.quiz.forEach((q, i) => {

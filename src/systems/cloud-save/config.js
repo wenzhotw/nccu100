@@ -1,11 +1,14 @@
+import { campus65Preview } from '../../campus65/coords.js';
+
 // OAuth 網頁用戶端 ID 是公開識別碼。前端不使用 client secret。
 export const validClientId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,180}\.apps\.googleusercontent\.com$/.test(id);
 const origin = typeof location === 'undefined' ? null : location;
 const query = new URLSearchParams(origin?.search);
-const localhost = ['localhost', '127.0.0.1', '[::1]'].includes(origin?.hostname);
+// 只有獨立試走版停用帳號。正式遊戲沿用原有的登入來源與雲端專案。
+const localhost = !campus65Preview && ['localhost', '127.0.0.1', '[::1]'].includes(origin?.hostname);
 // 正式站的公開 OAuth Web ID。預覽、分站與本機不使用正式專案。
 const productionId = '623885882585-2h2d1c7rk47jehoap64h3sot39fhnk6h.apps.googleusercontent.com';
-const production = origin?.origin === 'https://play.gaiacraft.tw' && ['/', '/index.html'].includes(origin.pathname);
+const production = !campus65Preview && origin?.origin === 'https://play.gaiacraft.tw' && ['/', '/index.html'].includes(origin.pathname);
 export const previewEnabled = localhost && query.get('savePreview') === '1';
 const setup = localhost && query.get('googleSave') === '1';
 const setting = 'nccu100.google.web-client';

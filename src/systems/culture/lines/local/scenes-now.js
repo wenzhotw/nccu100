@@ -6,6 +6,7 @@
 import { C, bundle, hills, field, grove, piece, pot, terraces, tin } from '../../../../world/past/bits.js';
 import { GRAD } from '../../../../render/kit.js';
 import { TIN, sticker } from './art.js';
+import { shiftScene } from '../../../../campus65/culture.js';
 
 const LIST = ['boat', 'egret', 'leaf', 'hen'], VIEW = [0.42, 1.62, 2.75, 0.06, 1.23, 0, 34];
 export const tins = {
@@ -25,4 +26,5 @@ export const tins = {
   },
   views: Object.fromEntries(LIST.map(id => [id, VIEW])),
 };
-export const bridge = { title: '今天的道南橋', base: 'campus', alone: true, build() {}, views: { card: [203.5, 3.4, -7, 224, 0.9, 22, 50] } };
+const card = shiftScene('local', { x: 0, z: 0, view: [203.5, 3.4, -7, 224, 0.9, 22, 50] }).view;
+export const bridge = { title: '今天的道南橋', base: 'campus', alone: true, build() {}, views: { card } };

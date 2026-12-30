@@ -5,10 +5,10 @@
  *
  * 門口：四張地圖上每一個地點，從校門（或下車的地方）都算得出一條路。
  * 走過去：手機直式，打開地圖、點圖書館、按「帶我去」、跟著紅色足跡走到、自動收旗、任務的金色足跡回來。
- * 空地：點草地插旗、點溪中間（走不到）不插；點金色的「！」就是改回任務。
+ * 空地：點路邊插旗、點溪中間（走不到）不插；點金色的「！」就是改回任務。
  * 過橋：目的地在教學區，先帶到渡賢橋，換了地圖接著帶。
  * 沒有任務系統：網址加 ?culture=0，旗子照樣帶路。
- * 圖載不到：用簡圖，照樣點得到、帶得到。
+ * 圖載不到：山下用模型投影，山上退回簡圖，照樣點得到、帶得到。
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,6 +16,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { fromBase } from '../src/campus65/coords.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), dist = path.join(root, 'dist'), out = path.join(root, 'test-results/map'); fs.mkdirSync(out, { recursive: true });
 const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', wasm: 'application/wasm', mp3: 'audio/mpeg', webmanifest: 'application/manifest+json' };
@@ -27,8 +28,10 @@ const server = http.createServer((req, res) => {
 await new Promise(done => server.on('listening', done));
 const PORT = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, SMALL = { viewport: { width: 480, height: 320 } };
 const QUEST = { v: 1, haveMap: true, haveBadge: false, stories: [], flags: ['culture_m00_accept', 'culture_m00_stone', 'culture_m00_complete', 'culture_m01_asked', 'missionaryMet'], spot: null };
-const PLACES = JSON.parse(fs.readFileSync(path.join(root, 'src/ui/map/places.json'), 'utf8')), START = { campus: [0, 5], 'uphill-teaching': [-100.6, 128.2], 'uphill-campus': [2, 8.2] };
-const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const PLACES = JSON.parse(fs.readFileSync(path.join(root, 'src/ui/map/places.json'), 'utf8'));
+const gate = fromBase(45.8, -133.3), library = fromBase(108.6, -5), admin = fromBase(1.42, -46.6), bridge = fromBase(-22.42, 200.6);
+const START = { campus: [gate.x, gate.z], 'uphill-teaching': [-100.6, 128.2], 'uphill-campus': [2, 8.2] };
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, args: process.env.PLAYWRIGHT_CHANNEL ? ['--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const failures = [];
 
 async function start(options, { save = null, query = '?debug' } = {}) {
@@ -46,6 +49,15 @@ async function walk(page, until, limit = 240000) {
   await page.evaluate(() => {
     const S = window.__game.state, P = window.__game.pos;
     window.__walker = setInterval(() => {
+      // 新版中圖的必經路段會觸發石獅子天氣事件。點完實際對話與選項後再走。
+      if (document.getElementById('dname').textContent === '石獅子') {
+        const talk = document.getElementById('dlg'), answer = document.querySelector('#choice button');
+        if (!talk.hidden || answer) {
+          S.stickV = { x: 0, y: 0 };
+          (talk.hidden ? answer : talk).click();
+          return;
+        }
+      }
       const n = window.__guide.nav(); if (!n.ready || n.pts.length < 2) { S.stickV = { x: 0, y: 0 }; return; }
       let k = 1; while (k < n.pts.length - 1 && Math.hypot(n.pts[k][0] - P.x, n.pts[k][1] - P.z) < 1.2) k++;
       const x = n.pts[k][0] - P.x, z = n.pts[k][1] - P.z; S.yaw = Math.atan2(-x, -z); S.stickV = { x: 0, y: Math.hypot(x, z) < 2 ? 0.6 : 1 };
@@ -57,20 +69,30 @@ async function walk(page, until, limit = 240000) {
 const CASES = {
   門口: async () => {
     const { context, page, errors } = await start(SMALL, { query: '?debug&culture=0' }); let count = 0;
+    // 山下座標與舊版空拍清單不同，逐一檢查正式地圖提供的所有入口。
+    await openMap(page);
+    const campus = await page.evaluate(() => window.__map().places);
+    const expected = PLACES.campus.places.map(p => p.id).filter(id => !['liyuan', 'phoenix'].includes(id));
+    expected.push('fountain', 'side', 'east', 'daonan');
+    const keys = new Set(campus.map(p => p.id));
+    assert.deepEqual(expected.filter(id => !keys.has(id)), [], '新版山下地圖缺少入口');
+    assert.equal(keys.size, campus.length, '新版山下地圖有重複入口');
+    await page.click('#mapClose');
     for (const [id, from] of Object.entries(START)) {
+      const places = id === 'campus' ? campus : PLACES[id].places;
       if (id !== 'campus') { await page.evaluate(id => window.__game.enterRoom(id), id); await page.waitForFunction(id => window.__game.state.room === id && !window.__game.state.busy, id); await page.waitForTimeout(1200); }
       const bad = await page.evaluate(async ([list, from, room]) => {
         const plan = await window.__guide.planner(), bad = [];
         for (const p of list) { const way = plan(room, { x: from[0], z: from[1] }, { x: p.d[0], z: p.d[1] }); while (!way.step(200)) await new Promise(done => setTimeout(done)); const end = way.pts.at(-1); if (way.none || way.straight || Math.hypot(end[0] - p.d[0], end[1] - p.d[1]) > 0.8) bad.push(`${p.n}（${p.d}）${way.none ? '走不到' : `停在 ${end}`}`); }
         return bad;
-      }, [PLACES[id].places, from, id === 'campus' ? null : id]);
-      assert.deepEqual(bad, [], `${id} 有門口走不到，重跑 scripts/map-shots.mjs`); count += PLACES[id].places.length;
+      }, [places, from, id === 'campus' ? null : id]);
+      assert.deepEqual(bad, [], `${id} 有門口走不到`); count += places.length;
     }
     console.log(`  ${count} 個門口都走得到`); return { context, errors };
   },
   走過去: async () => {
     const { context, page, errors } = await start(PORT, { save: QUEST }); await page.waitForFunction(() => window.__guide.nav().ready); const quest = await page.locator('#quest .q').textContent();
-    await openMap(page); await page.waitForFunction(() => window.__map().waits?.done); const at = await page.evaluate(() => { const s = window.__map(); return s.at(-46, -93.5); }); await page.touchscreen.tap(...at); await page.waitForFunction(() => window.__map().mine?.done);
+    await openMap(page); await page.waitForFunction(() => window.__map().waits?.done); const at = await page.evaluate(({ x, z }) => window.__map().at(x, z), library); await page.touchscreen.tap(...at); await page.waitForFunction(() => window.__map().mine?.done);
     assert.equal(await page.locator('.cm-pick b').textContent(), '中正圖書館'); assert.match(await page.locator('.cm-pick span').textContent(), /^沿路 \d+ 公尺$/); await page.screenshot({ path: path.join(out, 'pick.png') });
     const small = await page.evaluate(() => [...document.querySelectorAll('#mapw button:not(.cm-nm), #mapw select')].filter(e => e.offsetParent).map(e => [e.textContent || e.id, e.getBoundingClientRect()]).filter(([, b]) => b.width < 44 || b.height < 44).map(([n, b]) => `${n} ${b.width}×${b.height}`)); assert.deepEqual(small, [], '按鈕小於 44 像素');
     await page.locator('.cm-go').tap(); assert.equal(await page.locator('#mapw').isVisible(), false); await page.waitForFunction(() => window.__guide.nav().ready && window.__guide.lead() === 'flag'); const text = await card(page);
@@ -81,23 +103,36 @@ const CASES = {
   },
   空地: async () => {
     const { context, page, errors } = await start({ viewport: { width: 1280, height: 720 } }, { save: QUEST }); await openMap(page); const tap = async (x, z) => page.mouse.click(...await page.evaluate(([x, z]) => window.__map().at(x, z), [x, z]));
-    await tap(-60, -66); await page.waitForFunction(() => window.__map().mine?.done); const got = await page.evaluate(() => window.__map().pick); assert.deepEqual([got.kind, got.name], ['spot', '你選的位置']); await page.locator('.cm-go').click(); const own = await page.evaluate(() => window.__guide.own()); assert.ok(Math.hypot(own.x + 60, own.z + 66) < 3.1, `旗子插在 ${own.x}, ${own.z}`);
-    await openMap(page); await tap(-115, -143); await page.waitForFunction(() => document.querySelector('.cm-say').textContent === '這裡走不到'); assert.equal(await page.evaluate(() => window.__map().pick), null, '走不到的地方不插旗，原本的旗還在'); assert.ok(await page.evaluate(() => window.__guide.own()));
+    const side = fromBase(145.78, -16.5), creek = fromBase(110.4, 63.94);
+    await tap(side.x, side.z); await page.waitForFunction(() => window.__map().mine?.done); const got = await page.evaluate(() => window.__map().pick); assert.deepEqual([got.kind, got.name], ['spot', '你選的位置']); await page.locator('.cm-go').click(); const own = await page.evaluate(() => window.__guide.own()); assert.ok(Math.hypot(own.x - side.x, own.z - side.z) < 3.1, `旗子插在 ${own.x}, ${own.z}`);
+    await openMap(page); await tap(creek.x, creek.z); await page.waitForFunction(() => document.querySelector('.cm-say').textContent === '這裡走不到'); assert.equal(await page.evaluate(() => window.__map().pick), null, '走不到的地方不插旗，原本的旗還在'); assert.ok(await page.evaluate(() => window.__guide.own()));
     // 圖釘：支線起點寫傳聞，不說出名字；任務的金色「！」是黃色按鈕，按了就是改回任務
     const gold = await page.evaluate(() => { const s = window.__map(); return s.at(s.goal.x, s.goal.z); }); await page.mouse.click(gold[0], gold[1] - 18); await page.waitForFunction(() => window.__map().pick?.kind === 'goal'); assert.match(await page.locator('.cm-go').getAttribute('class'), /gold/); await page.locator('.cm-go').click(); assert.equal(await page.evaluate(() => window.__guide.lead()), 'quest'); return { context, errors };
   },
   過橋: async () => {
-    const { context, page, errors } = await start(PORT, { save: { ...QUEST, spot: { room: null, x: 88, z: -198, yaw: 0, pitch: 0.3 } } }); await openMap(page); await pick(page, 'uphill-teaching/comm'); assert.match(await page.locator('.cm-pick span').textContent(), /先到渡賢橋/); await page.locator('.cm-go').tap();
+    const { context, page, errors } = await start(PORT, { save: { ...QUEST, spot: { map: 'campus65', room: null, ...bridge, yaw: 0, pitch: 0.3 } } });
+    assert.ok(await page.evaluate(p => Math.hypot(__game.pos.x - p.x, __game.pos.z - p.z) < .1, bridge), '新版存檔未還原渡賢橋起點');
+    await openMap(page); await pick(page, 'uphill-teaching/comm'); assert.match(await page.locator('.cm-pick span').textContent(), /先到渡賢橋/); await page.locator('.cm-go').tap();
     assert.match(await card(page), /先去渡賢橋/); await walk(page, () => window.__game.state.room === 'uphill-teaching' && !window.__game.state.busy); await page.waitForFunction(() => window.__guide.nav().ready); assert.match(await card(page), /前往傳播學院/); assert.doesNotMatch(await card(page), /先去/);
     await walk(page, () => !window.__guide.own()); assert.match(await page.locator('#toast').textContent(), /到了傳播學院/); await openMap(page); assert.equal(await page.evaluate(() => window.__map().map), 'uphill-teaching', '打開就是玩家在的那一張'); await page.screenshot({ path: path.join(out, 'hill.png') }); return { context, errors };
   },
   沒有任務系統: async () => {
     const { context, page, errors } = await start(SMALL, { query: '?debug&culture=0' }); await openMap(page); await pick(page, 'admin-building'); await page.locator('.cm-go').click(); await page.waitForFunction(() => window.__guide.nav().ready); assert.equal(await page.evaluate(() => window.__culture), undefined); assert.match(await card(page), /前往行政大樓/);
-    await page.evaluate(() => window.__game.teleport(26, -73)); await page.waitForFunction(() => !window.__guide.own()); assert.match(await page.locator('#toast').textContent(), /^到了行政大樓$/); return { context, errors };
+    await page.evaluate(({ x, z }) => window.__game.teleport(x, z), admin); await page.waitForFunction(() => !window.__guide.own()); assert.match(await page.locator('#toast').textContent(), /^到了行政大樓$/); return { context, errors };
   },
   圖載不到: async () => {
-    const { context, page, errors } = await start(SMALL, { save: QUEST }); await context.route('**/maps/**', r => r.abort()); await openMap(page); await page.waitForTimeout(1500); assert.equal(await page.evaluate(() => window.__map().photo), false); await pick(page, 'library'); await page.screenshot({ path: path.join(out, 'plain.png') });
-    await page.locator('.cm-go').click(); await page.waitForFunction(() => window.__guide.nav().ready); assert.ok(await page.locator('#minic').evaluate(cv => cv.getContext('2d').getImageData(128, 200, 1, 1).data[3] > 0)); return { context, errors };
+    const { context, page, errors } = await start(SMALL, { save: QUEST });
+    await context.route('**/maps/**', r => r.abort());
+    await openMap(page);
+    assert.equal(await page.evaluate(() => window.__map().photo), false);
+    await page.locator('.cm-tabs [data-map="uphill-teaching"]').click();
+    await page.waitForFunction(() => document.querySelector('.cm-say').textContent.includes('空拍圖沒有下載成功'));
+    assert.equal(await page.evaluate(() => window.__map().photo), false);
+    await pick(page, 'comm');
+    await page.screenshot({ path: path.join(out, 'plain.png') });
+    await page.locator('.cm-go').click();
+    await page.waitForFunction(() => window.__guide.nav().ready && window.__guide.lead() === 'flag');
+    assert.ok(await page.locator('#minic').evaluate(cv => cv.getContext('2d').getImageData(128, 200, 1, 1).data[3] > 0)); return { context, errors };
   },
 };
 const only = process.argv[2];

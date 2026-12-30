@@ -9,6 +9,7 @@ import { dice, piece, waterMat } from '../../../../world/past/bits.js';
 import { HUT_SIGN, PANE, POND, TRAIL, bigTree, bushSuit, deck, drawGlass, hillY, leafHat, onDitch, pondBank, pondPaths, pondPrints, ramp, rockSuit, sapling, signPost, trailThings, trailTrees, trapCam, treeSuit } from './land.js';
 import { claw, hand, plume, round, slipper, walk } from './prints.js';
 import { places } from './line.json';
+import { campus65, fromBase } from '../../../../campus65/coords.js';
 
 /** 地面高度。跟遊戲同一份資料，但不引用主遊戲的介面，測試頁才單獨打得開 */
 const groundH = (x, z, room) => (room ? world.interiors[room]?.heightAt?.(x, z) ?? 0 : heightAt(x, z));
@@ -40,7 +41,9 @@ function trail(pts, room, every = 9) {
   const y = (x, z) => groundH(x, z, room);
   return bit(h => { let n = 0; for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = pts[i], [c, d] = pts[i + 1], l = Math.hypot(c - a, d - b), ux = (c - a) / l, uz = (d - b) / l; for (let s = 0.5; s < l - 2.4; s += every, n++) { const seg = (off, from, len) => [[a + ux * (s + from) - uz * off, b + uz * (s + from) + ux * off], [a + ux * (s + from + len) - uz * off, b + uz * (s + from + len) + ux * off]]; walk(h, seg(0, 0, 2.4), round, { s: 1.7, gap: 0.52, wide: 0.22, tail: true, y, col: DUST }); if (n % 2 === 0) walk(h, seg(0.85, 0.4, 1.5), hand, { s: 2.2, gap: 0.36, wide: 0.12, y, col: DUST }); else { const [[p, q]] = seg(-0.8, 1, 1); claw(h, p, q, Math.atan2(ux, uz), 2, DUST, y); claw(h, p + 0.42, q + 0.12, Math.atan2(ux, uz), 2, DUST, y); } } } });
 }
-const TO_BRIDGE = [[37.5, -179.7], [40, -180.7], [60, -187.3], [71, -190.4], [80, -191.4], [86.6, -193.4], [88, -205.5]];
+const TO_BRIDGE = campus65
+  ? [[29, 108], [28, 114], [4, 139], [-12, 155], [-26, 169], [-24, 182], [-22, 205]].map(([u, v]) => { const { x, z } = fromBase(u, v); return [x, z]; })
+  : [[37.5, -179.7], [40, -180.7], [60, -187.3], [71, -190.4], [80, -191.4], [86.6, -193.4], [88, -205.5]];
 const TO_LAKE = [[-102.6, 133.6], [-95.9, 122.2], [-89.7, 112.4], [-78.3, 102.4], [-67.3, 93.3], [-57.9, 84], [-50.3, 74.8], [-47.6, 64], [-54.5, 56.5], [-62.7, 46.9], [-72, 37.5], [-79.7, 27.6], [-88.3, 17.4], [-93.6, 7], [-90, -0.4]];
 
 /* ---------- 醉夢湖（示意）：放在百年樓後面的平地，pond 的中心就是道具的位置 ---------- */
@@ -80,8 +83,8 @@ export const props = [
   { id: 'eco-hat', ...at('eco-yue-creek'), when: ask => !ask.has(did('guess')), build: () => bit(h => leafHat(h)) },
   ...[['tail', 41, -167], ['tree', 43, -163], ['sky', 36, -178.5], ['big', YUE.x, YUE.z]].map(([k, x, z]) => inWorld(`eco-prints-${k}`, null, x, z, () => bit(PRINTS[k]), { when: ask => !ask.has(did('complete')) })),
   { id: 'eco-oak', room: null, ...OAK, face: -2.7, solid: 0.5, build: () => bit(h => bigTree(h, 0, 0, 0, 0.72, 0, { scratch: true })) },
-  inWorld('eco-to-bridge', null, 50, -184, () => trail(TO_BRIDGE.slice(0, 3), null), { when: during('guess', 'photos') }),
-  inWorld('eco-to-bridge-2', null, 78, -192, () => trail(TO_BRIDGE.slice(2), null), { when: during('guess', 'photos') }),
+  inWorld('eco-to-bridge', null, ...TO_BRIDGE[1], () => trail(TO_BRIDGE.slice(0, 3), null), { when: during('guess', 'photos') }),
+  inWorld('eco-to-bridge-2', null, ...TO_BRIDGE[4], () => trail(TO_BRIDGE.slice(2), null), { when: during('guess', 'photos') }),
 
   inWorld('eco-to-lake', UP, -76, 98, () => trail(TO_LAKE.slice(0, 7), UP, 13), { when: during('guess', 'photos') }),
   inWorld('eco-to-lake-2', UP, -78, 32, () => trail(TO_LAKE.slice(6), UP, 13), { when: during('guess', 'photos') }),

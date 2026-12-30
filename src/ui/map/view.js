@@ -14,15 +14,18 @@ import { crystals } from '../../systems/stories.js';
 import { cultureMarks } from '../../systems/culture/index.js';
 import { samePlace } from '../../systems/guide/arbiter.js';
 import { goalNow, guideLead, onGuide, ownPlace, plant, planner, questLeads, release, stopFor } from '../../systems/guide/index.js';
-import SHOTS from './shots.json';
-import PLACES from './places.json';
-import { mapFile } from './mini.js';
+import { campus65, fromLegacy, safePoint } from '../../campus65/coords.js';
+import { campusMap, campusPlaces as newPlaces } from '../../campus65/map.js';
+import oldPlaces from './places.json';
+import { mapFile, SHOTS } from './mini.js';
 import { nameSpots, placeLabels, turned } from './labels.js';
 import { drawPlain } from './plain.js';
 import { toAngle, toWorld, toX, toY } from './project.js';
 import { BLUE, GOLD, INK, RED, bang, dots, face, flag, frog, prints, story, straight, treasure } from './draw.js';
 
-const ZOOM = 3.2, TREASURE = { x: -30, z: -185 };   // 最多放大幾倍；百年寶藏的問號
+const PLACES = campus65 ? { ...oldPlaces, campus: newPlaces(oldPlaces.campus) } : oldPlaces;
+const treasureAt = campus65 ? fromLegacy(-30, -185) : { x: -30, z: -185 };
+const ZOOM = 3.2, TREASURE = campus65 ? safePoint(treasureAt.x, treasureAt.z) : treasureAt;
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)');
 const IDS = Object.keys(SHOTS), mapOf = room => IDS.find(id => SHOTS[id].room === (room || null));
 
@@ -119,7 +122,7 @@ function frameUp(p, z = s) {
   glide(cx, cy, z);
 }
 const placeOf = (id, p) => ({ kind: 'place', id: p.id, map: id, room: SHOTS[id].room, name: p.n, x: p.d[0], z: p.d[1], y: p.y, box: p.box });
-const campusPlaces = Object.fromEntries(PLACES.campus.places.map(p => [p.id, p]));
+const campusPlaces = Object.fromEntries(oldPlaces.campus.places.map(p => [p.id, p]));
 const steps = campusPlaces['dazhi-steps'], passage = campusPlaces['zonghe-passage'];
 const entrySteps = [campusPlaces['dazhi-hall'], campusPlaces['daren-hall'], campusPlaces['journalism-hall'], campusPlaces.meiyuan];
 const inBox = ([a, b, c, d], x, y) => x > a && x < c && y > b && y < d;
@@ -174,8 +177,16 @@ const zoomBy = k => { const mid = (H - inset()) / 2 + 20; glide((W / 2 - tx) / s
 /** 換一張地圖。圖用到才下載；還沒好的時候先看得到簡圖 */
 function show(id, force = false) {
   if (map === id && !force) return; map = id; shot = SHOTS[id]; hot = null; fly = null;
-  plain.width = Math.round(shot.W / 4); plain.height = Math.round(shot.H / 4); const p = plain.getContext('2d'); p.scale(0.25, 0.25); drawPlain(p, shot, PLACES[id].places); for (const n of [plain, photo]) { n.style.width = `${shot.W}px`; n.style.height = `${shot.H}px`; }
-  photo.classList.remove('on'); photo.onload = () => { photo.classList.add('on'); }; photo.onerror = () => { photo.removeAttribute('src'); tell('空拍圖沒有下載成功，先看簡圖'); }; photo.src = mapFile(shot.file); if (photo.complete && photo.naturalWidth) photo.classList.add('on');
+  const atlas = campusMap(shot);
+  for (const n of [plain, photo]) { n.style.width = `${shot.W}px`; n.style.height = `${shot.H}px`; }
+  photo.classList.remove('on');
+  if (atlas) {
+    photo.onload = photo.onerror = null; photo.removeAttribute('src');
+    plain.width = shot.W; plain.height = shot.H; plain.getContext('2d').drawImage(atlas, 0, 0);
+  } else {
+    plain.width = Math.round(shot.W / 4); plain.height = Math.round(shot.H / 4); const p = plain.getContext('2d'); p.scale(0.25, 0.25); drawPlain(p, shot, PLACES[id].places);
+    photo.onload = () => { photo.classList.add('on'); }; photo.onerror = () => { photo.removeAttribute('src'); tell('空拍圖沒有下載成功，先看簡圖'); }; photo.src = mapFile(shot.file); if (photo.complete && photo.naturalWidth) photo.classList.add('on');
+  }
   root.style.background = shot.edge || ''; stage.setAttribute('aria-label', `${shot.name}的地圖，方向鍵移動，加號和減號縮放`); north.hidden = !!shot.unsure;
   for (const b of tabs.children) { const on = b.dataset.map === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on) b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
   buildNames(); fillFind(); min = 0; s = 0; measure(); const at = pick?.map === id ? pick : me.map === id ? me : null; tx = W / 2 - (at ? X0(at) : shot.W / 2) * s; ty = (H - inset()) / 2 + 20 - (at ? Y0(at) : shot.H / 2) * s; keep(); ui();
@@ -198,7 +209,7 @@ function hit(px, py) {
   for (const p of pins) { const d = Math.hypot(X(p) - px, Y(p) - (p.kind === 'goal' || p.kind === 'hint' ? 16 : 0) - py); if (d < near) { near = d; best = p; } }
   if (best) return best.kind === 'hint' ? { ...best, name: '校園傳聞', goto: best.name, note: best.rumor } : best;
   const x = (px - tx) / s, y = (py - ty) / s, small = 22 / s; let size = Infinity;
-  if (map === 'campus') {
+  if (map === 'campus' && !campus65) {
     // 連儂牆在綜院框裡；校舍的入口與玫苑門廊凸出屋頂投影。先辨認這些小範圍，縮小時才不會選到鄰棟。
     if (inBox(passage.box, x, y)) return placeOf(map, passage);
     for (const p of entrySteps) if (y >= p.box[3] && y < toY(shot, p.d[1], p.y) + 4 && Math.abs(x - toX(shot, p.d[0])) < 2.5 * Math.abs(shot.x[0])) return placeOf(map, p);
@@ -306,6 +317,6 @@ export function closeMap() { cancelAnimationFrame(frame); frame = 0; pick = null
 onGuide(() => { if (!frame) return; whereAmI(); collect(); if (pick?.kind === 'goal') pick = goalMark; replan(); });
 export const focusStage = () => stage.focus({ preventScroll: true });
 /** 給測試看 */
-export const mapState = () => ({ map, me: { ...me }, s, min, W, H, tx, ty, pick: pick && { name: pick.name, kind: pick.kind, id: pick.id }, goal: goalMark && { x: goalMark.x, z: goalMark.z, map: goalMark.map, title: goalMark.title }, hints: hints.map(h => h.id), things: things.map(p => p.kind), photo: photo.classList.contains('on'),
+export const mapState = () => ({ map, places: PLACES[map].places, me: { ...me }, s, min, W, H, tx, ty, pick: pick && { name: pick.name, kind: pick.kind, id: pick.id }, goal: goalMark && { x: goalMark.x, z: goalMark.z, map: goalMark.map, title: goalMark.title }, hints: hints.map(h => h.id), things: things.map(p => p.kind), photo: photo.classList.contains('on'),
   mine: mine && { done: mine.way.done, none: !!mine.way.none, straight: !!mine.way.straight, meters: mine.way.meters, via: mine.via, pts: mine.way.pts.length }, waits: waits && { done: waits.way.done, meters: waits.way.meters },
   at: (x, z, y = heightOf(map)?.(x, z) || 0) => [toX(shot, x) * s + tx, toY(shot, z, y) * s + ty] });

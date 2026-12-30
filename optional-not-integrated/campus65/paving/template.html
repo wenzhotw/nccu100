@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>四維道與行政大樓前庭｜政大地坪改造模擬</title>
+<style>
+:root{--ink:#163834;--mint:#bdf6d9;--paper:#fcfcf7;--shadow:0 3px 16px #10281e20,0 1px 4px #142e2430;--edge:clamp(12px,2vw,26px)}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:#dee6df;-webkit-font-smoothing:antialiased}
+button,a{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button{border:0;background:transparent;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;white-space:nowrap;font-weight:600;transition:background .15s,color .15s}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffb652;outline-offset:-3px}button:hover{background:#dcece4}button[aria-pressed=true]{color:white;background:var(--ink)}
+[hidden]{display:none!important}svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#stage,#stage canvas,#previous{display:block;position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none}
+#stage{cursor:grab}#stage:active{cursor:grabbing}#previous{pointer-events:none}
+#divider{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 4px #0004;pointer-events:none}
+#divider button{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;box-shadow:var(--shadow);width:44px;height:44px;border-radius:50%;cursor:ew-resize;pointer-events:auto;touch-action:none}
+#divider span{position:absolute;top:calc(50% - 14px);background:#163834dc;color:#fff;font-size:13px;border-radius:20px;line-height:28px;white-space:nowrap;padding:0 12px}
+#divider .left{right:30px}#divider .right{left:30px}
+header,nav,#bar,#stageTitle,#refs,.group,.pair,.caption,.foot{display:flex;align-items:center}
+header{position:absolute;top:var(--edge);left:var(--edge);right:var(--edge);justify-content:space-between;gap:12px;pointer-events:none}
+.group,#stageTitle,nav{pointer-events:auto;background:rgba(252,252,247,.96);box-shadow:var(--shadow);border-radius:15px;padding:5px;gap:2px}
+#stageTitle{padding:9px 16px 10px 12px;gap:11px}
+#stageTitle svg{width:34px;height:34px;stroke:none;fill:var(--ink)}
+h1{font-size:18px;letter-spacing:.05em;margin:0;line-height:1.3}#stageTitle small{font-size:11px;opacity:.8;letter-spacing:.12em}
+.group button,nav button{height:38px;padding:0 14px;border-radius:10px}.group button.icon{width:38px;padding:0}
+#bar{margin-left:auto;gap:10px}
+#base{position:absolute;bottom:0;left:0;right:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:15px;padding:65px var(--edge) max(var(--edge),env(safe-area-inset-bottom));background:linear-gradient(0deg,#0b211ec2 0%,#0f242261 55%,transparent)}
+nav{max-width:100%;gap:0;scrollbar-width:none;overflow:auto}
+nav button{padding:0 clamp(10px,1.05vw,17px);font-size:14px}
+#status{display:flex;align-items:end;gap:8px;justify-content:space-between;width:100%;color:#fff;text-shadow:0 1px 5px #122a25cc}
+#place{margin:0;font-size:23px;line-height:1.3;letter-spacing:.05em}.pair{gap:10px}
+#source{font-weight:600;color:var(--mint);font-size:13px}
+#detail,#help{margin:4px 0 0;font-size:14px}#help{font-size:12px;white-space:nowrap;opacity:.95;align-self:end}
+#seq{font:600 12px ui-monospace,monospace;color:#fff;opacity:.93}
+#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--ink);color:#fff;z-index:10}#loading b{font-size:22px;letter-spacing:.1em}#loading p{font-size:14px;color:var(--mint);max-width:500px}
+#perf{position:absolute;top:135px;left:12px;color:var(--mint);background:#163834bb;font:13px monospace}
+dialog{padding:0;border:none;border-radius:21px;color:var(--ink);background:var(--paper);width:min(1080px,95vw);max-height:94dvh;box-shadow:0 20px 70px #0004}dialog::backdrop{background:rgba(10,28,26,.66)}
+#refs{position:sticky;top:0;z-index:1;justify-content:space-between;background:var(--paper);padding:12px 16px;gap:10px}
+#tabs{display:flex;gap:4px;overflow:auto;scrollbar-width:none}#tabs button,#close,.foot button{padding:10px 15px;border-radius:10px}#close{padding:9px;background:#e6ede7}
+#photo{background:#e9eee9;overflow:auto;max-height:62dvh}
+#photo canvas{display:block;width:auto;height:auto;margin:auto;max-width:100%;max-height:62dvh;cursor:zoom-in}
+#photo.big canvas{max-width:none;max-height:none;cursor:zoom-out}
+.caption,.foot{justify-content:space-between;gap:14px;padding:10px 22px}.caption h2{margin:0 0 4px;font-size:18px}.caption p,.foot a{margin:0;font-size:14px;line-height:1.6}.caption .pair{flex:none}
+.caption button{border-radius:50%;width:37px;height:37px;border:1px solid #bbc8bc}
+.foot{border-top:1px solid #d5ded6;justify-content:start;flex-wrap:wrap;padding:10px 22px 14px}
+.foot a{font-size:13px;text-underline-offset:.23em;font-weight:600}
+#sources{padding:16px clamp(16px,4vw,48px);background:#e9eee9;line-height:1.7}
+#sources h3{margin:0 0 6px}
+#sources p{margin:0 0 12px}
+#sources li{margin-bottom:7px}
+#sources a{font-weight:650;text-underline-offset:.22em}
+#mix{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:30px;background:#e9eee9}
+#mix figure{width:min(16vw,160px);margin:0}#mix canvas{width:100%;display:block}
+#mix figcaption{text-align:center;font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}
+@media(min-width:1120px){#bar .mode{position:absolute;left:50%;transform:translateX(-50%)}}
+@media(max-width:920px){#stageTitle{padding:8px 10px;gap:6px}#stageTitle svg{width:29px}#stageTitle h1{font-size:16px}.group button{font-size:13px;padding:0 10px}nav button{padding:0 9px;font-size:13px}#help{display:none}}
+@media(max-width:760px){.group button svg+span{display:none}.mode button svg+span{display:inline}#stageTitle small{display:none}.group button{height:34px}.group{padding:4px}.group button.icon{width:32px}#bar{gap:6px}#status{display:block}#place{font-size:20px}#detail{font-size:12px}#source{font-size:12px}#base{gap:9px;padding-top:50px}#tabs button{padding:9px 10px}#refs{padding:9px 10px}.caption{padding:9px 13px;flex-wrap:wrap;gap:6px}.caption p{font-size:13px}.caption .pair{margin:auto}.foot{padding:10px 13px;gap:8px 15px}#mix{padding:18px 8px}#mix figure{width:25vw}#mix figcaption{font-size:11px}nav{display:grid;grid-template-columns:repeat(4,1fr);width:min(100%,480px)}nav button{height:32px;padding:0 4px}}
+@media(max-width:590px){#bar .mode{position:absolute;top:51px;left:0}#stageTitle small{display:block;font-size:9px}#stageTitle{padding:5px 11px 4px 8px}#stageTitle svg{width:25px}#stageTitle h1{font-size:14px}#detail{line-height:1.5}#bar>.group:last-child{gap:0}#divider span{font-size:10px;padding:0 7px}#tabs{gap:0}#tabs button{font-size:13px;padding:9px 8px}nav button{font-size:12px}}
+@media(max-height:530px){#base{padding-top:12px;gap:6px}#detail,#help,#stageTitle small{display:none}#place{font-size:16px}nav{display:flex;width:auto}nav button{height:29px;padding:0 8px;font-size:12px}.caption p{font-size:12px}#photo,#photo canvas{max-height:50dvh}}
+#shot{text-align:center;width:min(900px,94vw)}#still{max-height:69dvh;display:block;margin:auto;max-width:100%}#shot .caption{padding:12px 16px}#shot h2{font-size:16px;margin:0}#shot .caption button{width:auto;padding:0 10px;font-size:14px;border:0;border-radius:10px}
+#shot .foot{justify-content:center;border-top:0}.foot .saveButton{color:white;font-size:14px;background:var(--ink);border-radius:10px;padding:10px 24px;text-decoration:none}#shot .foot small{font-size:12px}
+</style></head>
+<body>
+<svg style="display:none" aria-hidden="true"><defs>
+<symbol id="planI" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></symbol>
+<symbol id="picI" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.5"/><path d="m3 18 5-5 3 3 5-6 5 6"/></symbol>
+<symbol id="saveI" viewBox="0 0 24 24"><path d="M4 7h4l1.5-3h5L16 7h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="resetI" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+<symbol id="sliceI" viewBox="0 0 24 24"><path d="M12 2v20M8 5H3v14h5M16 5h5v14h-5"/></symbol>
+<symbol id="xI" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="arrowsI" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></symbol>
+</defs></svg>
+<div id="stage" aria-label="可旋轉的政大校園模型"></div>
+<canvas id="previous" hidden></canvas>
+<div id="divider" hidden><span class="left">遊戲原貌</span><button id="knob" aria-label="拖曳比較分隔線"><svg><use href="#arrowsI"/></svg></button><span class="right">改造模擬</span></div>
+<header>
+<div id="stageTitle"><svg viewBox="0 0 32 32"><path d="M12 0h8v8h-8zM4 8h8v8H4zM20 8h8v8h-8zM12 16h8v8h-8z"/><path fill="#68aa8b" d="M4 24h8v8H4zM20 24h8v8h-8zM12 8h8v8h-8z"/></svg>
+<div><h1>政大地坪改造</h1><small>四維道與行政大樓前庭</small></div></div>
+<div id="bar"><div class="group mode" aria-label="比較模式"><button id="old">遊戲原貌</button><button id="new" aria-pressed="true">改造模擬</button><button id="compare" title="左右拖曳分隔線"><svg><use href="#sliceI"/></svg><span>對照</span></button></div>
+<div class="group">
+<button id="real" aria-label="模型預覽" title="模型預覽"><svg><use href="#picI"/></svg><span>預覽</span></button>
+<button id="design" aria-label="設計依據" title="設計依據與鋪磚配比"><svg><use href="#planI"/></svg><span>依據</span></button>
+<button id="reset" class="icon" aria-label="重置視角" title="重置視角 (R)"><svg><use href="#resetI"/></svg></button>
+<button id="save" class="icon" aria-label="拍攝畫面" title="拍攝畫面並另存 JPG"><svg><use href="#saveI"/></svg></button>
+</div></div></header>
+<div id="base"><section id="status"><div><div class="pair"><span id="seq"></span><h2 id="place"></h2><span id="source"></span></div><p id="detail"></p></div><p id="help">拖曳旋轉　滾輪縮放　右鍵平移</p></section>
+<nav id="presets" aria-label="選擇視角"></nav></div>
+<output id="perf"></output>
+<dialog id="library" aria-label="參考圖集"><div id="refs"><div id="tabs"></div><button id="close" aria-label="關閉圖集"><svg><use href="#xI"/></svg></button></div>
+<div id="photo"><canvas id="sheet" role="img" aria-label="模型預覽"></canvas></div><div id="mix" hidden></div>
+<section id="sources" hidden>
+  <h3>四維道與前庭</h3>
+  <p>這是依 2026 年整修資料，在原遊戲座標上試做的局部模型。對照模式左側沿用遊戲舊景，右側依實拍、基本設計與鋪磚比例重畫。</p>
+  <ul>
+    <li><a href="https://www.nccu.edu.tw/p/406-1000-22519,r17.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">校方說明會</a>　計畫緣由、步行動線與綠帶。</li>
+    <li><a href="https://drive.google.com/file/d/1yxnJW8HQuDjwvmvMMyYY67PWVhAa982H/view?usp=sharing" target="_blank" rel="noopener noreferrer">校方基本設計簡報</a>　第 8 頁為四維道，第 9 頁為資訊大樓，第 11 頁為羅馬廣場，第 19 與 20 頁可比較整修前後。</li>
+    <li><a href="https://www.youtube.com/watch?v=_LQ9kSZ_5wQ&amp;t=43s" target="_blank" rel="noopener noreferrer">鋪磚說明影片</a>　從 00:43 開始可看色帶、十字與菱形的鋪設方式。</li>
+    <li><a href="https://www.nccu.edu.tw/p/406-1000-24936,r206.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">八德道分區施工公告</a>　各路段時程不同，這份試作只呈現四維道與周邊。</li>
+  </ul>
+</section>
+<div class="caption"><div><h2 id="title"></h2><p id="note"></p></div><div class="pair" id="turn"><button id="prev" aria-label="上一張">❮</button><span id="page"></span><button id="next" aria-label="下一張">❯</button></div></div>
+<div class="foot"><a target="_blank" rel="noopener" href="https://drive.google.com/file/d/1yxnJW8HQuDjwvmvMMyYY67PWVhAa982H/view?usp=sharing">校方完整簡報 ↗</a>
+<a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=_LQ9kSZ_5wQ&t=66s">逐磚施工圖 1:06 ↗</a>
+<a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=oooZb-t85Ds&t=918s">座階實拍 15:18 ↗</a>
+<a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=Z-bKkN64WSo&t=1353s">四維道實拍 22:33 ↗</a>
+<a target="_blank" rel="noopener" href="https://wenzhotw.github.io/nccu100/">原遊戲 ↗</a></div></dialog>
+<dialog id="shot" aria-label="拍攝預覽"><div class="caption"><h2 id="shotName"></h2><button id="dismiss" aria-label="關閉照片"><svg><use href="#xI"/></svg></button></div>
+<img id="still" alt="本機模擬相片"><div class="foot"><a class="saveButton" id="jpg" download>下載 JPG</a><small>也可在圖片上按右鍵或長按儲存</small></div></dialog>
+<div id="loading"><b>政大地坪改造</b><p id="message">正在建立四維道與行政大樓前庭…</p></div>
+<script>window.addEventListener('error',e=>{document.getElementById('message').textContent='無法載入模型，請使用支援 WebGL 的瀏覽器。 '+e.message})</script>
+<script>/*APP*/</script>
+</body></html>

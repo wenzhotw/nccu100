@@ -1,5 +1,6 @@
+import { campus65, fromBase } from '../campus65/coords.js';
 /** 只在讀檔、存檔或玩家主動救援時搜尋；不在每幀巡查。 */
-export const MAIN_GATE = Object.freeze({x:-2,z:21,yaw:0,pitch:.3,face:Math.PI});
+export const MAIN_GATE = Object.freeze({...(campus65?fromBase(45.8,-133.3):{x:-2,z:21}),yaw:0,pitch:.3,face:Math.PI});
 export const finiteSpot = s => !!s && Number.isFinite(s.x) && Number.isFinite(s.z) && Math.abs(s.x)<1000 && Math.abs(s.z)<1000;
 // 自動換場景入口留一點餘裕，避免救援或讀檔後立刻跳回原房間。
 export function nearAutoPortal(s,room,spots) {

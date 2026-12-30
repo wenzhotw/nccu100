@@ -1,3 +1,5 @@
+import { campus65 } from '../campus65/coords.js';
+import { busRoute } from '../campus65/people.js';
 /**
  * 校園公車「一路」與行駛路線。
  */
@@ -53,12 +55,13 @@ function makeBus(){
   return g;
 }
 const driveCar=makeBus();
-driveCar.position.set(25.65,0,-82);
-const carCol={c:true,x:25.65,z:-82,r:1.4};
-colliders.push(carCol);
-const carCol2={c:true,x:25.65,z:-82,r:1.4};
-colliders.push(carCol2);
-const carPath=[[25.65,-82],[25.65,-93,3.5],[25.65,-142],[24.3,-146.5],[22.95,-142],[22.95,-84],[24.3,-79.6]];
+const carPath=campus65 ? busRoute() : [[25.65,-82],[25.65,-93,3.5],[25.65,-142],[24.3,-146.5],[22.95,-142],[22.95,-84],[24.3,-79.6]];
+const [startX,startZ]=carPath[0];
+driveCar.position.set(startX,0,startZ);
+if(campus65) driveCar.rotation.y=Math.PI;
+const carCol={c:true,x:startX,z:startZ,r:1.4};
+const carCol2={c:true,x:startX,z:startZ,r:1.4};
+colliders.push(carCol,carCol2);
 let carIdx=1, carWait=0;
 function updateCar(dt){
   const p=driveCar.position, w=carPath[carIdx], dx=w[0]-p.x, dz=w[1]-p.z, d=Math.hypot(dx,dz);

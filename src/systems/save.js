@@ -23,8 +23,9 @@ import { appearanceOwnership } from '../actors/appearance-ownership.js';
 import { giveMap, giveBadge } from './items.js';
 import { giveLetter } from './old-principal/index.js';
 import { moveWenzToRoof, wenzCaught, restoreWenzCaught } from './eagle/index.js';
-import { playerStorage, profiles } from './cloud-save/profiles.js';
-import { GAME_KEY as KEY, playerKeys } from './cloud-save/snapshot.js';
+import { guestGameKey, playerStorage, profiles } from './cloud-save/profiles.js';
+import { CAMPUS_MAP, GAME_KEY as KEY, playerKeys, resumeSpot } from './cloud-save/snapshot.js';
+import { campus65 } from '../campus65/coords.js';
 
 const VERSION = 1;
 
@@ -50,6 +51,7 @@ function sanitize(d) {
   const s = d.spot;
   const spot = s && finite(s.x) && finite(s.z) && Math.abs(s.x) < 1000 && Math.abs(s.z) < 1000 && (s.room==null || isName(s.room))
     ? { x: s.x, z: s.z, ...(finite(s.y) && s.y>0 && s.y<100 ? {y:s.y} : {}), yaw: finite(s.yaw) ? s.yaw : 0, ...(isName(s.room) ? { room: s.room } : {}) } : null;   // 舊存檔沒有 room，就是山下
+  if (spot && s.map === CAMPUS_MAP) spot.map = CAMPUS_MAP;
   return { ...d, flags: list(d.flags), stories: list(d.stories), spot };
 }
 let writeFailed = false;
@@ -103,7 +105,7 @@ function saveGame() {
     wenzCaught: wenzCaught(),
     stories: crystals.filter(c => c.got).map(c => c.id),
     flags: [...(state.flags || [])],
-    spot: lastSpot,
+    spot: campus65 && lastSpot ? { ...lastSpot, map: CAMPUS_MAP } : lastSpot,
   });
 }
 
@@ -186,11 +188,13 @@ if (saved || unreadable || profiles) {
       return;
     }
     if (!saved) return;
-    if(saved.spot?.room){
+    // 訪客、帳號重載與首次登入共用這個入口，舊版連山上座標也一律略過。
+    const spot = resumeSpot(saved.spot);
+    if(spot?.room){
       let restored=false;
-      try { restored=placeInRoom(saved.spot.room,saved.spot); }
+      try { restored=placeInRoom(spot.room,spot); }
       catch(e){ saveBlocked=true; console.warn('[存檔] 地圖還原失敗，保留原始紀錄',e); }
-      if(restored) lastSpot=saved.spot;
+      if(restored) lastSpot=spot;
       else{
         if(saveBlocked){toast('地圖還原未完成，本次暫停自動存檔，原存檔仍保留。');return;}
         if(restoreOutdoorSpot(null)){
@@ -198,11 +202,11 @@ if (saved || unreadable || profiles) {
         }else{saveBlocked=true;toast('找不到安全入口，原先的存檔仍保留。');}
       }
     }else{
-      const spot=saved.spot;
       const good=spot&&canStand(spot,null);
       if(restoreOutdoorSpot(good?spot:null)){
         rememberSpot();
-        if(spot&&!good) toast('舊位置已失效，返回政大正門，保留原本的進度。');
+        if(saved.spot&&!spot) toast('校園地圖已更新，進度已保留，這次從政大正門出發。');
+        else if(spot&&!good) toast('舊位置已失效，返回政大正門，保留原本的進度。');
       }else{
         saveBlocked=true; toast('找不到安全入口，原先的存檔仍保留。');
       }
@@ -214,7 +218,7 @@ setInterval(saveGame, 3000);
 // 其他分頁刪掉訪客進度時，舊場景不可再把它寫回。
 window.addEventListener('storage', event => {
   if (profiles?.active || event.storageArea !== localStorage || event.newValue !== null ||
-      (event.key !== KEY && event.key !== null)) return;
+      (event.key !== guestGameKey && event.key !== null)) return;
   saveBlocked = true;
   if (state.started) toast('其他分頁已刪除訪客存檔，請重新載入。');
 });

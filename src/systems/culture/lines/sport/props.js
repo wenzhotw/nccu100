@@ -117,7 +117,10 @@ function inHand() {
 }
 const big = (name, ...wear) => () => standing(name, wear), alive = name => (n, t) => { if (!n.userData.held) n.userData.e.live(t, name); };
 const F = 'culture_sport_';
-export const ROOF = { x: 61.59, y: 10.8, z: -116.72, face: 1.89 }, LANDING = { x: 70.9, y: 0.05, z: -119.7, face: 2.7 };
+import { shiftScene } from '../../../../campus65/culture.js';
+import { campus65 } from '../../../../campus65/coords.js';
+export const ROOF = shiftScene('sport', { x: 61.59, y: campus65 ? 6.75 : 10.8, z: -116.72, face: 1.89 });
+export const LANDING = shiftScene('sport', { x: 70.9, y: 0.05, z: -119.7, face: 2.7 });
 export const props = [
   /* 大廳 */
   { id: 'sport-corner', room: 'gym', x: 10.2, y: 0.012, z: 1.7, face: -1.05, build: corner },

@@ -1,3 +1,5 @@
+import { campus65 } from '../../campus65/coords.js';
+import { MAIN_GATE } from '../../core/recovery-position.js';
 /**
  * 學生傳教士：兩人一組在四維道上走來走去，主角靠近時會突然衝過來搭話。
  * 只會主動衝過來一次（記成劇情旗標 missionaryMet，跟著存檔）；之後要自己走過去按「交談」才會遇到。
@@ -54,7 +56,8 @@ async function onChoice(i) {
         return;
       }
       if (result === 'lose') {
-        pos.set(0, 0, 14); state.yaw = 0; state.pitch = 0.3;
+        const gate = campus65 ? MAIN_GATE : { x:0, z:14 };
+        pos.set(gate.x, 0, gate.z); state.yaw = 0; state.pitch = 0.3;
         toast(M.battle.messages.wakeUp);
       }
       goHome();

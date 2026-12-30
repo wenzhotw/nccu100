@@ -1,5 +1,6 @@
+// 攤位瀏覽器也會獨立載入這個模組，儲存空間直接依建置模式選擇，避免依賴遊戲地圖。
 // 科系探索收藏：只在本機儲存科系代碼與原因，比較清單僅保留於本次使用。
-export const STORAGE_KEY = 'baozhong.exploration.v1';
+export const STORAGE_KEY = import.meta.env?.MODE === 'campus65' ? 'nccu100.campus65.baozhong.exploration.v1' : 'baozhong.exploration.v1';
 export const REASON_LABELS = Object.freeze({
   courses: '喜歡課程',
   careers: '喜歡出路',

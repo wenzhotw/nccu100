@@ -1,3 +1,4 @@
+import { campus65 } from '../../campus65/coords.js';
 import { footprint as radioFootprint, CANDIDATES as RADIO_AT } from './radio-logic.js';
 import { tentFootprint, CANDIDATES as PROGRAMS_AT } from './programs-logic.js';
 const mid = r => [+((r.x0 + r.x1) / 2).toFixed(2), +((r.z0 + r.z1) / 2).toFixed(2)];
@@ -5,8 +6,8 @@ const mid = r => [+((r.x0 + r.x1) / 2).toFixed(2), +((r.z0 + r.z1) / 2).toFixed(
 export function extraEntries() {
   const radio = radioFootprint(RADIO_AT[0]), tent = tentFootprint(PROGRAMS_AT[0]);
   return [
-    { id: 'FM', x: radio.x, z: radio.z, anchor: mid(radio.approach), segment: '噴水池與四維堂之間', name: '政大之聲電台', college: '功能攤位', color: '#c69b3c' },
-    { id: 'X', x: tent.x, z: tent.z, anchor: mid(tent.approach), segment: '校園大道西側', name: '跨域學程帳篷（校內雙主修）', college: '跨域學程', color: '#7e57c2' },
+    { id: 'FM', x: radio.x, z: radio.z, anchor: mid(radio.approach), segment: campus65 ? '四維道北側' : '噴水池與四維堂之間', name: '政大之聲電台', college: '功能攤位', color: '#c69b3c' },
+    { id: 'X', x: tent.x, z: tent.z, anchor: mid(tent.approach), segment: campus65 ? '四維道南側' : '校園大道西側', name: '跨域學程帳篷（校內雙主修）', college: '跨域學程', color: '#7e57c2' },
   ];
 }
 /** 活動導覽只讀取帳篷配置，不保存第二份座標。 */

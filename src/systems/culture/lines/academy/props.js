@@ -9,6 +9,7 @@ import { mold } from '../../../../world/past/bits.js';
 import { boardFace, boardWood } from './board.js';
 import { strollers } from './crowd.js';
 import { chapters, activities, places } from './line.json';
+import { questPoint } from '../../../../campus65/culture.js';
 import { ENDS, ORIGIN, clockFace, dirt, flagCloths, flagPole, note, offTrail, signText, signWood, tree } from './trail.js';
 
 const did = s => `culture_academy_${s}`, DAH = 'dah-hsian-2f', ANSWER = 'academy-answer';
@@ -34,7 +35,7 @@ function lawn() {
 const page = (id, seed) => ({ id: `academy-note-${id}`, place: `academy-page-${id}`, when: ask => during('asked', 'pages')(ask) && !ask.got(did('pages'), id), build() { const g = new THREE.Group(), m = note(seed); const [x, , z, u, , w] = places[`academy-page-${id}`].look; m.position.y = 1.15; m.rotation.set(0, Math.atan2(x - u, z - w), 0.12); m.userData.face = m.rotation.y; g.add(m); g.userData.m = m; return g; },
   tick(g, t) { const m = g.userData.m; m.position.y = 1.15 + Math.sin(t * 1.7 + seed) * 0.13; m.rotation.set(Math.sin(t * 2.1 + seed) * 0.2, m.userData.face + Math.sin(t * 0.9 + seed) * 0.7, 0.12 + Math.sin(t * 1.3) * 0.16); } });
 /** 測量旗和地上的記號：還沒插的地方有記號，插了就換成旗子。全部是一件，插一支就重蓋一次（不到一毫秒），才不會四支旗畫十幾次。語安看完就收走 */
-const FLAGS = [['a', '0', -1.5, -0.9, 0.5], ['b', '27', -1.2, 0.9, 0.5], ['c', '66', 1.2, 0.9, -0.4], ['d', '93', 1, -1.1, -0.9]].map(([id, text, dx, dz, turn]) => { const p = places[`academy-flag-${id}`]; return { id, text, turn, x: p.x + dx - ORIGIN.x, z: p.z + dz - ORIGIN.z, mx: p.x - ORIGIN.x, mz: p.z - ORIGIN.z }; });
+const FLAGS = [['a', '0', -1.5, -0.9, 0.5], ['b', '27', -1.2, 0.9, 0.5], ['c', '66', 1.2, 0.9, -0.4], ['d', '93', 1, -1.1, -0.9]].map(([id, text, dx, dz, turn]) => { const p = questPoint('academy', places[`academy-flag-${id}`]); return { id, text, turn, x: p.x + dx - ORIGIN.x, z: p.z + dz - ORIGIN.z, mx: p.x - ORIGIN.x, mz: p.z - ORIGIN.z }; });
 const flags = new THREE.Group(); let planted = '';
 function plant(ask) {
   if (past(ask, 'album') || !past(ask, 'told')) return false; const now = FLAGS.map(f => +(past(ask, 'measure') || ask.got(did('measure'), f.id))).join(''); if (now === planted) return true; planted = now;

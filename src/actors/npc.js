@@ -1,3 +1,5 @@
+import { campus65 } from '../campus65/coords.js';
+import { campusResident } from '../campus65/people.js';
 /**
  * NPC 系統與角色名單。
  */
@@ -137,6 +139,7 @@ function makePerson(o,where){
 }
 const PANIC=PANIC_LINES;
 function addNPC(o){
+  if(campus65) o=campusResident(o);
   // room：在哪個室內（null 是戶外）。舊的 indoor: true 等於四維堂
   if(o.room===undefined) o={...o,room:o.indoorNPC?'siwei-hall':null};
   const where=o.room?roomScene(o.room):scene;

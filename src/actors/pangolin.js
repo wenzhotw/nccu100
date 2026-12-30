@@ -1,3 +1,4 @@
+import { campus65, fromBase } from '../campus65/coords.js';
 /**
  * 穿山甲小穿。
  */
@@ -67,7 +68,8 @@ pang.add(bubble);
 // 公仔風的小穿：裝在同樣的關節上，舊網格留著但不畫（actors/toy）
 installToyCreature({id:'pangolin',kind:'pangolin',root:pang,base:pBody,size:0.7,joints:{head:pHead,armL:pLegs[0].g,armR:pLegs[1].g,legL:pLegs[2].g,legR:pLegs[3].g,tail1:pTail[0],tail2:pTail[1],tail3:pTail[2],tail4:pTail[3],tail5:pTail[4]}});
 registerNativeCharacter({id:'pangolin',label:'穿山甲小穿',kind:'pangolin',root:pang,body:pBody,anchors:{head:pHead}});
-const pPath=[[-3,8],[3,0],[3,-16],[-9,-25],[-9,-39],[0,-45],[9,-39],[9,-25],[-3,-14],[-3,-2]];
+const pPath=campus65?[[48,-125],[50,-115],[50,-93],[52,-84],[49,-89],[47,-110]].map(([u,v])=>{ const {x,z}=fromBase(u,v);return [x,z]; }):[[-3,8],[3,0],[3,-16],[-9,-25],[-9,-39],[0,-45],[9,-39],[9,-25],[-3,-14],[-3,-2]];
+if(campus65) pang.position.set(pPath[0][0],0,pPath[0][1]);
 let pIdx=1, pWalk=0;
 function updatePangolin(dt){
   if(state.holdPang){ const fx=Math.sin(player.rotation.y), fz=Math.cos(player.rotation.y); pang.position.set(late.pos.x+fx*0.42,late.pos.y+0.32,late.pos.z+fz*0.42); pang.rotation.set(0,player.rotation.y+Math.PI/2,0); pBody.scale.setScalar(0.8); pLegs.forEach(l=>l.g.rotation.x=1.1); { const s=late.spots.find(q=>q.id==='pangolin'); s.x=pang.position.x; s.z=pang.position.z; } return; }

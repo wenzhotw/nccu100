@@ -18,10 +18,14 @@ import { clearMesh, farGeometry, farMesh, night } from './mesh.js';
 import { SWAP } from './swap.js';
 import { createFarView } from './view.js';
 import stamp from './stamp.json';
+import { campus65, model, fromBase } from '../../campus65/coords.js';
+import { campusStops } from '../../campus65/stops.js';
+import { campusView, trimBridge } from './campus65.js';
 
 const ON = new URLSearchParams(location.search).get('far') !== '0';
 
 async function fetchMap(map) {
+  if (campus65 && map === 'downhill') return campusView(model);
   if (typeof DecompressionStream === 'undefined') throw new Error('瀏覽器不支援 DecompressionStream');
   const res = await fetch(`${import.meta.env.BASE_URL}far/${map}.bin?v=${stamp.file[map]}`); if (!res.ok) throw new Error(`遠看版下載失敗：${res.status}`);
   // 有些伺服器會自己標成 gzip，瀏覽器就先解開了；看開頭兩個位元組判斷
@@ -29,7 +33,16 @@ async function fetchMap(map) {
 }
 const sceneOf = viewer => (ROOM_OF[viewer] ? ROOMS.rooms[ROOM_OF[viewer]].scene : campus);
 /** 一個網格放一張地圖；宿舍區看出去兩張都在同一邊，併成一個、只畫一次 */
-const fill = (viewer, s) => { for (const m of s.meshes) if (!m.geometry.index) { const list = m.userData.far.map(k => ({ data: decode(s.files[k], viewer, { lite: MOBILE }), ...PLACE[viewer][k] })); m.geometry = farGeometry(list.length > 1 ? join(list) : list[0].data); } };
+const fill = (viewer, s) => {
+  for (const m of s.meshes) if (!m.geometry.index) {
+    const list = m.userData.far.map(k => {
+      const data = decode(s.files[k], viewer, { lite: MOBILE });
+      if (campus65 && viewer === 'downhill' && k === 'teaching') trimBridge(data);
+      return { data, ...PLACE[viewer][k] };
+    });
+    m.geometry = farGeometry(list.length > 1 ? join(list) : list[0].data);
+  }
+};
 const HERE = { at: [0, 0, 0], turn: 0 };
 
 /** 正在畫的時候換背景：把現在的畫面抄下來蓋在上面，再慢慢淡掉 */
@@ -63,5 +76,7 @@ if (ON) {
   // 按下開始後等三秒：角色、字型、第一批貼圖先載完
   document.getElementById('go')?.addEventListener('click', () => setTimeout(() => { started = true; if (view.here === 'downhill') view.show('downhill'); }, 3000), { once: true });
   // 快走到渡賢橋、或站在公車乘車處附近，先把山下的那一份抓好，過去就不用等
-  const timer = setInterval(() => { const p = late.pos; if (!started || !p || view.here !== 'downhill') return; if ((p.z < -128 && Math.abs(p.x - 88) < 75) || Math.hypot(p.x - 32, p.z + 88) < 26) { clearInterval(timer); view.load('downhill').catch(() => {}); } }, 1500);
+  const bridge = campus65 ? fromBase(...campusStops['duxian-bridge']) : { x: 88, z: -213 };
+  const bus = campus65 ? fromBase(...campusStops['bus-stop']) : { x: 32, z: -88 };
+  const timer = setInterval(() => { const p = late.pos; if (!started || !p || view.here !== 'downhill') return; if ((p.z < bridge.z + 85 && Math.abs(p.x - bridge.x) < 75) || Math.hypot(p.x - bus.x, p.z - bus.z) < 26) { clearInterval(timer); view.load('downhill').catch(() => {}); } }, 1500);
 }
