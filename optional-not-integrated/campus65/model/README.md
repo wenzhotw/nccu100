@@ -1,5 +1,7 @@
 # 山下 65% 模型開發說明
 
+> **遊戲整合版請從 [接手指南](../INTEGRATION.md) 開始**。下文說明獨立試走頁，站數與報表屬於舊版。要驗證現行模型請在本目錄執行 `node walk/build.cjs --verify`，不需改寫試走頁。
+
 [開啟試走](../site/campus65.html) · [對照 Google 街景](../site/street65.html) · [檢核結果](verify.txt)
 
 M 選地點，Q 和 E 切換站點，R 回本站。WASD 或方向鍵移動，拖曳轉向，滾輪調整距離，V 切鏡頭，T 鳥瞰，H 隱藏操作介面，P 看單幀繪製統計。網址可加 `?view=zh-plaza&quiet=1` 直接看綜院，或用 `?album=11` 開啟六個綜院視角。

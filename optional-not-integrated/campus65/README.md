@@ -1,5 +1,7 @@
 # 政大山下校區重建與新地坪調查
 
+> **最新山下全校遊戲請先讀 [Campus65 整合版接手指南](INTEGRATION.md)**。從儲存庫根目錄執行 `npm run build:campus65`。另見 [空間修正對照](validation/README.md)。下文保留早期研究過程，試走頁與當時的待辦狀態不代表整合版現況。
+
 這是 NCCU100《蓋亞造界》的獨立研究與試走版。校園道路與建築採 **65%**，人物和鏡頭沿用遊戲尺度。正式遊戲未載入此目錄。所有比較以 [v2.41.0 的 6a9f6b6](https://github.com/wenzhotw/nccu100/tree/6a9f6b631cdcb2cee5ecf0e645674c5024cebb91) 為起點，交接分支從 [v2.42.0 的 598d764](https://github.com/wenzhotw/nccu100/commit/598d764c6affbf8dc1ba7491427848cf56d1252f) 建立。
 
 ![從羅馬廣場望向綜合院館](captures/NCCU65-zh-plaza.png)
