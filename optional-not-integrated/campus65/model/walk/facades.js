@@ -9,14 +9,13 @@ import {north} from './north.js';
 import {researchFace} from './research.js';
 import {dormStreet} from './dorm-street.js';
 import {hipTiles} from './hip-tiles.js';
-import {ownsEdge} from './west-kit.js';
-import {faces as dayongFaces} from './buildings/dayong-hall/faces.js';
+import {isCustom,edgeOf} from './buildings/custom-faces.js';
 const pi=Math.PI, cream='#f0eee3', slate='#415367', brass='#d2ad63', sill='#c4c6bd', teal='#337d71';
 const roman='"Noto Serif TC","Songti TC",serif';
 // 首層入口由零起算的量體及邊號標定。確認折線轉向後才取邊，凹形開口也朝外。
 const styles={
   3: ['stone','#d2cbbc',teal,2, 0,4],
-  5: ['ribbon','#e2dccb','#39978d',3, 0,1],
+  5: ['ribbon','#e2dccb','#39978d',3, ...edgeOf(5,'passage')],
   8: ['square','#dec9af','#ae674f',3, 0,16],
   9: ['ribbon','#a77860','#dbc29e',7, 5,2],
   10:['lab-slim','#e6e6df','#a8b5b2',9, 0,7],
@@ -29,10 +28,10 @@ const styles={
   19:['arcade','#f0efe7','#78878c',6, 1,0],
   20:['slit','#e0dfd6','#717b82',7, 0,0],
   21:['alum','#a8ada9','#546675',4, 0,0],
-  22:['alum','#dbd9ce','#698690',4, 0,0],
-  23:['grid','#989d9b','#9d4642',4, dayongFaces.mainEntrance.part,dayongFaces.mainEntrance.from],
+  22:['alum','#dbd9ce','#698690',4, ...edgeOf(22,'mainEntrance')],
+  23:['grid','#989d9b','#9d4642',4, ...edgeOf(23,'mainEntrance')],
   24:['ribbon','#eeeae0','#44577a',3, 0,6],
-  25:['awning','#ece7db','#bd634b',2, 3,0],
+  25:['awning','#ece7db','#bd634b',2, ...edgeOf(25,'mainEntrance')],
   27:['tower','#e6c6c0','#9c7778',16, 0,7],
   28:['sport','#efefec','#5d6b78',4, 0,1],
   37:['law','#736963','#d38247',8, 0,8],
@@ -641,9 +640,7 @@ export function facades(k,buildings){
       if(len<.62||H<1.4)continue;
       if(north(k,F,n,id,j,len,h,face,mat,style,entranceSteps))continue;
       // 校舍專屬立面沿用白模牆段及碰撞，不重疊通用窗格與門廊。
-      if(n===5&&((id===0&&[0,1].includes(j))||(id===2&&j===12)) ||
-         n===22&&id===0&&[0,2,3].includes(j) || n===23&&ownsEdge(dayongFaces.mainEntrance,id,j) ||
-         n===24 || n===25&&((id===2&&j===1)||(id!==2&&j===0)))continue;
+      if(isCustom(n,id,j)||n===24)continue;
       // 八德道的退縮斜棟與一舍朝環山三道的兩片端牆依實際開口另建。
       if(n===39&&((id===0&&[0,1,25].includes(j))||id===2)||n===40&&id===0&&j<=6)continue;
       // 園舍弧窗與九舍錯層開口由 eastDetail 沿各翼輪廓另建。

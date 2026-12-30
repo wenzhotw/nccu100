@@ -3,3 +3,5 @@
 export const faces={
  mainEntrance:{part:0,from:14,to:16,center:[-125.34,-31.87],width:73.91},
 };
+// 這些牆面由本資料夾畫，facades.js 不再加通用窗格。
+export const custom=['mainEntrance'];

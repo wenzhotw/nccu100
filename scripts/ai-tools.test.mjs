@@ -52,9 +52,11 @@ test('內容比對用 id 對應，解說題號重複與超出範圍會報錯', (
   assert.equal(explainErrors(content, games(2)).length, 1);
 });
 
-test('實際模型：立面名稱沒有對錯牆，大勇樓由自己的資料夾畫出', () => {
+test('實際模型：立面名稱沒有對錯牆，已搬出的各棟由自己的資料夾畫出', () => {
   const now = current();
   assert.deepEqual(now.faceErrors, []);
-  const own = drawnBy(now, '大勇樓').filter(g => g.own);
-  assert.ok(own.length); assert.ok(own.every(g => g.file.startsWith('walk/buildings/dayong-hall/')), own.map(g => g.file).join());
+  for (const [name, id] of [['大勇樓', 'dayong-hall'], ['大智樓', 'dazhi-hall'], ['新聞館', 'journalism-hall'], ['風雩樓', 'fengyu-hall']]) {
+    const own = drawnBy(now, name).filter(g => g.own && g.file.startsWith(`walk/buildings/${id}/`));
+    assert.ok(own.reduce((n, g) => n + g.count, 0) > 100, `${name} 應由 walk/buildings/${id}/ 畫出`);
+  }
 });
