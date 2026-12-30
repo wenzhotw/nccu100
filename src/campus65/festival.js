@@ -2,6 +2,8 @@
  * 只由候選版入口在包種茶節初始化前載入。保留原始配置與室內座標，
  * 讓既有攤位、裝飾、互動、導覽及碰撞在建立時讀到同一份會場配置。
  */
+import { NPCS } from '../actors/npc.js';
+import { fromBase, model } from './coords.js';
 import layout from '../systems/baozhong/layout.json';
 import { exchange, hallRow, gateRow } from './venue.js';
 
@@ -27,4 +29,8 @@ placeRow(gateRow,['F01','F02','D11','D12','D13','D14','D15','D16'],
 const west = [11,15,23,27,31,35,46,50,54,58];
 placeRow(hallRow,['D08','D09','D10','D31','D34','D32','D33','D35','D36','D37'],west);
 placeRow(gateRow,['D04','D05','D06','D07','D17','D18','D19','D20','D21','D22'],west);
-Object.assign(layout.host,{ x:1,z:-6 });
+// 邀請人仍在出生點前方招呼新生，退到警衛室前的步道，朝向來客。
+Object.assign(layout.host,fromBase(41.4,-127.7),{face:-.6});
+
+// 會場會從 NPCS 暫時移除一般角色。驗收時保留開場前的參照，檢查離場還原。
+if (new URLSearchParams(location.search).has('debug')) model.residents=NPCS.slice();

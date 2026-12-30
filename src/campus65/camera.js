@@ -1,5 +1,5 @@
 import { campus65, fromBase } from './coords.js';
-import { shiftScene } from './culture.js';
+import { boothView } from './culture.js';
 
 // 座標取自新版校名碑、八角亭折板、司令台簷口和河道。y 是遊戲內的公尺。
 function point(u, y, v) {
@@ -44,5 +44,5 @@ export function lifeView(id, view) {
   if (!campus65) return view;
   if (id === 'life-lion') return [...point(101, 3.2, -24.4), ...point(97.84, 2.55, -26.85), ...view.slice(6)];
   if (id === 'life-pool') return [...point(45, 2.1, -90), ...point(49, 5, -26), ...view.slice(6)];
-  return shiftScene('life', { x: 0, z: 0, view }).view;
+  return boothView(view);
 }

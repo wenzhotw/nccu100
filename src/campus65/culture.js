@@ -6,14 +6,20 @@ import { campusRoutes } from './stops.js';
 const anchors = {
   academy: [87, -85, -54, -2],
   eco: [40, -161.5, 25, 87],
+  // 人物和偽裝一起退到草帶，保留沿溪腳印、大樹和橋頭引導的原位置。
+  'eco-yue-creek': [40, -161.5, 23.1, 87],
   history: [0, -18.4, 48.5, -45],
   'history-zhixi': [-14, -32, 59.5, -74.8],
   'history-guofu': [14, -32, 41, -74.5],
   'history-poster': [-7.1, -42.2, 54, -63],
   'history-library': [-33, -77.6, 103, -34],
-  life: [-33.2, -87, 99.8, -30.2],
+  // 阿晴、失物招領攤和拍照演員成組退到中圖階梯旁。石獅和腳印固定在原平台。
+  life: [-27.5, -78.3, 92.1, -30.7],
+  'life-lion': [-33.2, -87, 99.8, -30.2],
   'life-pool': [8.5, -18.5, 45.7, -84],
   local: [189.9, 12.7, -186, -118],
+  // 阿茶站在道南橋前的人行道邊，茶攤退入草地。河畔的取景點仍用 local。
+  'local-acha': [189.9, 12.7, -195.6, -123.9],
   rollcall: [-167.5, -76, 264, -31],
   'roll-creek': [-168.5, -129.6, 270, 23],
   sport: [61.59, -116.72, -7.8, 44.8],
@@ -25,8 +31,13 @@ const anchors = {
   linbo: [-35.5, -149, 87, 62],
   'creek-view': [-40, -152.6, 91, 61],
 };
-const startIds = { sport: 'sport-xiaoen' };
-const propIds = { 'history-letter': 'history-library', 'rollcall-mongoose': 'roll-creek' };
+const startIds = { sport: 'sport-xiaoen', eco: 'eco-yue-creek', local: 'local-acha' };
+const propIds = {
+  'history-letter': 'history-library', 'rollcall-mongoose': 'roll-creek',
+  'life-hide': 'life-lion',
+  'eco-bush': 'eco-yue-creek', 'eco-hat': 'eco-yue-creek',
+  'local-cart': 'local-acha', 'local-baskets': 'local-acha',
+};
 const river = { 'local-leaf': [-229, -84], 'local-egret': [-222, -41] };
 
 // 也給角色行為和暫時接管鏡頭的玩法用。室內以及山上有自己的原點。
@@ -46,6 +57,13 @@ export function shiftScene(line, p, id = '') {
     if (line === 'sport') for (const i of [1, 4]) if (out[i] > 7) out[i] -= 4.05;
   }
   return q;
+}
+
+// 攤子在中圖階梯旁。沿用整組的相對視角會把鏡頭推進館內，改從石獅後方拍向阿晴。
+export function boothView(view) {
+  const eye = fromBase(99.1, -26.9);
+  const aim = shiftScene('life', { x: -28.9, z: -80.4 });
+  return [eye.x, 3.65, eye.z, aim.x, 1.4, aim.z, ...view.slice(6)];
 }
 
 export function questPoint(line, p, id) {
@@ -71,13 +89,14 @@ export function campusPack(line, pack) {
     const id = step.place || step.items?.[0]?.place, p = c.places[id];
     if (!p || p.room || !(step.look || step.outroLook)) return step;
     const view = shiftScene(line, { x: p.x, z: p.z, look: step.look, outroLook: step.outroLook }, id);
-    return { ...step, look: view.look, outroLook: view.outroLook };
+    const outroLook = step.activity === 'life-last' ? boothView(step.outroLook) : view.outroLook;
+    return { ...step, look: view.look, outroLook };
   }) }));
   const props = pack.props?.map(prop => {
     // 以新地點為基準或已由玩法定位的群組不能二次平移。
     if (prop.place || prop.room || prop.id.startsWith('eco-to-bridge') || (line === 'academy' && prop.id !== 'academy-easel') ||
         (line === 'rollcall' && prop.id !== 'rollcall-desk') || ['sport-landed', 'sport-roof-eagle'].includes(prop.id)) return prop;
-    const q = shiftScene(line, prop, prop.id);
+    const q = shiftScene(line, prop, prop.id.startsWith('local-tin-') ? 'local-acha' : prop.id);
     if (river[prop.id]) return { ...q, ...fromBase(...river[prop.id]), y: 0.02 };
     if (q.y === 0 || prop.id === 'local-pole') q.y = model.ground(q.x, q.z);
     if (line === 'sport' && q.y > 0 && prop.id.startsWith('sport-scrap-')) q.y += model.ground(q.x, q.z);

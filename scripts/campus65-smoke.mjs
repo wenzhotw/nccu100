@@ -83,6 +83,98 @@ async function eastRoutes(page){
  });
  console.log('東側門、八德道、莊敬宿舍與法學院導航（公尺）',results);
 }
+// 用實際掛載的角色檢查巡走和交談，不把室內角色或限時活動攤主算進山下名單。
+const residentIds=['dean','chiang','koko','warn-track','warn-lion','missionary-a','missionary-b',
+  ...Array.from({length:6},(_,i)=>'students-'+i),'fang','cop','wenz','jixian-guard','daonan-guard'];
+async function checkResidents(page){
+ const report=await page.evaluate(async ids=>{
+   const {campus65:{model:{residents},canStand,fromBase},spots,state,pos,heightAt}=__game;
+   const plan=await __guide.planner(),gate=fromBase(45.8,-133.3);
+   const actors=ids.map(id=>{
+     const found=residents.filter(n=>!n.room&&(n.id??n.appearanceId)===id);
+     if(found.length!==1)throw Error('山下 NPC 登記異常 '+id+' '+found.length);
+     return found[0];
+   });
+   // canStand 也允許站在車道。另驗正門車道、四維道中線、橋面雙黃線和入口留白。
+   const axis=fromBase(49.89,-44.12).z,bridge=fromBase(146.15,76).x;
+   const host=__bz26.host,arrival=Math.hypot(host.home.x-gate.x,host.home.z-gate.z);
+   if(!canStand(host.home,null)||host.home.x<fromBase(43.02,0).x+.4||arrival>7||!spots.includes(host.spot))
+     throw Error('邀請人應在校門旁能交談的步道上');
+   let samples=0;
+   const moving=[],routes={};
+   for(const n of actors){
+     const id=n.id??n.appearanceId,p=n.g.position;
+     if(id==='jixian-guard'&&(Math.abs(n.home.x-bridge)<1.5||p.y<4.7))
+       throw Error('濟賢橋管制員應在橋上靠欄桿的一側');
+     if(!canStand(n.home,null)||!canStand(p,null)||Math.abs(heightAt(p.x,p.z,null,p.y)-p.y)>.03)
+       throw Error('山下 NPC 站位或高度異常 '+id+' '+JSON.stringify(p));
+     if(!spots.includes(n.spot)||!n.g.visible||typeof n.spot.fn!=='function')
+       throw Error('山下 NPC 或交談點缺失 '+id);
+     if(['dean','fang','cop','wenz'].includes(id)){
+       const route=plan(null,gate,p);
+       for(let k=0;k<300&&!route.done;k++)route.step(30);
+       if(!route.done||route.none||route.straight||!route.pts?.length||Math.hypot(route.at.x-p.x,route.at.z-p.z)>n.spot.r)
+         throw Error('無法從校門導航到交談範圍 '+id);
+       routes[id]=route.meters;
+     }
+     if(!n.path)continue;
+     // npcUpdate 會從最後一站折返首站，這段也要檢查。
+     let y=heightAt(n.home.x,n.home.z,null,0);
+     for(let i=0;i<n.path.length;i++){
+       const [x,z]=n.path[i],[u,v]=n.path[(i+1)%n.path.length],count=Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/.2));
+       for(let j=1;j<=count;j++){
+         const q={x:x+(u-x)*j/count,z:z+(v-z)*j/count};
+         if(q.z>-26.7||Math.abs(q.z-axis)<1.8||Math.abs(q.x)<2.8)
+           throw Error('山下 NPC 進入車道、四維道中線或四維堂入口 '+id+' '+JSON.stringify(q));
+         q.y=heightAt(q.x,q.z,null,y);
+         if(!canStand(q,null)||Math.abs(q.y-y)>.39)throw Error('山下 NPC 巡走受阻 '+id+' '+JSON.stringify(q));
+         y=q.y;samples++;
+       }
+     }
+     // 靠近玩家時角色會停下來面向玩家。其他人累計實際位移，含中途折返。
+     if(Math.hypot(p.x-pos.x,p.z-pos.z)>6) moving.push({id,p,last:p.clone(),distance:0});
+   }
+   const start=state.time;
+   for(let i=0;i<60&&state.time-start<.25;i++){
+     await new Promise(requestAnimationFrame);
+     for(const a of moving){a.distance+=Math.hypot(a.p.x-a.last.x,a.p.z-a.last.z);a.last.copy(a.p)}
+   }
+   for(const a of moving)if(a.distance<.02)throw Error('山下 NPC 沒有移動 '+a.id);
+   for(const n of actors){
+     const p=n.g.position;
+     if(Math.hypot(n.spot.x-p.x,n.spot.z-p.z)>.001)throw Error('交談點未跟上 NPC '+(n.id??n.appearanceId));
+   }
+   return {total:actors.length,patrols:actors.filter(n=>n.path).length,moving:moving.length,samples,routes};
+ },residentIds);
+ console.log('山下 NPC 站位、巡走、交談與導航',report);
+ assert.equal(report.patrols,13);
+ assert.ok(report.moving>0);
+}
+// 支線和道具會在玩家走近時才載入。只查起點與同組道具，不改任務旗標。
+async function checkQuestResidents(page){
+ for(const [id,prop] of [['eco-yue-creek','eco-bush'],['local-acha','local-cart'],['life-qing','life-booth']]){
+   const start=await page.evaluate(line=>__culture.lines().find(l=>l.id===line).start,id.split('-')[0]);
+   await page.evaluate(p=>__game.teleport(p.x-5,p.z-5),start);
+   await page.waitForFunction(([id,prop])=>__culture.npcAt(id)&&__culture.prop(prop)?.visible,[id,prop]);
+   const ok=await page.evaluate(({id,start,prop})=>{
+     const n=__culture.npcAt(id),p=n.g.position,q=__culture.prop(prop).position;
+     return __game.campus65.canStand(p,null)&&__game.spots.includes(n.spot)&&
+       Math.hypot(start.x-p.x,start.z-p.z)<.1&&Math.hypot(q.x-p.x,q.z-p.z)<3.2;
+   },{id,prop,start});
+   assert.ok(ok,id+' 的導航、角色和道具應在同一處');
+ }
+}
+async function checkFestivalResidents(page,on){
+ await page.evaluate(({ids,on})=>{
+   const {campus65:{model:{residents}},spots}=__game;
+   if(__bz26.venueFocus.isActive()!==on||!spots.includes(__bz26.host.spot))throw Error('包種茶節或邀請人狀態異常');
+   for(const id of ids){
+     const n=residents.find(n=>!n.room&&(n.id??n.appearanceId)===id);
+     if(!n||n.g.visible===on||spots.filter(s=>s===n.spot).length!==(on?0:1))
+       throw Error('包種茶節未正確'+(on?'暫收':'恢復')+' NPC 與交談點 '+id);
+   }
+ },{ids:residentIds,on});
+}
 try {
  if(!baseline && !process.env.ONLY_MOBILE){
  const page=await open({viewport:{width:840,height:580}});
@@ -175,6 +267,7 @@ try {
  });
  console.log('校門與橋上下層導航（公尺）',routes);
  await eastRoutes(page);
+ await checkResidents(page);
  await page.evaluate(()=>__bz26.accept());
  await page.waitForFunction(()=>__bz26arch.arch.active&&__bz26programs.active&&__bz26radio.active);
  const festival=await page.evaluate(()=>{
@@ -184,6 +277,7 @@ try {
  assert.equal(festival.tentGroups,41);
  assert.equal(festival.arch.length,0);
  assert.ok(festival.on&&!festival.sign);
+ await checkFestivalResidents(page,true);
  await page.evaluate(()=>{
    const {teleport,campus65:{fromBase},state}=__game;
    const p=fromBase(49,-55);teleport(p.x,p.z);state.yaw=0;
@@ -192,6 +286,7 @@ try {
  await page.screenshot({path:dir+'/festival.png'});
  await page.evaluate(()=>__bz26.leave());
  await page.waitForFunction(()=>!__bz26programs.active&&!__bz26radio.active);
+ await checkFestivalResidents(page,false);
  assert.ok(Object.values(routes).every(x=>x>0));
  // 在同一個 XZ 座標分別以行走中的橋面及橋下高度進入，檢查正式碰撞和角色腳底。
  const deck=await page.evaluate(()=>{
@@ -278,6 +373,7 @@ try {
  assert.ok(Math.abs(foot.y-2.65*.8125)<.001 && bus.y<.05,'步行下山須站在渡賢橋上，公車到平地');
  await visit('uphill-campus','bus');
  await visit('dah-hsian','gate');
+ await checkQuestResidents(page);
  assert.ok(checkDoors.every(([,a,b])=>a&&b));
  await page.close();
  }
@@ -344,6 +440,7 @@ try {
  console.log('手機模擬麥側帶路與橋下、橋面',mobile);
  assert.ok(mobile.route>0&&mobile.levels[0]>=0&&mobile.levels[0]<.03&&Math.abs(mobile.levels[1]-5.85*.8125)<.001);
  await eastRoutes(page);
+ await checkResidents(page);
  await climbJiying(page,'mobile-jiying-landing');
  // 在舊檔與搖桿測試結束後取景，避免干擾效能抽樣、進度或鏡頭回復。
  // 保留前面的原始介面截圖。以下鏡頭沿路取景，隱藏仍指向角色位置的地名與效能面板。
