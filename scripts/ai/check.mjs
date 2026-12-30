@@ -2,6 +2,7 @@
 //   npm run --silent ai:check                      列出這條分支改了什麼
 //   npm run --silent ai:check -- 大勇樓            只准大勇樓改變；沒變或動到別棟都算失敗
 //   npm run --silent ai:check -- D26               只准日文系攤位的內容改變
+//   npm run --silent ai:check -- D26 第1題         只改進階第一題的解說與引文，也可以寫 --question 1
 //   npm run --silent ai:check -- --same            模型必須和修改前完全一樣（重構時用）
 //   npm run --silent ai:check -- 大勇樓 --base HEAD  和指定版本比，預設是離開 main 的地方
 // 結束碼：0 通過，1 有問題，2 沒辦法驗證或還有檔案沒檢查到。
@@ -11,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { root, MODEL } from './model.mjs';
 import { baseCommit, before, changedFiles, current, work } from './snapshot.mjs';
 import { compare } from './compare.mjs';
-import { boothErrors, contentChanges } from './content.mjs';
+import { boothErrors, contentChanges, questionErrors } from './content.mjs';
 import { resolve } from './names.mjs';
 
 const started = Date.now(), args = process.argv.slice(2);
@@ -27,11 +28,19 @@ const done = (code, word, text, notes = []) => {
 };
 
 try {
+  const label = args.find(a => /^第.*題$/.test(a));
+  const hasQuestion = args.includes('--question');
+  const raw = hasQuestion ? take('--question') : label?.slice(1, -1);
+  if (label) args.splice(args.indexOf(label), 1);
+  const question = Number(raw);
+  if ((label || hasQuestion) && ((label && hasQuestion) || !/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(question) || args.length !== 1 || same))
+    done(2, 'UNKNOWN', '題號需搭配單一攤位，從 1 起算，例如 D26 第1題 或 日文系 --question 1');
   const targets = args.map(a => {
     const hit = resolve(a);
     if (hit.length !== 1) done(2, 'UNKNOWN', hit.length ? `「${a}」對到多個，請用代號指定` : `找不到「${a}」`, hit.map(h => `${h.code} ${h.name}`));
     return hit[0];
   });
+  if (question && targets[0].kind !== 'booth') done(2, 'UNKNOWN', '題號只適用於攤位');
   const commit = baseCommit(wanted), files = changedFiles(commit);
   const isModel = f => f.startsWith(`${MODEL}/walk/`) || f.startsWith(`${MODEL}/src/`);
   const isContent = f => /^src\/(content|systems\/baozhong)\/[^/]+\.json$/.test(f);
@@ -59,7 +68,11 @@ try {
   const booths = targets.filter(t => t.kind === 'booth');
   if (changes.length) { summary.push(`內容 ${changes.length} 處`); log.push('\n[內容]', ...changes.map(c => `${c.file} ${c.path}\n  - ${JSON.stringify(c.from)?.slice(0, 200)}\n  + ${JSON.stringify(c.to)?.slice(0, 200)}`)); }
   if (content.length || booths.length) errors.push(...boothErrors());
-  if (booths.length) {
+  if (question) {
+    const id = booths[0].code;
+    summary.push(`${id} 第${question}題`);
+    errors.push(...questionErrors(changes, id, question));
+  } else if (booths.length) {
     const ids = new Set(booths.map(b => b.code)), other = changes.filter(c => !ids.has(c.booth));
     if (other.length) errors.push(`動到指定以外的內容：${other.slice(0, 3).map(c => `${path.basename(c.file)} ${c.path}`).join('、')}`);
     for (const id of ids) if (!changes.some(c => c.booth === id)) errors.push(`${id} 的內容沒有任何變化`);

@@ -36,6 +36,18 @@ export function contentChanges(commit, files) {
   return out;
 }
 
+/** 指定某一題時，依原題號檢查解說，不靠陣列位置或兩題可能相同的原文。 */
+export function questionErrors(changes, id, number) {
+  const prefix = `games[${id}].advanced.explain[題${number}]`, out = [];
+  const allowed = new Set([`${prefix}.text`, `${prefix}.trace.quote`]);
+  const other = changes.filter(c => c.file !== 'src/content/baozhong-minigames.json' || !allowed.has(c.path));
+  if (other.length) out.push(`動到指定題目以外的內容：${other.slice(0, 3).map(c => `${path.basename(c.file)} ${c.path}`).join('、')}`);
+  const text = changes.find(c => c.file === 'src/content/baozhong-minigames.json' && c.path === `${prefix}.text`);
+  if (typeof text?.from !== 'string' || typeof text.to !== 'string' || !text.to.trim() || text.from.trim() === text.to.trim())
+    out.push(`${id} 第${number}題沒有可驗收的解說文字變更，請確認題號與 text`);
+  return out;
+}
+
 /** 題庫的既有測試不會抓到的錯：重複題號會被後一筆蓋掉、題號超出範圍。 */
 export function explainErrors(content, data) {
   const booths = new Map(content.booths.map(b => [b.id, b])), out = [];
