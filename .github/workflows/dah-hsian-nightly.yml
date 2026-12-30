@@ -15,15 +15,18 @@ jobs:
   dah-hsian:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: ${{ matrix.minutes }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: 戶外、2樓與日夜手機
             scripts: dah-hsian-smoke dah-hsian-interior-smoke dah-hsian-visual-smoke
+            minutes: 150
           - name: 中庭2F到8F來回
             scripts: dah-hsian-atrium-smoke
+            # 推算約 105 到 150 分鐘，留餘裕；有實際紀錄後可再調低
+            minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
