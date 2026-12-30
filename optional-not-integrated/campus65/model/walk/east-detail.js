@@ -257,6 +257,14 @@ function pool(k,parts,glass){
  for(const dx of [-.245,.245])B(lampX+dx,3.915,lampZ,.456,.047,.47,'#fff2ba');
  W(lampX,lampZ,.32,.32);
  const left=SWIM.rampLeft*sx,right=SWIM.rampRight*sx,start=SWIM.landingHeight*sy;
+ // 左側有原模型的欄牆。右側接著無障礙坡道，在梯緣加扶手，坡道頂端保留橫向通路。
+ const railU=(SWIM.entranceX+SWIM.stairWidth/2)*sx;
+ const top=V(SWIM.landingFront),bottom=V(SWIM.stairStart);
+ const run=bottom-top;
+ for(const t of [0,.5,1])B(railU,start*(1-t)+.45,top+run*t,.072,.9,.072,slate);
+ const handrail=B(railU,start/2+.9,(top+bottom)/2,.083,.081,Math.hypot(run,start),slate,.006);
+ handrail.rotation.order='YXZ';handrail.rotation.x=Math.atan2(start,run);
+ W(railU,(top+bottom)/2,.083,run);
  const vz=V(8.71);
  for(const dy of [.482,.784]){
   const hand=B((left+right)/2,start/2+dy,vz,Math.hypot(right-left,start),.065,.068,'#c2cdca',.008);

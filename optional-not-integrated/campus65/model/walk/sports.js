@@ -542,7 +542,8 @@ function basketball(k,p){
    t.stick(0,v-2.07*s,2.8,.242,.064,red,0,12);
    t.stick(0,v-2.07*s,2.645,.179,.27,cream,0,9)
   }
-  seat(frame(k,...t.p(w/2+1.44,0),t.a+PI/2),0,.015,0,2.45)
+  // 中線對著堤腳來的步道，座椅沿邊線往底線退。
+  seat(frame(k,...t.p(w/2+1.44,4.8),t.a+PI/2),0,.015,0,2.45)
  }
 }
 function baseball(k,p,mesh){
@@ -553,16 +554,22 @@ function baseball(k,p,mesh){
   const a=t.p(0,0),b=t.p(s*36,36),line=between(k,a,b);
   line.flat(0,.167,0,gap(a,b),.118,white);
   t.flat(s*r,.174,r,.64,.64,white);
-  const dug=frame(k,...t.p(s*20,12),t.a-s*PI/2);
+  // 棚在紅土與步道之間，椅背靠外圈。兩側的紅土輪廓不對稱。
+  const dug=frame(k,...t.p(s<0?-21.4:23.5,12),t.a+s*PI/2+(s>0?.25:0));
+  base(k,[dug.p(-4.4,-1.5),dug.p(4.4,-1.5),dug.p(4.4,1.5),dug.p(-4.4,1.5)],.12,stone);
   dug.box(0,2.53,0,8.52,.26,2.73,blue,.02,.094);
   for(const u of [-3.88,3.88])for(const v of [-1,1]){dug.box(u,1.27,v,.12,2.55,.12,white);dug.wall(u,v,.12,.12)}
-  seat(dug,0,.113,0,6.72)
+  seat(dug,0,.12,0,6.72)
  }
  t.flat(0,.177,0,.57,.61,white);t.flat(0,.17,r*2,.62,.62,white);
  t.stick(0,r,.172,1.79,.055,'#d79b6d',0,18);t.flat(0,.206,r,.65,.19,white);
  fence(k,frame(k,...t.p(0,-6.4),t.a),15.66,4.93,.142,mesh,green);
- for(const s of [-1,1])t.box(s*4.66,3.5,92,.28,7,.36,iron);
- t.box(0,6.6,92,12.7,4.28,.39,'#285e61',.031,.098);t.wall(0,92,10,.36);
+ for(const s of [-1,1]){
+  t.box(s*4.66,3.5,92,.28,7,.36,iron);
+  k.wall(...t.p(s*4.66,92),.28,.36,t.a,{top:7})
+ }
+ t.box(0,6.6,92,12.7,4.28,.39,'#285e61',.031,.098);
+ k.wall(...t.p(0,92),12.7,.39,t.a,{bottom:4.46,top:8.74});
  t.pane(0,7.36,91.785,11.91,1.41,k.text('NCCU   1 2 3 4 5 6 7 8 9   R H E',null,white,512,72),true)
 }
 function gymCourt(k,[p]){

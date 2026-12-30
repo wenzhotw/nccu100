@@ -81,18 +81,20 @@ export function parking(k,{patch,line},walk,palm){
  const point=(u,v)=>[-121.36+.809*u-.588*v,109.8-.588*u-.809*v];
  const mark=(u,v,p,q,col='#f7f3e5',width=.092)=>line(...point(u,v),...point(p,q),col,width,.032);
  const face=(mat,points,h)=>patch(mat,points.map(([u,v])=>point(u,v)),h);
- patch(asphalt,[[-129.46,104.4],point(0,3.14),point(38,3.14),point(42,6.5),
+ // 健身房突出基線約 2.7，行道樹緊鄰紅線內側，樹穴與牆間留通道。
+ const curb=5.14,front=curb+.44,aisle=(front+3.93+13.44)/2;
+ patch(asphalt,[[-129.46,104.4],point(0,curb),point(38,curb),point(42,6.5),
   point(42,19),point(37,22),point(10,22),[-132.35,86.7]],.010);
- face(walk,[[-4.3,-.38],[39,-.38],[39,3.14],[-4.3,3.14]],.012);
- face(walk,[[38,-14],[46,-14],[46,24],[40,24],[40,20.25],[42,19],[42,6.5],[38,3.14]],.012);
+ face(walk,[[-4.3,-.38],[39,-.38],[39,curb],[-4.3,curb]],.012);
+ face(walk,[[38,-14],[46,-14],[46,24],[40,24],[40,20.25],[42,19],[42,6.5],[38,curb]],.012);
  face(walk,[[8,22],[38,22],[42,18.8],[42,24.8],[9.9,24.8]],.012);
  for(let i=0;i<8;i++){
   const u=1.9+3.83*i;
-  const [x,z]=point(u,1.65);
-  k.flat(x,.029,z,1.44,1.44,'#779e4d',a);
+  const [x,z]=point(u,curb-.71);
+  k.flat(x,.029,z,1.32,1.32,'#779e4d',a);
   palm(x,z,8.8+.48*(i%4))
  }
- const lanes=[[1.3,3.58,5],[15.45,3.58,7],[9.1,13.44,5],[22.63,13.44,6]];
+ const lanes=[[1.3,front,5],[15.45,front,7],[9.1,13.44,5],[22.63,13.44,6]];
  for(const [start,v,n] of lanes){
   for(let j=0;j<=n;j++)mark(start+j*2.21,v,start+j*2.21,v+3.93);
   mark(start,v,start+2.21*n,v);
@@ -102,13 +104,13 @@ export function parking(k,{patch,line},walk,palm){
   const [start,v]=lanes[row];
   parked(k,...point(start+(slot+.5)*2.21,v+1.965),a+(row>1?Math.PI:0),i+2)
  }
- for(const [u,v] of [[13.92,5.36],[21.48,15.32],[33.55,5.52],[37.14,15.54]]){
+ for(const [u,v] of [[13.92,front+1.78],[21.48,15.32],[33.55,front+1.94],[37.14,15.54]]){
   const [x,z]=point(u,v);
   k.flat(x,.028,z,2.04,3.87,'#bdb69f',a);
   k.flat(x,.03,z,1.75,3.59,'#779d47',a);
   k.tree(x,z,.93)
  }
- for(let u=1;u<37;u+=5.3)mark(u,10.52,u+2.42,10.52,'#efcf72',.117);
- mark(.1,3.29,37.46,3.29,'#c76050',.136);
+ for(let u=1;u<37;u+=5.3)mark(u,aisle,u+2.42,aisle,'#efcf72',.117);
+ mark(.1,curb+.15,37.46,curb+.15,'#c76050',.136);
  mark(11,21.81,36.8,21.81,'#c76050',.136)
 }

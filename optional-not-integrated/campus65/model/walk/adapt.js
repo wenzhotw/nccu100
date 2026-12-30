@@ -75,7 +75,20 @@ export function computer(k){
  for(const s of [-1,1])k.flat(X+4.51*s,.014,-52.9,.18,6.8,'#a57965');
  k.wall(X+6.62,-58.67,2.74,2.48);
  k.wall(X+5.87,-54.12,3.1,.3,.092);
- k.floor((x,z)=>{let d=z-Z+(x-X)*.092;return Math.abs(x-X)<4.16&&d<2.08&&d>-.4?(d<.69?.485:d<1.38?.323:.162):0});
+ // 三級踏面跟著塔樓斜向立面。兩側收邊，避免往新聞館的路線從最高階橫切。
+ const half=6*.69,depth=1.2*.575,rise=.2*.808;
+ for(const side of [-1,1]){
+  const dx=side*(half+.085),z=Z-dx*.092;
+  for(let i=0;i<3;i++){
+   const h=(3-i)*rise+.18;
+   k.box(X+dx,h/2,z+(i+.5)*depth,.17,h,depth,'#a19f98',.009,.014)
+  }
+  k.wall(X+dx,z+1.5*depth,.17,3*depth)
+ }
+ k.floor((x,z)=>{
+  const d=z-Z+(x-X)*.092;
+  return Math.abs(x-X)<half&&d<3*depth&&d>-.4?(3-Math.max(0,Math.floor(d/depth)))*rise:0
+ });
 }
 export function law(k){
  // 主牆對齊兩個北側轉角，西端凸盒、石碑與入口各自使用自己的出挑深度。

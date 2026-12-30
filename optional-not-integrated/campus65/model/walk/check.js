@@ -1,3 +1,4 @@
+import {roads,drives} from './landscape.js';
 import {checkDaonan} from './daonan-check.js';
 import {checkMac} from './mac-check.js';
 import {checkStreet} from './street-check.js';
@@ -60,6 +61,24 @@ function checkPath([name,p]){
  if(!failure)console.log('通過',name,steps)
 }
 for(const p of paths)checkPath(p);
+// 逐段走實際鋪出的折線，白模參考軸不會反映後來的轉彎、樹穴與車位。
+for(const [i,line] of roads.entries())checkPath(['步道 '+(i+1),line]);
+for(const [i,[line]] of drives.slice(0,4).entries())checkPath(['實際車道 '+(i+1),line]);
+// 亭角原樹幹距欄杆不到一個角色半徑，只檢查是否仍有物體佔住樹心。
+assert.ok(!blocked(19.4,64.6,.04),'八角亭樹幹穿頂');
+checkPath(['八角亭入口至阿楠',[[16,54],[16,62.25],[14.05,62.25]]]);
+checkPath(['電算中心正面階梯',[[-35.36,-53],[-35.36,-56.7]]]);
+checkPath(['游泳館正面階梯',[[219.9,11],[219.9,18.4]]]);
+for(const [x,z] of [[-39.57,-55.8],[216.51,14.99]])assert.ok(blocked(x,z),'階梯側緣 '+[x,z]);
+for(const [x,z] of [[-121,-40],[-57,-40],[-76,-48.1],[22.35,-22],[72.8,34],[241,-43.2],
+ [84.7,-106.31],[-128,76],[-22.3,-50.26],[42.4,-39],[78,-38],[-47.22,-106.41]]){
+ assert.ok(blocked(x,z,.01),'路牌柱腳 '+[x,z])
+}
+// 不只查道路中心。避免重排路燈後，樹木又生成在原本被燈柱排除的黃網線上。
+for(const [x,z] of [[12.58,52.93],[12,53],[21,53],[26,-23],[-166.13,-46.25],[-163.68,-46.97],
+ [111,42],[-49.9,172.11],[-39.41,169.02],[23.4,57.5],[-157.31,91.88],[-159,253.33]]){
+ assert.ok(!blocked(x,z),'路面或場地淨空 '+[x,z])
+}
 checkDaonan(checkPath);
 // 以角色半徑橫掃四維道收邊與排水帶，避免院牌、臺階或花台又伸回路面。
 for(const z of [-49.22,-50.18])for(let i=0;i<=510;i++){
