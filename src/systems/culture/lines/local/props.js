@@ -33,7 +33,10 @@ const onCart = (dx, y, dz) => ({ x: CART.x + dx * Math.cos(CART.face) + dz * Mat
 
 export const props = [
   { id: 'local-cart', room: null, ...CART, solid: [1.2, 0.6], build: teaCart, tick: teaCartTick },
-  { id: 'local-leaf', room: null, x: 207.4, y: -0.44, z: -14.8, face: 0.4, build: () => { const g = leaf(); g.children.forEach(c => c.scale.setScalar(1.5)); return g; }, tick: (n, t) => { n.rotation.y = 0.4 + t * 0.45; n.position.set(207.4 + Math.sin(t * 0.21) * 0.7, -0.44 + Math.sin(t * 1.3) * 0.02, -14.8 + Math.cos(t * 0.17) * 0.8); } },
+  { id: 'local-leaf', room: null, x: 207.4, y: -0.44, z: -14.8, face: 0.4, build: () => { const g = leaf(); g.children.forEach(c => c.scale.setScalar(1.5)); return g; }, tick: (n, t) => {
+    const at = n.userData.origin ??= n.position.clone();
+    n.rotation.y = 0.4 + t * 0.45; n.position.set(at.x + Math.sin(t * 0.21) * 0.7, at.y + Math.sin(t * 1.3) * 0.02, at.z + Math.cos(t * 0.17) * 0.8);
+  } },
   { id: 'local-egret', room: null, x: 203.8, y: -0.74, z: -50.6, face: 0, build: birds },
   { id: 'local-pole', room: null, x: 186.7, y: 2, z: -10.6, face: -1.1, solid: 0.8, when: ask => ask.has(did('ferry')) && !ask.has(did('carry')), build: pole },
   { id: 'local-baskets', room: null, ...onCart(2.5, 0, 0.3), when: ask => ask.has(did('carry')) && !ask.has(did('tin')), build: () => mold(h => { basket(h, 0, 0, 0, 1.25); basket(h, 0.1, 0, -0.95, 1.25); }) },

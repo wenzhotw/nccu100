@@ -20,6 +20,7 @@ import { colliders, isPositionClear } from '../../../core/collision.js';
 import { rooms } from '../../../core/rooms.js';
 import { groundH, pos, spots } from '../../../core/gameplay.js';
 import { heightAt } from '../../../world/registry.js';
+import { campus65, fromBase, model, scale, toBase } from '../../../campus65/coords.js';
 import { CREEK_ROAD, MAP_BOUNDS, SIDE_ROAD, WEST_LANE, WEST_ROAD } from '../../../world/layout.js';
 import { driveCar } from '../../../actors/campus-bus.js';
 import { police } from '../../../actors/police-car.js';
@@ -66,6 +67,11 @@ function indoorRule(def) {
 
 // 地圖的格子記錄地面與緩坡。橋上起步要先沿長梯走回平台，不能切過橋邊護欄。
 function stairExit(room, p) {
+  if (campus65 && !room) {
+    // 濟賢橋和溪邊道路重疊的區段，橋面先走回北側坡道。
+    const { x, z } = toBase(p.x, p.z);
+    return Math.abs(x - 146.15) < 3.4 && z >= 32 && z < 78.3 && p.y > 1.8 ? fromBase(146.15, 31) : null;
+  }
   if (room || p.x < 130.82 || p.x > 141 || Math.abs(p.z+10)>1.16) return null;
   const feet = p.y ?? (Math.hypot(p.x-pos.x,p.z-pos.z)<.2 ? pos.y : 0);
   return feet>1.19 ? {x:129.7,z:-10} : null;
@@ -73,12 +79,35 @@ function stairExit(room, p) {
 /** 一個場景的格子。door 是目標剛好就是走到會換場景的地方，那裡不用繞開 */
 export function gridOf(room, list, door = null) {
   const def = room && rooms[room].def;
+  const site = !room && campus65 && model;
   return createGrid({
-    bounds: def ? def.bounds : { x0: MAP_BOUNDS.x0, x1: MAP_BOUNDS.x1, z0: MAP_BOUNDS.z1, z1: MAP_BOUNDS.z0 },
-    colliders: room ? list : list.filter(c => !isBus(c) && c.bottom === undefined), lanes: room ? [] : LANES,
+    bounds: def ? def.bounds : site ? { x0: -252, x1: 205, z0: -320, z1: 1 } : { x0: MAP_BOUNDS.x0, x1: MAP_BOUNDS.x1, z0: MAP_BOUNDS.z1, z1: MAP_BOUNDS.z0 },
+    colliders: room ? list : list.filter(c => !isBus(c) && c.bottom === undefined),
+    lanes: room ? [] : site ? campusLanes(site) : LANES,
     avoid: spots.filter(s => s.auto && s !== door && (s.room || null) === room).map(s => ({ x: s.x, z: s.z, r: s.r + 0.4 })),
-    ground: def ? def.heightAt : heightAt, valid: def ? indoorRule(def) : outdoor, climb: def?.validatePosition ? 0.5 : 0,
+    ground: def ? def.heightAt : site ? campusLevel : heightAt,
+    valid: def ? indoorRule(def) : site ? site.within : outdoor, climb: site || def?.validatePosition ? 0.5 : 0,
   });
+}
+// 多數路段可由碰撞體直接決定。僅在立體交叉、階梯和高台密集處逐格查高度。
+// 實際鋪足跡仍逐步問 groundH，不將顯示位置壓平。
+function campusLevel(x, z) {
+  const { x: u, z: v } = toBase(x, z);
+  const bridge = Math.abs(u - 146.15) < 4 && v > -28 && v < 79;
+  const stairs = (u > 92 && u < 124 && v > -31 && v < -16) ||
+    (u > -22 && u < 22 && v > -40 && v < -10) ||
+    (u > -18 && u < 6 && v > 30 && v < 56) ||
+    (u > -139 && u < -74 && v > -18 && v < 61);
+  return bridge || stairs ? model.ground(x, z) : 0;
+}
+function campusLanes(site) {
+  const drives = [...site.drives, [[[-50.1, -128], [-50.1, -44], [-172, -44]], 5],
+    [[[-45, -44.1], [-26, -29.85], [27, -29.85], [27, 36]], 5],
+    [[[-50, -103], [146, -103]], 5], [[[145.78, -130], [145.78, 30]], 6.85]];
+  return drives.map(([path, width]) => ({
+    half: width * scale * 0.4,
+    pts: path.map(([u, v]) => { const { x, z } = fromBase(u, v); return [x, z]; }),
+  }));
 }
 const doorAt = (room, p) => spots.find(s => s.auto && (s.room || null) === room && Math.hypot(s.x - p.x, s.z - p.z) < 1) || null;
 /** 畫好的格子，帶路和地圖上的路線共用。最多留兩張：目標是橋頭時不用繞開橋頭，跟平常的不一樣 */

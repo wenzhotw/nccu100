@@ -7,6 +7,7 @@ import { CORRIDOR_SIGN, FRAME, dormBlock, southBank, toSource, toViewer } from '
 import { dormFog } from './mesh.js';
 import { land, town } from '../environment/mountains.js';
 import { FOLIAGE } from '../vegetation.js';
+import { campus65, fromBase } from '../../campus65/coords.js';
 
 const boxDist = (b, x, z) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)), v = new THREE.Vector3(), M = new THREE.Matrix4();
 const near = (viewer, map, x, z) => { const p = toSource(viewer, map, [x, 0, z]); return boxDist(FRAME[map], p[0], p[2]); };
@@ -38,6 +39,23 @@ const north = (x, z) => z < -96 || (x > 121 && z < -24);
 /** 教學區的地形只蓋到這裡，再往東沿用宿舍區自己的坡地，不然會看到一道斷面 */
 const eastern = (x, z) => x > 232 && z > -190;
 
+// 教學區遠景只烘焙到環山一道路口。從新橋面末端緩彎接到該處，不進入換場區。
+function bridgeEnd() {
+  const a = fromBase(-21, 214.3), [x, , z] = toViewer('downhill', 'teaching', [-104.5, 0, 134.2]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([
+    a.x - 3.65, .215, a.z, a.x + 3.65, .215, a.z,
+    a.x - 2.45, .24, a.z - 3.1, a.x + 4.65, .24, a.z - 1.65,
+    x - 3.25, .32, z - 1.55, x + 3.25, .32, z + 1.55,
+  ], 3));
+  g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ color: '#b7ae99', gradientMap: land.material.gradientMap }));
+  m.name = '遠看版 渡賢橋南端';
+  m.userData.noOcc = true;
+  return m;
+}
+
 export const SWAP = {
   downhill(scene) {
     drop(scene, /^(過橋後的舊景|山上宿舍遠景)$/);
@@ -45,6 +63,7 @@ export const SWAP = {
     land.geometry = cutGeometry(land.geometry, land.matrixWorld, southern);
     cutInstances(scene.getObjectByName('遠山樹冠'), southern); cutInstances(town, (x, z) => southern(x, z) && z < -262);
     for (const f of FOLIAGE) if (f.setVisible && f.z < -150 && f.x > -30 && southern(f.x, f.z)) f.setVisible(false);
+    if (campus65) return [bridgeEnd()];
   },
   teaching(scene, place) {
     drop(scene, /^(遠景建物|遠山|山下平地)$/);

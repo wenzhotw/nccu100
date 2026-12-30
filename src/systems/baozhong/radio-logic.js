@@ -1,3 +1,5 @@
+import { campus65 } from '../../campus65/coords.js';
+import { gateRow } from '../../campus65/venue.js';
 // src/systems/baozhong/radio-logic.js（v1.69，Claude）：政大之聲電台棚與入口的純邏輯，不 import 遊戲模組，可在 Node 測。
 // 電台棚依 Wenzel 2026-10-22 提供的實景照片：黃色棚身、透明玻璃、淡粉紅頂棚，招牌「FM88.7 政大之聲」，
 // 下方「包種茶節」「OPEN STUDIO 實況轉播」，棚外三腳架喇叭。位置在噴水池與四維堂之間的大道西側。
@@ -13,21 +15,21 @@ export const RADIO_FLAG = 'bz26_hs_RADIO';
  * 棚子正面朝大道（+x），rotY = π/2，所以沿 z 方向是寬 W、沿 x 方向是深 D。
  */
 // 中心 z 只能在約 −51.7 到 −49.9 之間（兩頂帳篷各留 0.45 公尺），所以備選點主要沿 x 方向錯開。
-export const CANDIDATES = Object.freeze([
+export const CANDIDATES = Object.freeze(campus65 ? [{ x:-11, z:gateRow }] : [
   { x: -9.9, z: -50.8 }, { x: -9.0, z: -50.8 }, { x: -10.8, z: -50.8 }, { x: -9.9, z: -51.6 }, { x: -9.0, z: -51.6 }, { x: -8.2, z: -50.8 },
 ]);
-export const ROT_Y = Math.PI / 2;
+export const ROT_Y = campus65 ? Math.PI : Math.PI / 2;
 
 /** 依中心點算出棚子腳印、正面互動站位與棚外喇叭的位置（世界座標）。 */
 export function footprint({ x, z }) {
-  const hx = BOOTH.D / 2, hz = BOOTH.W / 2;
+  const hx = (campus65 ? BOOTH.W : BOOTH.D) / 2, hz = (campus65 ? BOOTH.D : BOOTH.W) / 2;
   return {
     x, z, rotY: ROT_Y,
     box: { x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz },
     // 玩家站在正面玻璃前和主播說話的範圍，不能有碰撞體。
-    approach: { x0: x + hx + 0.1, x1: x + hx + 1.8, z0: z - 1.1, z1: z + 1.1 },
+    approach: campus65 ? { x0:x-1.1, x1:x+1.1, z0:z-hz-1.8, z1:z-hz-.1 } : { x0: x + hx + 0.1, x1: x + hx + 1.8, z0: z - 1.1, z1: z + 1.1 },
     // 三腳架喇叭在正面一角的外側（照片在棚子左前方），放在 z 較大的一側，避開互動站位。
-    speaker: { c: true, x: +(x + hx + 0.45).toFixed(3), z: +(z + hz + 0.35).toFixed(3), r: 0.32 },
+    speaker: campus65 ? { c:true, x:x+hx+.35, z:z-hz-.45, r:.32 } : { c: true, x: +(x + hx + 0.45).toFixed(3), z: +(z + hz + 0.35).toFixed(3), r: 0.32 },
   };
 }
 

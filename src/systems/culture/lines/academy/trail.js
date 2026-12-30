@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { basic, canvasTex } from '../../../../render/kit.js';
 import { dice, ribbon, smooth } from '../../../../world/past/bits.js';
 
-export const ORIGIN = { x: 87, z: -85 };
+import { shiftScene } from '../../../../campus65/culture.js';
+export const ORIGIN = shiftScene('academy', { x: 87, z: -85 });
 /** 小路的中線：步道的轉角 → 綜合院館前的廣場 */
 export const LINE = smooth([[-18.2, 0], [-12.5, -0.9], [-6, -0.6], [0, 0.5], [6, 0.2], [12, -0.7], [18.2, -0.8]], 0.7);
 const LEN = LINE.length - 1, ROUND = '"M PLUS Rounded 1c","Noto Sans TC",sans-serif';

@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --mode wardrobe && vite build --mode cards && node scripts/wardrobe-build-order-check.mjs",
+    "build:campus65": "vite build --mode campus65 --config vite.campus65.config.js",
+    "smoke:campus65": "node scripts/campus65-smoke.mjs",
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
     "smoke": "node scripts/smoke.mjs && node scripts/map-smoke.mjs && node scripts/baozhong-smoke.mjs",

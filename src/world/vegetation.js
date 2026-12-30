@@ -1,3 +1,4 @@
+import { campus65 } from '../campus65/coords.js';
 /**
  * 樹與椰子樹的產生器，以及大道兩旁的植栽。
  */
@@ -89,11 +90,13 @@ function shadeTree(x,z,h,reachZ=0){
   FOLIAGE.push(crown);
   return crown;
 }
+if(!campus65){
 for(const s of [-1,1]){
   shadeTree(s*11.5,-68,10.4+s*.84);
   shadeTree(s*17.85,12,10.94+s*1.32);
 }
 shadeTree(23.5,12,11.9);
+}
 
 /** force：照片街區裡面也要種（側門那條路的行道樹） */
 function tree(x,z,s,force){
@@ -167,6 +170,7 @@ function palm(x,z,h,fan){
   FOLIAGE.push({x,z,r:fan?2.6:3.4,y0:top-(fan?1.6:2.2),y1:top+1.4,parts:crown.children.map(p=>p.children[0]),setFade:pf.setFade,setVisible:pf.setVisible,isVisible:pf.isVisible});
   palms.push(crown); circC(x,z,0.4); FOLIAGE[FOLIAGE.length - 1].collider = colliders[colliders.length - 1];
 }
+if(!campus65){
 [[-14,-68],[14,-68],[-17,-60],[16,-58]].forEach(p=>palm(p[0],p[1],8.5+Math.random()));
 [-1,1].forEach(s=>{
   [[15,-22.5],[21,-23],[15,-41.5],[21,-41]].forEach(p=>palm(s*p[0],p[1],9+Math.random()*1.5));
@@ -174,6 +178,8 @@ function palm(x,z,h,fan){
 });
 [[-42,16.9],[-30,16.9],[16.6,9.2],[17,15.9]].forEach(p=>tree(p[0],p[1],0.95));
 [[-36,7.5],[-29,7.5],[-21.5,7.3],[10,-5],[-10.5,-24.5],[10.5,-24.5],[-10.5,-39.5],[10.5,-39.5],[-9.5,-58],[9.5,-60],[-30,-62],[28,-60],[45,-48],[31,-55]].forEach(p=>tree(p[0],p[1],0.9+Math.random()*0.3));
+
+}
 
 /** 大榕樹：粗樹幹、垂下來的氣根、又寬又扁的樹冠（體育館前那棵） */
 const ROOT=new THREE.CylinderGeometry(0.035,0.05,1,4);

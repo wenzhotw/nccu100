@@ -1,6 +1,12 @@
-import { CAMPUS_GUIDE as G } from '../../world/campus-guide-layout.js';
-import { SIWEI, swZ, bdZ } from '../../world/layout.js';
+import { campus65, fromBase } from '../../campus65/coords.js';
+import { avenueGuide, siweiZ } from '../../campus65/venue.js';
+import { CAMPUS_GUIDE } from '../../world/campus-guide-layout.js';
+import * as legacy from '../../world/layout.js';
 import { activityEntries } from './activity-map-logic.js';
+const G = campus65 ? avenueGuide : CAMPUS_GUIDE;
+const SIWEI = campus65 ? {x0:-75,x1:66} : legacy.SIWEI;
+const swZ = campus65 ? () => siweiZ : legacy.swZ;
+const bdZ = campus65 ? x => fromBase(0,x < 48 ? -103.1 : -102.015).z : legacy.bdZ;
 export function activityGuideModel(layout, content, position=null) {
  const entries=activityEntries(layout,content);
  const points=[...entries,{x:SIWEI.x0,z:swZ(SIWEI.x0)},{x:SIWEI.x1,z:swZ(SIWEI.x1)},G.gate,G.hallFront,G.fountain];

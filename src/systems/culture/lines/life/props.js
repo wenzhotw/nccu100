@@ -6,7 +6,8 @@ import { bundle, dice, piece } from '../../../../world/past/bits.js';
 import { BUS, INK, ROUND, boxLabel, bus, holding, sheet, stand, standSign, tent } from './parts.js';
 
 const make = fn => () => { const g = new THREE.Group(); fn(makeKit(g)); return g; };
-const BOOTH = { room: null, x: -27.5, y: 0, z: -78.3 }, QING = { x: -26.2, z: -75.6 };
+import { questPoint } from '../../../../campus65/culture.js';
+const BOOTH = { room: null, x: -27.5, y: 0, z: -78.3 }, QING = questPoint('life', { x: -26.2, z: -75.6 });
 /** 最後一段：玩家走到石獅那邊，阿晴才站出來舉紙 */
 export const showing = ask => ask.step('life') === 'last' && Math.hypot(player.position.x - QING.x, player.position.z - QING.z) > 6;
 

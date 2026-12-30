@@ -1,0 +1,197 @@
+/** npm run build:campus65 && npm run smoke:campus65 */
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const dir='test-results/campus65';
+mkdirSync(dir,{recursive:true});
+const baseline=process.env.BASELINE==='1';
+const server=await preview({configFile:false,build:{outDir:baseline?'dist':'dist/campus65'},preview:{host:'127.0.0.1',port:0}});
+const url='http://127.0.0.1:'+server.httpServer.address().port+'/?debug';
+const channel=process.env.PLAYWRIGHT_CHANNEL;
+const browser=await chromium.launch({channel,args:channel?['--ignore-gpu-blocklist']:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const errors=[];
+async function open(opts,seed) {
+  const page=await browser.newPage(opts);
+  page.setDefaultTimeout(120000);
+  await page.route(/^https:\/\//,r=>r.abort());
+  page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack?.slice(0,630));});
+  page.on('console',e=>{ if(e.type()==='error'&&!e.text().includes('Failed to load resource')){errors.push(e.text());console.error(e.text().slice(0,300));} });
+  if(seed) await page.addInitScript(data=>localStorage.setItem('nccu100-save',data),seed);
+  page.on('console',e=>{if(e.type()==='warning'&&/\[far\]|bz26|campus65/i.test(e.text()))console.warn(e.text().slice(0,165));});
+  await page.goto(url+(opts.isMobile?'&perf':''),{waitUntil:'domcontentloaded'});
+  await start(page);
+  return page;
+}
+async function start(page) {
+  await page.waitForFunction(()=>document.querySelector('#introLoading.failed') || (window.__game&&!document.body.classList.contains('loading')));
+  assert.deepEqual(errors,[]);
+  if(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches)) await page.tap('#go');
+  else await page.locator('#go').evaluate(b=>b.click());
+  await page.waitForFunction(()=>__game.state.started && __game.state.time>.25);
+}
+try {
+ if(!baseline && !process.env.ONLY_MOBILE){
+ const page=await open({viewport:{width:840,height:580}});
+ const initial=await page.evaluate(()=>{
+   const {world,spots,colliders,zoneOf,pos,campus65}=__game;
+   return {spawn:pos.toArray(),zone:zoneOf(pos),walls:colliders.length,model:campus65?.model.chunks.length,
+     rooms:Object.keys(world.interiors), spots:spots.length};
+ });
+ console.log(initial);
+ assert(initial.model>0);
+ await page.screenshot({path:dir+'/gate.png'});
+
+ await page.evaluate(()=>__game.view(8,116,10,0,0,-83));
+ await page.waitForFunction(()=>__game.camera.near>3);
+ await page.screenshot({path:dir+'/air.png'});
+ await page.evaluate(()=>__game.view());
+ await page.waitForFunction(()=>__game.camera.near<=.25);
+ await page.keyboard.down('w');
+ await page.waitForFunction(z=>__game.pos.z<z-.8,initial.spawn[2]);
+ await page.keyboard.up('w');
+ assert.ok(await page.evaluate(()=>__game.camera.position.distanceTo(__game.pos)>1));
+ await page.keyboard.press('m');
+ await page.locator('#mapHost [data-place="siwei-hall"]').first().waitFor({state:'attached'});
+ await page.locator('#mapHost [data-place="siwei-hall"]').first().evaluate(b=>b.click());
+ await page.screenshot({path:dir+'/map.png'});
+ await page.locator('#mapHost .cm-go').evaluate(b=>b.click());
+ await page.waitForFunction(()=>document.getElementById('mapw').hidden&&__guide.own());
+ await page.evaluate(()=>__guide.release());
+ const routes=await page.evaluate(async()=>{
+   const {pos,spots,campus65:{fromBase}}=__game, plan=await __guide.planner();
+   const targets=Object.fromEntries(['siwei-hall','business-1f','gym','swimming-hall','zonghe-library','uphill-campus','uphill-teaching'].map(id=>[id,spots.find(s=>s.id===id+'-enter')]));
+   Object.assign(targets,{library:fromBase(108.6,-30),roman:fromBase(-49.2,-29.8),track:fromBase(-40.7,70.5),fountain:fromBase(50.1,-84.4),admin:fromBase(1.42,-46.6)});
+   const results={};
+   for(const [id,target] of Object.entries(targets)) {
+     const p=plan(null,pos,target);
+     for(let k=0;k<300 && !p.done;k++) p.step(30);
+     results[id]=p.done&&!p.none&&p.pts?.length?p.meters:0;
+   }
+   return results;
+ });
+ console.log('從校門導航（公尺）',routes);
+ await page.evaluate(()=>__bz26.accept());
+ await page.waitForFunction(()=>__bz26arch.arch.active&&__bz26programs.active&&__bz26radio.active);
+ const festival=await page.evaluate(()=>{
+   return {on:__bz26.venue.on,...__bz26.counts(),arch:__bz26arch.conflicts,sign:__bz26.activitySignError?.message,programs:__bz26programs.active,radio:__bz26radio.active};
+ });
+ console.log('包種',festival);
+ assert.equal(festival.tentGroups,41);
+ assert.equal(festival.arch.length,0);
+ assert.ok(festival.on&&!festival.sign);
+ await page.evaluate(()=>{
+   const {teleport,campus65:{fromBase},state}=__game;
+   const p=fromBase(49,-55);teleport(p.x,p.z);state.yaw=0;
+ });
+ await page.waitForFunction(()=>Math.abs(__game.camera.position.z-__game.pos.z)<10);
+ await page.screenshot({path:dir+'/festival.png'});
+ await page.evaluate(()=>__bz26.leave());
+ await page.waitForFunction(()=>!__bz26programs.active&&!__bz26radio.active);
+ assert.ok(Object.values(routes).every(x=>x>0));
+ const checkDoors=await page.evaluate(()=>{
+   const {world,spots,campus65:{canStand}}=__game;
+   return Object.entries(world.interiors).filter(([,d])=>d.returnTo&&!d.returnRoom).map(([id,d])=>[id,canStand(d.returnTo,null),d.entrance?.auto||!d.entrance||canStand(d.entrance,null)]);
+ });
+ console.log('回程與入口可站立',checkDoors);
+ const visit=async(id,way='door')=>{
+   await page.evaluate(({id,way})=>{
+     const {spots,teleport}=__game;
+     const spot=spots.find(s=>s.id===(way==='bus'?'uphill-campus-enter':way==='gate'?'dah-gate-bus':id+'-enter'));
+     if(!spot?.ok()) throw Error('無法進入 '+id);
+     teleport(spot.x,spot.z);
+     if(!spot.auto) spot.fn();
+     if(way==='bus') document.querySelectorAll('.dah-transit-menu button')[id==='uphill-teaching'?0:1].click();
+   },{id,way});
+   await page.waitForFunction(id=>__game.state.room===id&&!__game.state.busy,id);
+   const result=await page.evaluate(({id,way})=>{
+     const {pos,world,spots,state,teleport,camera}=__game;
+     if(![...pos.toArray(),...camera.position.toArray()].every(Number.isFinite)) throw Error('座標異常 '+id);
+     const exit=way==='bus'&&id==='uphill-teaching'?spots.find(s=>s.room===id&&s.label==='搭公車下山'):spots.find(s=>s.id===id+'-exit');
+     if(!exit)throw Error('找不到出口 '+id);
+     teleport(exit.x,exit.z);
+     if(!exit.auto)exit.fn();
+     return [state.room,way];
+   },{id,way});
+   await page.waitForFunction(()=>!__game.state.room&&!__game.state.busy);
+   const out=await page.evaluate(id=>{
+     const {pos,world,campus65:{canStand}}=__game;
+     const d=world.interiors[id].returnTo;
+     return {x:pos.x,z:pos.z,clear:canStand(pos,null),error:Math.hypot(pos.x-d.x,pos.z-d.z)};
+   },id);
+   console.log('往返',...result,out);
+   assert.ok(out.clear&&out.error<.5,id);
+   return out;
+ };
+ for(const id of ['siwei-hall','business-1f','zonghe-library','gym','swimming-hall']) await visit(id);
+ await page.evaluate(()=>{
+   const {teleport,campus65:{fromBase},state}=__game;
+   const p=fromBase(-22.42,200.6);teleport(p.x,p.z);state.yaw=0;
+ });
+ await page.waitForFunction(()=>__game.scene.getObjectByName('遠看版 teaching')&&Math.abs(__game.camera.position.z-__game.pos.z)<10);
+ await page.screenshot({path:dir+'/bridge.png'});
+ const foot=await visit('uphill-teaching');
+ assert.ok(await page.evaluate(()=>__game.rooms['uphill-teaching'].scene.getObjectByName('遠看版 downhill')!==undefined));
+ const bus=await visit('uphill-teaching','bus');
+ assert.ok(Math.abs(foot.z-bus.z)>100);
+ await visit('uphill-campus','bus');
+ await visit('dah-hsian','gate');
+ assert.ok(checkDoors.every(([,a,b])=>a&&b));
+ await page.close();
+ }
+ if(!process.env.ONLY_DESKTOP){
+ const original=JSON.stringify({v:1,haveMap:true,stories:['name-stone'],flags:[],spot:{x:0,z:-60.2,yaw:0}});
+ const page=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2},original);
+ const saved=await page.evaluate(()=>{
+   if(!__game.campus65)return {legacy:true,ok:Math.abs(__game.pos.z+60.2)<1};
+   const {pos,state,campus65:{fromLegacy,canStand}}=__game;
+   const p=fromLegacy(0,-60.2);
+   const ok=canStand(pos,null)&&state.found===1&&state.haveMap&&Math.hypot(p.x-pos.x,p.z-pos.z)<2;
+   window.dispatchEvent(new Event('pagehide'));
+   return {ok,old:localStorage.getItem('nccu100-save'),spot:JSON.parse(localStorage.getItem('nccu100.campus65.nccu100-save')).spot};
+ });
+ console.log('舊檔',saved.ok,saved.spot);
+ if(!baseline) assert.equal(saved.old,original);
+ assert.equal(!!saved.legacy,baseline);
+ assert.ok(saved.ok);
+ async function measure(tag) {
+   const metrics=await page.evaluate(async()=>{
+     const {perf,renderer,state}=__game,gl=renderer.getContext();
+     const frame=()=>new Promise(requestAnimationFrame);
+     for(let i=0;i<24;i++) await frame();
+     perf.reset();
+     let calls=0,triangles=0;
+     for(let i=0;i<120;i++) {
+       state.yaw+=.007;await frame();
+       const s=perf.snapshot();calls+=s.renderCalls;triangles+=s.triangles;
+     }
+     const ext=gl.getExtension('WEBGL_debug_renderer_info');
+     return {gpu:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),...perf.snapshot(),avgCalls:Math.round(calls/120),avgTriangles:Math.round(triangles/120)};
+   });
+   if(baseline)tag+='-default';
+   writeFileSync(dir+'/'+tag+'.json',JSON.stringify(metrics,null,2));
+   console.log(tag,metrics.p50Ms,metrics.p95Ms,metrics.avgCalls,metrics.avgTriangles,metrics.gpu);
+   assert.ok(metrics.sampleCount>=118&&metrics.renderCalls>0&&metrics.triangles>0);
+   await page.screenshot({path:dir+'/'+tag+'.png'});
+ }
+ await measure('portrait');
+ await page.setViewportSize({width:844,height:390});
+ await measure('landscape');
+ if(!baseline) {
+ await page.reload({waitUntil:'domcontentloaded'});
+ await start(page);
+ assert.ok(await page.evaluate(spot=>__game.state.found===1&&Math.hypot(__game.pos.x-spot.x,__game.pos.z-spot.z)<.5,saved.spot));
+ const stick=page.locator('#stick'), rect=await stick.boundingBox();
+ assert.ok(rect);
+ const before=await page.evaluate(()=>({x:__game.pos.x,z:__game.pos.z}));
+ await stick.dispatchEvent('pointerdown',{pointerId:6,pointerType:'touch',clientX:rect.x+rect.width/2,clientY:rect.y+rect.height*.18});
+ await page.waitForFunction(p=>Math.hypot(__game.pos.x-p.x,__game.pos.z-p.z)>.3,before);
+ await stick.dispatchEvent('pointerup',{pointerId:6,pointerType:'touch'});
+ }
+ await page.close();
+ }
+} finally {
+ await browser.close(); server.httpServer.close();
+}
+assert.deepEqual(errors,[]);

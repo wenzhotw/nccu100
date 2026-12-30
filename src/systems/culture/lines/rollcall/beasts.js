@@ -14,6 +14,7 @@ import { state } from '../../../../core/state.js';
 import { pos, vel } from '../../../../core/gameplay.js';
 import { skyClock } from '../../../../world/buildings/uphill-campus/map.js';
 import { wildActor } from '../../../../actors/toy/wild.js';
+import { shiftScene } from '../../../../campus65/culture.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, k) => a + (b - a) * k, angle = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
@@ -23,6 +24,7 @@ if (import.meta.env?.DEV) globalThis.__rollcall = beasts;   // 開發時從主�
 
 class Beast {
   constructor(id, o) {
+    if (id !== 'class') o = shiftScene('rollcall', o, `rollcall-${id}`);
     Object.assign(this, { id, mode: 'free', good: false, talking: 0, last: -1, since: 0, cast: [], g: null }, o);
     beasts[id] = this;
   }
@@ -65,7 +67,7 @@ new Beast('mongoose', {
     const face = this.toCam, walk = (a, i, x, z, yaw, speed) => { const d = Math.hypot(x - a.x, z - a.z); if (d > .04) { const k = Math.min(1, speed * dt / d); a.x += (x - a.x) * k; a.z += (z - a.z) * k; a.g.rotation.y = angle(a.g.rotation.y, Math.atan2(x - a.x, z - a.z), 1 - Math.exp(-dt * 7)); a.y = this.y + Math.abs(Math.sin(t * 11 + i)) * .035; } else { a.g.rotation.y = angle(a.g.rotation.y, yaw, 1 - Math.exp(-dt * 6)); a.y = this.y; } return d; };
     this.cast.forEach((a, i) => { breathe(a, t + i); a.bone('tail1').rotation.y = Math.sin(t * 1.9 + i) * .16; });
     if (this.mode === 'free') {   // 在溪邊的矮牆上來回走，一隻跟著一隻。玩家過了溪就退到樹林裡
-      const shy = pos.z < -138 && this.away() < 7 ? 3.4 : 0, span = 4.2, s = Math.sin(t * .16), lead = this.x + s * span, dir = Math.cos(t * .16) >= 0 ? 1 : -1;
+      const shy = pos.z < this.z + 4 && this.away() < 7 ? 3.4 : 0, span = 4.2, s = Math.sin(t * .16), lead = this.x + s * span, dir = Math.cos(t * .16) >= 0 ? 1 : -1;
       this.cast.forEach((a, i) => { walk(a, i, lead - dir * i * .95, this.z - shy, face, 1.5 + shy); a.bone('head').rotation.set(i ? -.1 : 0, Math.sin(t * .8 + i * 1.7) * .3, 0); }); return;
     }
     // 拍照：大的在中間，一隻小的站旁邊，最小的跳到大的背上。小的會先跑掉一下
@@ -154,7 +156,7 @@ new Beast('magpie', {
 });
 
 /* ---------- 大合照：六位同學都到教育學院。C 是中間，右邊是 +x，往鏡頭是 +z ---------- */
-export const CLASS = { x: -167.5, z: -76, view: [-166.8, 1.9, -67, -166.95, 1.05, -76], box: [-167.2, 1.08, -76, 5, 2.4] };
+export const CLASS = shiftScene('rollcall', { x: -167.5, z: -76, view: [-166.8, 1.9, -67, -166.95, 1.05, -76], box: [-167.2, 1.08, -76, 5, 2.4] });
 const SEATS = [   // 種類、大小、右、前、高、轉（看鏡頭是 0）、頭轉
   ['muntjac', 1.05, -1.1, -.3, 0, .35, -.3], ['heron', 1.12, -1.55, .7, 0, .3, -1.15], ['frog', 1.05, -.55, 1.05, 0, .1, 0],
   ['mongoose', 1.1, 1.18, .62, 0, -.3, .2], ['mongoose', .62, .62, 1.15, 0, -.1, .1], ['mongoose', .55, 1.18, .62, .5, -.3, .2],

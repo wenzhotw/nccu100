@@ -1,6 +1,8 @@
 // 訪客沿用舊存檔。模擬帳號與 Google 帳號分開，僅存進度，不存授權憑證。
 import { clientId, googleEnabled, savesEnabled } from './config.js';
 import { GAME_KEY, playerKeys, snapshot, slotsFor, validateSnapshot, sameProgress } from './snapshot.js';
+import { campus65 } from '../../campus65/coords.js';
+import { campusKey, createCampusStorage } from '../../campus65/storage.js';
 
 const invalid = () => { throw new Error('無法讀取帳號存檔，已保留原檔。'); };
 const progressKey = game => JSON.stringify({ ...game, t: 0 });
@@ -244,4 +246,5 @@ function browserStorage(name) {
 const local = browserStorage('localStorage');
 export const profiles = savesEnabled
   ? createProfiles(local, browserStorage('sessionStorage'), googleEnabled ? clientId || 'setup' : '') : null;
-export const playerStorage = profiles?.storage ?? local;
+export const playerStorage = campus65 ? createCampusStorage(local) : profiles?.storage ?? local;
+export const guestGameKey = campus65 ? campusKey(GAME_KEY) : GAME_KEY;

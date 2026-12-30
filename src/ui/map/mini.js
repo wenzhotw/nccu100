@@ -7,10 +7,12 @@
  */
 import { groundH, pos } from '../../core/gameplay.js';
 import { world } from '../../world/registry.js';
-import SHOTS from './shots.json';
+import shots from './shots.json';
+import { campusMap, mapShots } from '../../campus65/map.js';
 import { GOLD, INK, PAPER, RED } from './draw.js';
 import { crop, pinOn, toAngle } from './project.js';
 
+export const SHOTS = mapShots(shots);
 const RADIUS = 36, TAU = Math.PI * 2, KEYS = Object.keys(SHOTS), AGAIN = 30000;   // 半徑幾公尺；載不到的話過多久再試（毫秒）
 export const mapFile = file => `${import.meta.env?.BASE_URL ?? './'}maps/${file}`;
 const shotOf = room => { for (const k of KEYS) if (SHOTS[k].room === room) return SHOTS[k]; return null; };
@@ -40,7 +42,7 @@ function locate(m, spot, slope, reach, edge, out) {
  */
 export function drawMiniMap(g, o) {
   const shot = shotOf(o.room), mini = shot?.mini; if (!shot && !o.area) return null;
-  const pic = mini && !o.wait && picture(mini.file), size = g.canvas.width;
+  const pic = mini && !o.wait && (mini.file ? picture(mini.file) : campusMap(shot)), size = g.canvas.width;
   const slope = pic && shot === SHOTS.campus ? shot.y / shot.z[0] : 0;
   now[12] = slope ? Math.round(pos.y * 20) : 0;
   now[0] = Math.round(o.x * 20); now[1] = Math.round(o.z * 20); now[2] = Math.round(o.yaw * 60); now[3] = Math.round(o.face * 40); now[4] = o.quest ? o.quest.x : 1e6; now[5] = o.quest ? o.quest.z : 0; now[6] = o.own ? o.own.x : 1e6; now[7] = o.own ? o.own.z : 0; now[8] = pic ? 1 : 0; now[9] = shot ? KEYS.findIndex(k => SHOTS[k] === shot) : -1; now[10] = size; now[11] = o.dirty ? 1 : 0;

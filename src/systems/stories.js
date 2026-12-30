@@ -1,3 +1,4 @@
+import { campus65, fromBase, fromLegacy, safePoint } from '../campus65/coords.js';
 /**
  * 校園故事（可收集的發光水晶）。
  */
@@ -23,7 +24,16 @@ function crystal(x,y,z,name,lines,room){
 }
 // 故事內容在 src/content/stories.json
 // inside: true 是四維堂室內（x 是相對室內中心）；也可以寫 room: '房間 id'
-STORIES.forEach(st=>{ const room=st.room||(st.inside?'siwei-hall':null); const c=crystal(st.x+(st.inside?IX:0),st.y,st.z,st.title,st.lines,room); c.id=st.id; c.mapAt=st.mapAt||{x:st.x,z:st.z}; });
+STORIES.forEach(st=>{ const room=st.room||(st.inside?'siwei-hall':null);
+  let at={x:st.x,z:st.z}, pin=st.mapAt;
+  if(campus65 && !room) {
+    const point=fromLegacy(st.x,st.z);
+    at=safePoint(point.x,point.z,.65);
+  }
+  if(campus65 && room==='siwei-hall') pin=fromBase(49,-26.9);
+  const c=crystal(at.x+(st.inside?IX:0),st.y,at.z,st.title,st.lines,room);
+  c.id=st.id; c.mapAt=pin||at;
+});
 state.found=0; state.dogTalked=false;
 
 export { crystals };

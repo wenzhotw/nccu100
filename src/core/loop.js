@@ -1,3 +1,4 @@
+import { model } from '../campus65/coords.js';
 /**
  * 每一幀的更新與畫面輸出。
  */
@@ -154,13 +155,18 @@ function update(dt){
   da.needsUpdate=true;
   skyU.t.value=state.time;   // 雲慢慢飄
 
-  if(!state.started){ setTitleCamera(camera, orbit.time); sky.position.copy(camera.position); sun.position.set(SUN.x*70,SUN.y*70,-40+SUN.z*70); sun.target.position.set(0,0,-40); return; }
+  if(!state.started){ setTitleCamera(camera, orbit.time);
+    if(model){
+      camera.position.z-=27;
+      camera.lookAt(0,6,-74);
+    }
+    sky.position.copy(camera.position); sun.position.set(SUN.x*70,SUN.y*70,-40+SUN.z*70); sun.target.position.set(0,0,-40); return; }
   if(state.driving&&Math.abs(state.carSpeed)>1&&state.camPtr===null) state.yaw=lerpA(state.yaw,state.carYaw+(state.carSpeed>0?Math.PI:0),1-Math.exp(-dt*2.5));
   const tf=(!dlg.hidden&&state.talkFocus)?state.talkFocus:null;
   camT.lerp(tf?new THREE.Vector3((pos.x+tf.x)/2,pos.y+1.05,(pos.z+tf.z)/2):new THREE.Vector3(pos.x,pos.y+(state.driving?1.5:0.9),pos.z),1-Math.exp(-dt*(tf?3:8)));
   const RC=roomCameraAtHeight(ROOMS.current&&ROOMS.current.def&&ROOMS.current.def.camera,pos.y);
   let dWant=indoor()?Math.min(state.dist,(RC&&RC.maxDist)||6.5):(state.driving?Math.max(state.dist,10):state.dist); if(tf) dWant=Math.min(dWant,4.6);
-  const west=!roofing&&!indoor()&&!state.viewCam&&!state.driving&&inWestCampus(pos);
+  const west=!model&&!roofing&&!indoor()&&!state.viewCam&&!state.driving&&inWestCampus(pos);
   if(RC?.follow&&!state.viewCam){
     fitWestNear(camera,camT,false);
     RC.follow(dt);
@@ -246,6 +252,7 @@ function loop(){
   late.actorPartsRefresh?.(); // 動作完成後同步已裝配原生部件，沒有設定時是空集合
   try {
     if(!painted || (state.started ? !sceneCoveredByUi() : drawTitle || performanceMonitor.enabled)){
+      if(model) model.update(camera,state);
       shadowTurn(s);
       if(POST) POST.render(s,camera,state.time,sheltered()); else renderer.render(s,camera);
       painted=true;
