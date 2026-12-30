@@ -53,7 +53,7 @@ const destinations = {
   'guofu-hall': 'guofu', 'zhixi-hall': 'zhixi', 'daren-hall': 'daren', 'dayong-hall': 'dayong',
   'shady-walk': 'west', 'zonghe-passage': 'zh-wall', 'dazhi-hall': 'dazhi', 'journalism-hall': 'journal',
   'xuesi-hall': 'xuesi', 'yixian-hall': 'yixian', 'zhuangjing-inner': 'dorm', 'zhuangjing-9': 'nine',
-  'scooter-court': [-147, -99.1], 'daonan': [-193.1, -128.3],
+  'scooter-court': [-123.53, -117.96], 'daonan': [-193.1, -128.3],
   'siwei-tennis': 'tennis', baseball: [-151, 201], basketball: [-170, 76], ...campusStops,
 };
 const footprints = { jingtang: 'jing-tang', shezi: 'social-science-center', 'zhuangjing-1': 'zhuangjing-one', 'zhuangjing-inner': 'zhuangjing-inner-west', 'zhuangjing-9': 'zhuangjing-nine' };

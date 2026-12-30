@@ -10,7 +10,9 @@ const covers=['#a44c42',ivory,tin,'#7b9e9f','#904d44'];
 export function gateStreet(k,strip){
  const {box,flat,plane,near,wall,cyl}=k;
  streetBlocks(k,district,strip);
- const units=macFronts(district.front);
+ // 機車場入口的西端店面，實拍 03:12、03:18 為黃色直招，騎樓上方只有小色牌。
+ const units=macFronts(district.front).map(u=>u.south&&u.no==='4'
+  ?{...u,wall:'#e0dfce',trim:'#526474',sign:null,v:{t:'臺灣知識庫',bg:'#f4cf49',fg:'#282e3d'}}:u);
  const signs=shopSigns(k,units.filter(u=>!u.mac));
  const shutter=k.paint(32,128,g=>{
   g.fillStyle='#b1b9b5';g.fillRect(0,0,32,128);

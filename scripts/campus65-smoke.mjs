@@ -74,6 +74,27 @@ async function walkDaonan(page,tag){
  await step(z=>__game.pos.z<=z,target.start);
  console.log('道南橋涵洞步行往返',tag,await page.evaluate(()=>__game.pos.toArray()));
 }
+// 攝影者從入口綠帶走到穿越線，穿梯後再沿反光柱往南。用跟隨鏡頭確認沒有跳上二樓。
+async function walkScooters(page,tag){
+ for(const [x,start,end,key] of [[-123.53,-134.1,-111,'entry'],[-115.01,-99.1,-77.6,'stairs']]){
+  const target=await page.evaluate(([x,start,end])=>{
+   const {teleport,campus65:{fromBase},state}=__game,p=fromBase(x,start);
+   teleport(p.x,p.z);state.yaw=0;
+   return {x:p.x,z:fromBase(x,end).z}
+  },[x,start,end]);
+  await page.keyboard.down('w');
+  try{
+   await page.waitForFunction(z=>{
+    if(Math.abs(__game.pos.y)>.05)throw Error('機車場行走時誤上外梯 '+__game.pos.toArray());
+    return __game.pos.z<=z
+   },target.z,{timeout:24000});
+  }finally{await page.keyboard.up('w')}
+  const at=await page.evaluate(()=>__game.pos.toArray());
+  assert.ok(Math.abs(at[0]-target.x)<.36&&Math.abs(at[1])<.05,tag+' 機車場步行 '+key+' '+at);
+  await page.screenshot({path:dir+'/'+tag+'-scooters-'+key+'.png'});
+  console.log('機車場實際步行',tag,key,at)
+ }
+}
 // 除了目的地能插旗，還要確認遊戲規劃的折線真的能站立，尤其是柵欄和人行道轉角。
 async function campusRoutes(page){
  const results=await page.evaluate(async()=>{
@@ -82,10 +103,11 @@ async function campusRoutes(page){
    // 側道和涵洞超出舊導航南界。實際進入涵洞需留在下層，不能穿過橋台或水池。
    const west={
      側道:[-149,-136],涵洞:[-195.2,-145],抽水站入口:[-193,-128.4],
-     車場西口:[-163,-104],停車場:[-117.4,-103.5],大智樓步道:[-115,-86]
+     車場西口:[-163,-104],停車場:[-117.4,-104],大智樓步道:[-115,-86],
+     指南路口:[-138,-137.74],車場綠帶:[-123.53,-117.96],樹下車列:[-115,-73]
    };
-   for(const [x,z] of [[-170,-145],[-150,-113]]){
-     if(canStand(fromBase(x,z),null))throw Error('道南橋引道或水池可穿越 '+[x,z]);
+   for(const [x,z] of [[-170,-145],[-150,-113],[-117.48,-127.83],[-118.56,-130],[-127.24,-124.3]]){
+     if(canStand(fromBase(x,z),null))throw Error('橋台、水池、柵欄或實車可穿越 '+[x,z]);
    }
    const station=id=>{
      if(west[id])return fromBase(...west[id]);
@@ -95,7 +117,8 @@ async function campusRoutes(page){
    for(const [a,b] of [
      ['east','dorm'],['xuesi','dorm'],['dorm','one'],['one','law'],['law','east'],['law','inner-east'],
      ['側道','涵洞'],['涵洞','抽水站入口'],['抽水站入口','車場西口'],
-     ['車場西口','停車場'],['停車場','大智樓步道'],['大智樓步道','dazhi']
+     ['車場西口','停車場'],['停車場','大智樓步道'],['大智樓步道','dazhi'],
+     ['側道','指南路口'],['指南路口','車場綠帶'],['車場綠帶','停車場'],['停車場','樹下車列'],['dazhi','車場綠帶']
    ]){
      const from=station(a),to=station(b),route=plan(null,from,to),name=a+' → '+b;
      for(let k=0;k<300&&!route.done;k++)route.step(30);
@@ -218,7 +241,7 @@ async function checkQuestResidents(page){
    __game.teleport(p.x+1.25,p.z-.42);
    for(let i=0;i<12&&__game.state.near!==npc.spot;i++)await new Promise(requestAnimationFrame);
    if(__game.state.near!==npc.spot)throw Error('噴水池前無法和以真交談 '+JSON.stringify({
-     at:__game.pos.toArray(),near:__game.state.near?.label,busy:__game.state.busy,dialog:!document.querySelector('#dlg').hidden
+     at:__game.pos.toArray(),near:__game.state.near?.label,busy:__game.state.busy,dialog:!document.querySelector('#dlg').hidden,dialogName:document.querySelector('#dname')?.textContent
    }));
    return {samples,meters:route.meters};
  });
@@ -276,7 +299,7 @@ try {
  await page.waitForFunction(()=>document.getElementById('mapw').hidden&&__guide.own());
  await page.evaluate(()=>__guide.release());
  for(const [id,name,x,z] of [
-   ['scooter-court','大智樓機車停車場',-147,-99.1],['daonan','道南抽水站',-193.1,-128.3],
+   ['scooter-court','大智樓機車停車場',-123.53,-117.96],['daonan','道南抽水站',-193.1,-128.3],
    ['business-school','商學院',112.75,-55.95],['research-building','研究大樓',87.98,-108.24],['jiying-hall','集英樓',-62.85,-92.95],
    ['east','東側門',145.81,-131],['zhuangjing-inner','莊敬內舍',145.8,-89.4],
    ['zhuangjing-1','莊敬一舍',176.22,-53.2],['law-school','法學院',192.2,-49.5]
@@ -362,6 +385,7 @@ try {
  assert.ok(deck.upper.free&&Math.abs(deck.upper.y-5.85*.8125)<.001);
  assert.ok(deck.lower.free&&deck.lower.y<.03&&!deck.rail.free&&deck.underRail.free);
  await walkDaonan(page,'desktop');
+ await walkScooters(page,'desktop');
  await climbJiying(page,'jiying-landing');
  // 先沿四維道邊緣和排水帶檢查整合後的碰撞，再實際從廣場走進門廊。
  const commerce=await page.evaluate(()=>{
@@ -440,13 +464,15 @@ try {
  await page.close();
  }
  if(!process.env.ONLY_DESKTOP){
- const original=JSON.stringify({v:1,haveMap:true,stories:['name-stone'],flags:[],spot:{x:0,z:-60.2,yaw:0}});
+ // 麥側門試走會經過學生傳教士，未遇過時會追到下一個鏡位並自動打開對話。
+ // 模擬已交談過的舊檔，仍檢查兩人的巡走和交談點，不改遊戲或玩家存檔。
+ const original=JSON.stringify({v:1,haveMap:true,stories:['name-stone'],flags:['missionaryMet'],spot:{x:0,z:-60.2,yaw:0}});
  const page=await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2},original);
  const saved=await page.evaluate(()=>{
    if(!__game.campus65)return {legacy:true,ok:Math.abs(__game.pos.z+60.2)<1};
    const {pos,state,campus65:{fromLegacy,canStand}}=__game;
    const p=fromLegacy(0,-60.2);
-   const ok=canStand(pos,null)&&state.found===1&&state.haveMap&&Math.hypot(p.x-pos.x,p.z-pos.z)<2;
+   const ok=canStand(pos,null)&&state.found===1&&state.missionaryMet&&state.haveMap&&Math.hypot(p.x-pos.x,p.z-pos.z)<2;
    window.dispatchEvent(new Event('pagehide'));
    return {ok,old:localStorage.getItem('nccu100-save'),spot:JSON.parse(localStorage.getItem('nccu100.campus65.nccu100-save')).spot};
  });
@@ -504,11 +530,12 @@ try {
  await campusRoutes(page);
  await checkResidents(page);
  await walkDaonan(page,'mobile');
+ await walkScooters(page,'mobile');
  await climbJiying(page,'mobile-jiying-landing');
  await checkQuestResidents(page);
  // 離開支線人物身邊再取景，避免交談或限時提示覆蓋場景。
  await page.evaluate(()=>{
-  const {teleport,campus65:{fromBase}}=__game,at=fromBase(-147,-99.1);
+  const {teleport,campus65:{fromBase}}=__game,at=fromBase(-123.53,-117.96);
   teleport(at.x,at.z)
  });
  // 在舊檔與搖桿測試結束後取景，避免干擾效能抽樣、進度或鏡頭回復。
@@ -519,6 +546,10 @@ try {
   for(const [subject,x,z,aim,y,aimZ=-126] of [
    ['daonanLane',-165,-135.2,-191,1.15,-134.2],['daonanTunnel',-193.8,-128.2,-195.18,1.85,-140],
    ['daonanGate',-195.7,-135.45,-182,1.57,-110],['daonanLot',-161.3,-104,-135.5,1.48,-104],
+   ['daonanEntry',-120.71,-135.27,-118.46,2.14,-110],['daonanScan',-123.4,-127.39,-124,1.86,-110],
+   ['daonanFork',-118.65,-109.2,-117.84,1.42,-96],['daonanStair',-117.44,-100.58,-116.88,1.66,-91.55],
+   ['daonanShade',-115.03,-90,-116.85,1.48,-78],['daonanTrees',-114.65,-81.2,-130,1.62,-81.65],
+   ['daonanSide',-119,-85.05,-124.2,1.64,-87.4],
    ['eastIn',145.78,-137.1,145.78,3.45,-110],['badeEnd',133.8,-103,158,4.32,-103],
    ['innerArc',145.81,-89.4,156,4.03,-89.5],['eastOne',174.9,-45,176.4,4.8,-57.5],['eastPorch',190,-45,192,4,-34.5],
    ['macGate',-50.5,-147,-50.23,3.61,-126],['macInfo',-52.4,-105.64,-36.7,7.72,-88.75],

@@ -235,8 +235,9 @@ function dazhi(k,b,p){
  for(const s of signs){
   const x=s*(w-side)/2;
   B(x,h/2,.2,side,h,.5,'#e6e5db',.038,.055);W(x,.2,side,.5);
-  P(x,h/2,.463,side*.65,h-.8,p.glass(3,slate,'#8da3af'));
-  for(let r=0;r<4;r++)B(x,.53+r*h/4,.54,side*.71,.166,.37,ivory,.013);
+  const base=s>0?h/4:0;
+  P(x,(h+base)/2,.463,side*.65,h-base-.8,p.glass(3,slate,'#8da3af'));
+  for(let r=s>0?1:0;r<4;r++)B(x,.53+r*h/4,.54,side*.71,.166,.37,ivory,.013);
   B(x,h-.25,-1.55,side+.05,.92,3.53,stone,.036);
   B(x,h+.176,-1.55,side+.24,.164,3.69,rim,.013);
   for(const f of [.98,.636,.307]){
@@ -264,54 +265,191 @@ function dazhi(k,b,p){
   g.fillText('化妝室',112,38);g.font='600 15px Arial,sans-serif';g.fillText('Restroom',112,58);
   for(let i=0;i<2;i++){R(i?'#bc5148':'#496591',10+i*17,23,12,12);R(i?'#bc5148':'#496591',10+i*17,38,12,15)}
  });
- B(2.087,2.49,.779,.047,.334,.83,'#aaa59b');
- for(const s of signs){
-  P(2.087+s*.032,2.49,.779,.811,.321,direction).rotation.y=F.a+s*Math.PI/2
+ // 從外梯轉入樹下，先見東端的化妝室側門和梯間，再沿著黃緣石到主入口。
+ const sideDoor=dx*5.5,green='#2f6856';
+ B(sideDoor,2.49,1.407,.047,.334,.83,'#aaa59b');
+ for(const s of signs)P(sideDoor+s*.032,2.49,1.407,.811,.321,direction).rotation.y=F.a+s*Math.PI/2;
+ P(sideDoor-.899,1.18,.472,1.414,2.3,p.door);
+ // 04:24，門左是玻璃雙扇，右為有深綠梯牆的內梯。退縮深度在白模外牆內壓縮。
+ B(sideDoor+1.105,1.281,.477,1.945,2.503,.039,'#304044');
+ for(let i=0;i<12;i++)B(sideDoor+.269+i*.15,1.66,.501,.029,1.47,.026,'#56635d');
+ // 兩側牆裙在入口是水平的，上緣再沿斜扶手上升。
+ const profile=new T.Shape();
+ profile.moveTo(-.33,-.97);profile.lineTo(.33,-.97);profile.lineTo(.33,-.08);
+ profile.lineTo(.209,-.08);profile.lineTo(-.33,.908);profile.closePath();
+ const skirt=new T.ExtrudeGeometry(profile,{depth:.262,bevelEnabled:false});
+ skirt.translate(0,0,-.131);skirt.rotateY(-Math.PI/2);
+ for(const [u,side] of [[sideDoor,1],[sideDoor+2.198,-1]]){
+  B(u,1.456,.737,.246,2.871,.624,ivory,.019);
+  B(u,1.004,.798,1,1,1,green).geometry=skirt;
+  B(u+side*.171,1.472,.772,.049,.055,1.122,'#a1aaa9',.005)
+   .rotation.set(1.071,F.a,0,'YXZ')
  }
- // 第一段 257–263 秒，機車棚側的門、深綠牆裙、直立翼牆和分節黃緣石。
+ for(let i=0;i<6;i++){
+  const y=.191+i*.16,f=1.063-i*.102;
+  B(sideDoor+1.105,y/2,f,1.922,y,.105,'#8b8b83');
+  B(sideDoor+1.105,y,f,1.934,.028,.113,stone)
+ }
+ B(sideDoor,1.466,1.102,.262,.465,.034,ivory,.008);
+ B(sideDoor,1.684,1.126,.267,.044,.012,'#8e4138');
+ for(let j=0;j<2;j++)B(sideDoor-.904+.075*(j-.5),1.07,.508,.027,.366,.058,rim);
+ W(sideDoor+1.17,.756,2.21,.659);
+ // 第一段 257 至 263 秒，深綠牆裙、直立翼牆和分節黃緣石。
  for(const sign of signs){
   B(sign*3.05,1.45,.499,.786,2.8,.09,ivory);
   B(sign*3.05,.42,.558,.79,.799,.054,'#2f6856');
   for(let i=0;i<5;i++){
    const u=sign*dx*(1.5+i);
    B(u,(h-.19)/2,.632,.291,h-.19,.91,ivory,.026,.037);W(u,.632,.291,.91);
-   if(i!==1||sign<0){
+   if(i!==4||sign<0){
     B(u,.13,1.46,dx-.245,.18,.266,'#e8b642',.015);W(u,1.46,dx-.245,.27)
    }
    if(i%2)continue;
-   B(u,.607,1.48,.118,1.222,.118,'#df5b3e',.01);
-   for(let y of [.4,.979])B(u,y,1.48,.124,.211,.124,'#f4c544');
-   W(u,1.48,.127,.127)
+   const post=i===4&&sign>0?sideDoor+2.198:u;
+   B(post,.607,1.48,.118,1.222,.118,'#df5b3e',.01);
+   for(let y of [.4,.979])B(post,y,1.48,.124,.211,.124,'#f4c544');
+   W(post,1.48,.127,.127)
   }
  }
+ // 沿緣石的低垂紅鏈，門前開口不加鏈條。
+ k.near(38,()=>{
+  for(const sign of signs)for(let j=0;j<(sign>0?1:2);j++){
+   const start=sign*dx*(1.5+2*j);
+   for(let t=0;t<4;t++){
+    const y=i=>.961-.283*Math.sin(i*Math.PI/4),dy=y(t+1)-y(t);
+    B(start+sign*(t+.5)*dx/2,(y(t)+y(t+1))/2,1.48,Math.hypot(dx/2,dy),.027,.027,'#ab4246')
+     .rotation.set(0,F.a,Math.atan2(dy*sign,dx/2),'YXZ')
+   }
+  }
+ });
  F.A(0,.028,2.69,7.23,5.42,'#cfc8bb');
  for(const s of signs){B(2*s,.25,2.52,.52,.5,.51,'#bdb3a3',.019,.071);W(2*s,2.52,.52,.51)}
- // 223–246 秒，東側跨巷外梯。梯孔淨空留給地面通行，梯身長度與起點由影像估計。
- const S=face(k,b,0,1),top=3.49,landing=3.34,run=6.1,end=landing+run,n=19,depth=run/n;
- const cement='#c3c2b9',red='#945345';
- S.B(0,h/2,.231,S.w,h,.42,'#c5c4be',.034);S.W(0,.24,S.w,.42);
- S.P(0,top+1.123,.461,1.914,2.224,p.door);
- S.B(0,top-.113,landing/2,1.93,.226,landing,cement,.017);
- for(const sign of signs){
-  const u=sign*.898;
-  S.B(u,top+.374,landing/2,.142,.88,landing,cement,.016);
-  S.B(u,top+.821,landing/2,.167,.072,landing,red);
-  for(const [y,d,col] of [[.374,.88,cement],[.821,.072,red]]){
-   const beam=S.B(u,top/2+y,landing+run/2,.157,d,Math.hypot(run,top)+.084,col,.012);
-   beam.rotation.order='YXZ';beam.rotation.x=Math.atan2(top,run)
+ dazhiNorth(k,face(k,b,0,2,4),p);
+ dazhiStairs(k,face(k,b,0,1),p)
+}
+
+// 第一段 202、226 秒。第 2、3 段合成面向車場的長牆，從東北角往河堤排開。
+function dazhiNorth(k,N,p){
+ const {B,P,W,w,h}=N,concrete='#a5aba4',rib='#858e8d',steel='#d2dbde';
+ const glass=p.glass(2,'#d7dcd4','#8099a4',.8),pitch=(w-1.48)/25,step=(h-.66)/4;
+ B(0,h/2,.077,w,h,.18,concrete,.016);
+ W(0,.127,w,.25);
+ B(0,h-.358,.18,w+.04,.706,.284,'#9a9f9a',.024);
+ for(let i=0;i<=25;i++){
+  const u=(i-12.5)*pitch;
+  B(u,h/2,.214,.134,h+.09,.277,rib,.011);
+  if(i===25)break;
+  for(let r=0;r<4;r++){
+   const y=r*step,x=u+pitch/2;
+   // 一樓以短窗為主，二樓以上有上懸氣窗，外機只在部分窗下。
+   P(x,y+step*.635,.182,pitch-.208,step*(r?.61:.38),glass);
+   B(x,y+step*(r?.327:.44),.236,pitch-.129,.076,.21,stone);
+   if(r&&[1,3,4,6,8,9,11,12,14,16,18,20,23].includes(i)&&(i+2*r)%5!==0)
+    p.ac(N,x,y+.48,.084)
   }
-  S.W(u,7.4,.157,4.07);
-  S.B(sign*(S.w/2-.387),h/2,.53,.116,h,.116,rim,.009)
  }
- for(let i=0;i<n;i++){
-  const y=top*(1-i/n);
-  S.B(0,y-.119,landing+(i+.5)*depth,1.81,.238,depth+.003,i%2?stone:cement,.006)
+ for(const j of [7,11,15,19]){
+  const u=(j-12.5)*pitch;
+  for(let r=0;r<4;r++){
+   B(u,r*step+.075,.379,2*pitch+.12,.136,.154,rib,.011);
+   for(const sign of signs){
+    const brace=B(u+sign*pitch*.45,(r+.5)*step,.392,.158,Math.hypot(step,.9*pitch),.126,steel,.01);
+    brace.rotation.set(0,N.a,-Math.atan2(sign*.9*pitch,step),'YXZ')
+   }
+  }
  }
+ // 東北角的排水立管和貼牆彎管，留出車格及轉角。
+ const edge=-w/2;
+ for(const [i,col] of [steel,'#b47762',ivory,'#9eaeb5'].entries())
+  B(edge+.128+.145*i,h/2,.311,.118,h,.12,col,.008);
+ k.near(42,()=>{
+  for(let j=0;j<2;j++){
+   const x=edge+1.63+j*.226,y=1.62+j*.184;
+   B(x,y/2,.276,.073,y,.075,steel);
+   B((edge+.56+x)/2,y,.276,x-edge-.52,.074,.075,steel)
+  }
+  for(let i=0;i<4;i++)B(edge+.334,1.13+step*i,.386,.62,.066,.051,slate)
+ })
+}
+
+// 第一段 230 至 248 秒。東牆外混凝土長梯在半層平台轉向，南端金屬梯落地。
+// 局部 u 朝北，v 朝東。平台位置按白模巷寬推估，地面往南可從上層橋板下穿。
+function dazhiStairs(k,S,p){
+ const {B,P,W,w,h}=S,cement='#c3c2b9',red='#945345',metal='#a7b4ba';
+ const high=3.76,low=1.52,deck=4.12,turn=7.32,end=8.7,mid=(turn+end)/2;
+ const half=.91,foot=3.19,run=turn-deck,rise=high-low,span=foot-half;
+ const longSteps=12,shortSteps=8;
+ const stop=(u,v,width,depth,levels)=>k.wall(S.X(u,v),S.Z(u,v),width,depth,S.a,levels);
+ B(0,h/2,.231,w,h,.42,'#c5c4be',.034);W(0,.24,w,.42);
+ P(0,high+1.123,.461,1.914,2.224,p.door);
+ for(const s of signs)B(s*(w/2-.387),h/2,.53,.116,h,.116,rim,.009);
+ k.near(43,()=>{
+  for(let i=0;i<3;i++){
+   const u=w/2-1.39-i*.42,y=.85+i*.13;
+   B(u,y/2,.631,.08,y,.08,metal);
+   B(u,.669,.65,.25,.198,.191,rim,.012);
+   B(u,y+.33,.647,.143,.039,.145,red);
+   B(u,y+.208,.647,.043,.234,.044,slate);
+   B((u+w/2-.393)/2,y,.616,w/2-u-.31,.078,.073,metal)
+  }
+  B(-1.45,2.19,.527,.589,.67,.196,stone,.014)
+ });
+ // 連續斜板遮住混凝土階梯底面。東端梯墩只擋住淨高不足的區段。
+ const slope=(u,y,width,t,col,o)=>B(u,(high+low)/2+y,(deck+turn)/2,width,t,Math.hypot(run,rise),col,o)
+  .rotation.set(Math.atan2(rise,run),S.a,0,'YXZ');
+ B(0,high-.127,deck/2,2*half,.254,deck,cement,.018);
+ slope(0,-.105,2*half,.21,cement,.016);
+ B(0,low/2,(turn+end-.48)/2,2*half,low,end-turn+.48,cement,.036);
+ stop(0,(turn+end-.48)/2,2*half,end-turn+.48,{top:1.1});
+ for(let i=0;i<longSteps;i++){
+  const y=high-rise*i/longSteps;
+  B(0,y-.1,deck+(i+.5)*run/longSteps,1.74,.2,run/longSteps+.003,i%2?stone:cement,.008)
+ }
+ for(const s of signs){
+  const u=half*s,limit=s>0?end:turn;
+  for(const [y,t,col] of [[.424,1.09,cement],[.993,.08,red]]){
+   B(u,high+y,deck/2,.146,t,deck+.08,col,.012);
+   slope(u,y,.146,t,col,.012);
+   if(s>0)B(u,low+y,mid,.146,t,end-turn+.08,col,.012)
+  }
+  stop(u,limit/2,.146,limit,{bottom:1.1});
+  // 轉角下樓為鋼梯，兩側扶手從平臺延伸到最後一階。
+  const v=mid+s*(end-turn)/2;
+  for(const [y,t] of [[.015,.147],[.46,.046],[.91,.078]]){
+   B(-(foot+half)/2,low/2+y,v,Math.hypot(span,low),t,.062,metal,.005)
+    .rotation.set(0,S.a,Math.atan2(low,span),'YXZ')
+  }
+  for(let i=0;i<=3;i++)B(-foot+i*span/3,low*i/3+.466,v,.062,.953,.062,metal);
+  W(-(foot+half)/2,v,span,.068)
+ }
+ // 從車場看斜梯，配管沿斜板下緣折向牆面，紅色排水管從平台轉直。
+ k.near(52,()=>{
+  for(const [y,col] of [[-.057,'#5a6063'],[.011,'#9daca9'],[.643,'#8b908e']]){
+   const u=half+.105;
+   B(u,high+y,deck/2,.052,.049,deck+.045,col);
+   slope(u,y,.055,.049,col,0);
+   B(u,low+y,mid,.052,.049,end-turn+.03,col)
+  }
+  for(let i=1;i<=4;i++){
+   const v=deck+run*i/5;
+   B(half+.113,high-rise*i/5-.016,v,.077,.17,.055,'#6a6d70')
+  }
+  B(half+.106,1.26,end-.19,.106,2.52,.106,red,.006);
+  B(half+.111,2.691,end-.423,.096,.107,.742,red).rotation.set(.622,S.a,0,'YXZ')
+ });
+ B(0,low+.444,end,2*half,.936,.136,cement,.012);
+ B(0,low+.955,end,2*half+.09,.091,.154,red,.008);
+ W(0,end,2*half,.136);
+ for(let i=0;i<shortSteps;i++)
+  B(-foot+(i+.5)*span/shortSteps,low*(i+1)/shortSteps-.038,mid,span/shortSteps-.023,.076,end-turn,metal,.006);
  k.floor((x,z,level)=>{
-  if(Math.abs(x-S.cx)>end+1||Math.abs(z-S.cz)>end+1)return 0;
+  if(Math.abs(x-S.cx)>end+1||Math.abs(z-S.cz)>foot+1)return 0;
   const [u,v]=S.local(x,z);
-  if(Math.abs(u)>.9||v<0||v>end||(level<.13&&v<end-.51))return 0;
-  return top*(1-Math.max(0,Math.floor((v-landing)/depth))/n)
+  if(u>=-foot&&u< -half&&v>=turn&&v<=end)
+   return low*Math.min(shortSteps,1+Math.floor((u+foot)*shortSteps/span))/shortSteps;
+  if(level<1.1||Math.abs(u)>half||v<0||v>end)return 0;
+  if(v>=turn)return low;
+  return high-rise*Math.max(0,Math.floor((v-deck)*longSteps/run))/longSteps
  })
 }
 function dayong(k,b,p){
@@ -610,9 +748,8 @@ export function westDetail(k,D){
  // 羅馬廣場弧牆後方保留中間的出口，樹幹在草地內，不延伸到跑道。
  k.zone('玫苑與羅馬廣場樹帶');
  for(const [x,z,s] of [
-  [-146,-121,1.49],[-138,-106,1.86],[-134,-121,1.52],[-124,-106,1.79],
-  [-118,-111,1.37],[-112,-115,1.74],[-103,-111.4,1.45],[-98,-116,1.52],
-  [-78,-115,1.43],[-70,-115,1.49],[-118,-83.5,1.32],[-111,-70,1.45],
+  [-103,-111.4,1.45],[-98,-116,1.52],
+  [-78,-115,1.43],[-70,-115,1.49],[-111,-70,1.45],
   [-62,-3.37,1.37],[-54.2,-4.82,1.26],[-43,-5.13,1.41],[-36.8,-9.43,1.33]
  ])if(!hit(x,z,1.67))k.tree(x,z,s)
 }

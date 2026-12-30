@@ -647,7 +647,7 @@ export function facades(k,buildings){
       if(north(k,F,n,id,j,len,h,face,mat,style,entranceSteps))continue;
       // 校舍專屬立面沿用白模牆段及碰撞，不重疊通用窗格與門廊。
       if(n===5&&((id===0&&[0,1].includes(j))||(id===2&&j===12)) ||
-         n===22&&id===0&&j===0 || n===23&&id===0&&[14,15].includes(j) ||
+         n===22&&id===0&&[0,2,3].includes(j) || n===23&&id===0&&[14,15].includes(j) ||
          n===24 || n===25&&((id===2&&j===1)||(id!==2&&j===0)))continue;
       // 八德道的退縮斜棟與一舍朝環山三道的兩片端牆依實際開口另建。
       if(n===39&&((id===0&&[0,1,25].includes(j))||id===2)||n===40&&id===0&&j<=6)continue;
