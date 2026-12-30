@@ -276,8 +276,10 @@ function anjiu() {
       lampSpots.push(at(u + 1.9, WALK + 0.7));
     }
     // 橘色遮雨棚：從牆面伸出蓋過柱列，外緣略低，前緣一條垂邊。
-    const roof = block(mid, 3.25, WALK / 2 + 0.2, len, 0.1, WALK + 0.8, '#dd7a3a', 0.03, g); roof.rotation.x = 0.1;
-    block(mid, 2.97, WALK + 0.58, len, 0.3, 0.06, '#c8632e', 0.02, g);
+    // 西段兩棵樹位在窄植床，棚緣收至走廊外緣，仍遮住整排桌椅與柱子。
+    const edge = WALK + (i === 1 ? 0.04 : 0.6);
+    const roof = block(mid, 3.25, (edge - 0.2) / 2, len, 0.1, edge + 0.2, '#dd7a3a', 0.03, g); roof.rotation.x = 0.1;
+    block(mid, 2.97, edge - 0.02, len, 0.3, 0.06, '#c8632e', 0.02, g);
   }
   // 正門前石板踏階。
   const stepAt = [34.3, -3.1 - 0.4 * (3.9 / 17.5)];
@@ -390,10 +392,17 @@ export function beds(list) {
         const color = rnd() < 0.7 ? (rnd() < 0.5 ? '#9b2f50' : '#7a2a48') : '#4f8a46', h = 0.8 + rnd() * 0.6;
         for (let k = 0; k < 6; k++) {
           const a = k / 6 * Math.PI * 2 + rnd();
-          leaves.push({ p: [x + Math.cos(a) * 0.12, Y0 + h / 2 + 0.1, z + Math.sin(a) * 0.12], r: [Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5], s: [1, h, 0.4], color });
+          leaves.push({ p: [x + Math.cos(a) * 0.12, Y0 + h / 2 + 0.025, z + Math.sin(a) * 0.12], r: [Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5], s: [1, h, 0.4], color });
         }
-      } else if (kind < 0.8) bushes.push({ p: [x, Y0 + 0.5, z], r: [0, rnd() * 3, 0], s: [0.75, 0.32, 0.75], color: '#4e9a47' });
-      else bushes.push({ p: [x, Y0 + 0.45, z], r: [0, rnd() * 3, 0], s: [0.7, 0.55, 0.7], color: rnd() < 0.5 ? '#3f7f3f' : '#5a9a4a' });
+      } else {
+        // 二十面體上下端在正負 0.851 倍高度。扁灌木保留頂高，向下延至土面下方。
+        const flat = kind < 0.8, r = flat ? 0.75 : 0.7, yaw = rnd() * 3;
+        const color = flat ? '#4e9a47' : rnd() < 0.5 ? '#3f7f3f' : '#5a9a4a';
+        // 窄花台的短邊限制葉叢半徑，沿牆的長邊保留原本的株距。
+        const radius = Math.min(r, (x1 - x0) / 2, (z1 - z0) / 2);
+        const cx = Math.max(x0 + radius, Math.min(x1 - radius, x)), cz = Math.max(z0 + radius, Math.min(z1 - radius, z));
+        bushes.push({ p: [cx, Y0 + (flat ? 0.395 : 0.45), cz], r: [0, yaw, 0], s: [radius, flat ? 0.45 : 0.55, radius], color });
+      }
     }
   }
   instanced(LEAF, leaves, '朱蕉'); instanced(BUSH, bushes, '灌木與姑婆芋');
@@ -492,7 +501,8 @@ export function buildShanju() {
     [-6, 18.6, 22, 20.2, 70],
     [-13, 9.5, -9.6, 14, 14],
     [21.6, 6.8, 49, 9.5, 70],
-    [18, 0.3, 30, 1.2, 16],
+    // 西段花台依走廊和道路的夾角逐段收窄，石緣與兩株樟樹錯開。
+    [17.5, 0.1, 20.8, 1.0, 6], [20.8, -0.025, 24, 0.86, 5], [24, -0.12, 29.8, 0.57, 5],
   ]);
   bamboo(3, 20.4, 15, 24, 40);
   lamps();

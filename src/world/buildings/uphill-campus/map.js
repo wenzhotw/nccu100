@@ -139,15 +139,17 @@ function busStop() {
   block(sx, 0.45, sz - 0.7, 3.2, 0.08, 0.5, '#8a6a42', 0.02);
   [-1.3, 1.3].forEach(dx => block(sx + dx, 0.22, sz - 0.7, 0.08, 0.44, 0.42, '#6b7178'));
   boxC(sx - 2, sx + 2, sz - 1.1, sz - 0.4, base + 2.5);
-  // 站牌：和山下行政大樓乘車處同樣的綠底白字
-  mk(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 8), toon('#9aa3ab'), x, 1.3, z, { out: 0.02 });
+  // 立柱只到牌底，不穿過雙面文字。總務處的學期與寒暑假班表不同，標示站名和目的地。
+  const pole = 1.65;
+  mk(new THREE.CylinderGeometry(0.06, 0.06, pole, 8), toon('#9aa3ab'), x, pole / 2, z, { out: 0.02 });
   const t = canvasTex(256, 320, (g, w, h) => {
-    g.fillStyle = '#2f6f4f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center';
-    g.font = '900 40px "Noto Sans TC",sans-serif'; g.fillText('校園公車', w / 2, 56);
-    g.font = '700 28px "Noto Sans TC",sans-serif'; g.fillText('山上校區站', w / 2, 96);
-    g.fillStyle = '#f4f4ee'; g.fillRect(20, 116, w - 40, 184);
-    g.fillStyle = '#2c3138'; g.font = '500 22px "Noto Sans TC",sans-serif'; g.textAlign = 'left';
-    ['一路　往山下校區', '　行政大樓前下車', '　每 15 分一班', '　末班 22:00'].forEach((l, i) => g.fillText(l, 30, 152 + i * 38));
+    g.fillStyle = roof; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.font = '700 28px "Noto Sans TC",sans-serif'; g.fillText('校園公車', w / 2, 46);
+    g.font = '900 34px "Noto Sans TC",sans-serif'; g.fillText('山居學習中心', w / 2, 101);
+    g.fillStyle = '#f4f4ee'; g.fillRect(14, 128, w - 28, 176);
+    g.fillStyle = '#223d34'; g.font = '900 37px "Noto Sans TC",sans-serif';
+    g.fillText('往行政大樓', w / 2, 206);
+    g.font = '600 26px "Noto Sans TC",sans-serif'; g.fillText('山下校區', w / 2, 264);
   });
   const board = block(x, 2.2, z, 0.9, 1.1, 0.06, '#2f6f4f', 0.02);
   [1, -1].forEach(s => { const p = plane(0.84, 1.04, basic({ map: t }), x, 2.2, z + s * 0.035, 0, s > 0 ? 0 : Math.PI); p.renderOrder = 1; });

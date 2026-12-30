@@ -1,9 +1,9 @@
 /** 山坡的網格、坡道路面、欄杆與碰撞（純幾何，可在 Node 測試）。 */
 import * as THREE from 'three';
-import { R, STAIRS } from './layout.js';
-import { FOOT, HILL_ROADS, PAD, HAIRPIN, HILL_GRID, ROAD_HALF, bankAt, hillNode, hillVertex, hillRoadAt, inHill, projectLine, HILL_SIDE, STONE, stairJoints } from './hillside.js';
+import { R, STAIRS, ZQ10 } from './layout.js';
+import { eastShoulder, FOOT, FOOT_END, FOOT_APRON, HILL_ROADS, PAD, HAIRPIN, HILL_GRID, ROAD_HALF, bankAt, hillNode, hillVertex, hillRoadAt, inHill, projectLine, HILL_SIDE, STONE, stairJoints } from './hillside.js';
 import { heightAt, landscapeAt, stairHeight } from './terrain.js';
-import { onHairpin, pointOn, roadById } from './roads.js';
+import { onHairpin, pointOn, roadById, roadGap } from './roads.js';
 import { roadsideProps } from './road-model.js';
 import { GROVE_SHAPES, inGrove } from './groves.js';
 import { BANK, LAWN, NORTH_TOP, RING_S, SHOULDER, bankHeight, lawnField, northField } from './slopes.js';
@@ -158,10 +158,26 @@ export function hillsideGeometry() {
   const seams = [...PAD.map(line => line.map(([x, z]) => [x, z, 12])), [[-4.5, 51.3, 12], [-4.5, R.z1, 12]]].map(line => seamStrip(line));
   seams.push(seamStrip(NORTH_TOP, { left: 0.05 }));
   // 坡腳牆南端矮到不長牆的那一段，和環山二道東段牆收掉之後：斜斜的草邊接起高低兩側。
-  const low = FOOT.findIndex(p => p[2] < 1);
-  seams.push(seamStrip(FOOT.slice(low), { outer: 0 }));
-  seams.push(ringStrip(RING_S.end - 30, RING_S.end, 3, [-(SHOULDER + 0.5), -(SHOULDER + 0.1), -ROAD_HALF], (p, o) => o < -ROAD_HALF - 0.1 ? 14.99 : p.h, GRASS));
-  return { grass: [grassGeometry(), fieldGeometry(lawnField, lawnTint), shoulder, fieldGeometry(northField, () => litter), bank, ...seams, underwood()] };
+  // 第一段向前多鋪一個平台格，蓋過擋土牆與緩坡轉角。
+  const [start, next] = FOOT_END, reach = 0.25 / Math.hypot(next[0] - start[0], next[1] - start[1]);
+  const toe = [start.map((v, i) => v + (v - next[i]) * reach), ...FOOT_END.slice(1)];
+  seams.push(seamStrip(toe, { outer: 0, half: FOOT_APRON, left: 0.01 }));
+  // 第一層的平台格線最多差半格，開口及坡腳收尾各多留一條齊地的底面。
+  const lowStrip = (line, half) => seamStrip(line.map(([x, z]) => [x, z, 0]), { half, outer: 0 });
+  seams.push(lowStrip(toe, FOOT_APRON + 0.2), lowStrip(FOOT.slice(0, 3), 0.25));
+  // 草邊起點取擋土牆高度降至半公尺的里程，避免和牆後的平台斷開。
+  const slope = ring.line.findIndex(p => p.h >= 14.5);
+  if (slope > 0) {
+    const a = ring.line[slope - 1], b = ring.line[slope];
+    const start = a.s + (b.s - a.s) * (14.5 - a.h) / (b.h - a.h);
+    seams.push(ringStrip(start, RING_S.end, 1, [-(SHOULDER + 0.4), -SHOULDER, -(ROAD_HALF + 0.2)],
+      (p, o) => eastShoulder(Math.max(14.5, p.h), -o) - 0.005, GRASS));
+  }
+  // 十舍 C 棟西翼草坡與平台共用地面材質，位置與 terrain.js 的內插相同。
+  const k = ZQ10.bank, a = [k.x0, k.bottom, k.z0], b = [k.x0, k.bottom, k.z1];
+  const c = [k.x1, k.top, k.z1], d = [k.x1, k.top, k.z0], turf = new THREE.Color('#7fbf5e');
+  const dormBank = fieldGeometry({ tris: [[a, b, c], [a, c, d]] }, () => turf);
+  return { grass: [grassGeometry(), dormBank, fieldGeometry(lawnField, lawnTint), shoulder, fieldGeometry(northField, () => litter), bank, ...seams, underwood()] };
 }
 
 /** 偏移後的折線，回傳每公尺取樣點與該點地面高度。 */
@@ -211,10 +227,26 @@ export function hillRails() {
         // 兩支線交會處不擋路。
         const other = STAIRS.find(s => s.id !== stair.id && (s.id === 'haohanpo' || s.id === 'haohanpo-east'));
         if (projectLine((p.x + q.x) / 2, (p.z + q.z) / 2, other.path).d < other.width / 2 + 0.6) continue;
+        // 凸角的平台走道兩側有缺口，補上兩段木扶手之間的短橫桿。
+        const last = rails.at(-1);
+        if (k === 1 && last?.kind === 'stair' && Math.hypot(last.b.x - p.x, last.b.z - p.z) < 1.5) {
+          rails.push({ a: last.b, b: p, color: last.color, kind: last.kind });
+        }
+        // 主線上端接到道路外側的護欄端柱，避免扶手沿階梯中線伸到柏油上。
+        if (stair === top && i === stair.path.length - 1 && roadGap(q.x, q.z) < 0.5) {
+          const end = roadRail.reduce((a, b) => Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b);
+          rails.push({ a: p, b: end, color: '#8a5a3c', kind: 'stair' });
+          break;
+        }
         rails.push({ a: p, b: q, color: '#8a5a3c', kind: 'stair' });
       }
     }
   }
+  // 坡腳第一個折返平台伸到山坡外面，沿平台露出的兩角補上扶手，接回兩段側牆。
+  const first = stairJoints()[0];
+  const edge = (u, v) => ({ x: first.x + first.ux * u - first.uz * v, z: first.z + first.uz * u + first.ux * v, y: first.h });
+  const r = first.size / 2, bend = [edge(-r, -0.85), edge(-r, -r), edge(r, -r), edge(r, -0.1)];
+  for (let i = 1; i < bend.length; i++) rails.push({ a: bend[i - 1], b: bend[i], color: '#8a5a3c', kind: 'stair' });
   const [a0, a1] = HAIRPIN.arc, n = 12;
   for (let k = 0; k < n; k++) {
     const p = a0 + (a1 - a0) * k / n, q = a0 + (a1 - a0) * (k + 1) / n;
@@ -256,6 +288,10 @@ export function stairBoxes(ids = Object.keys(HILL_SIDE)) {
         if (Math.abs(h - h0) > 1e-9) { push(s0, s, h0); s0 = s; h0 = h; }
       }
       push(s0, l, h0);
+      // 東支線最高一階的升階點在折線終點，踏面需再延伸至九舍坡道的斜切邊。
+      if (stair.id === 'haohanpo-east' && i === stair.path.length - 1) {
+        push(l, l + 0.9, stairHeight(stair, total));
+      }
       base += l;
     }
   }
@@ -292,6 +328,18 @@ export function stoneWalls() {
         // 牆頂沿整段坡度連續升高（踏面高度在段落兩端之間線性內插），不跟著每一階起伏。
         const top = t => stairHeight(stair, base) + (stairHeight(stair, base + l) - stairHeight(stair, base)) * t + STONE.h;
         const h0 = stairHeight(stair, base + t0 * l), h1 = stairHeight(stair, base + t1 * l);
+        // 坡腳第一階靠山側接至擋土牆的開口邊，保留進入階梯的平地。
+        if (stair.id === 'haohanpo' && i === 1 && k === 0) {
+          pieces.push({ a: at(-1.45 / l), b: p, low: h0 - 0.3, high: top(0), top0: top(0), top1: top(0) });
+        }
+        // 內彎處牆塊避開了相鄰梯段，補回短轉角，主線和支線的開口不封閉。
+        const prev = pieces.at(-1);
+        if (prev && i > 1 && k > 0) {
+          const d = Math.hypot(prev.b.x - p.x, prev.b.z - p.z);
+          if (d > 0.01 && d < stair.width / 2) {
+            pieces.push({ a: prev.b, b: p, low: Math.min(prev.low, h0 - 0.3), high: Math.max(prev.top1, top(t0)), top0: prev.top1, top1: top(t0) });
+          }
+        }
         pieces.push({ a: p, b: q, low: Math.min(h0, h1) - 0.3, high: Math.max(top(t0), top(t1)), top0: top(t0), top1: top(t1) });
       }
       base += l;

@@ -1,8 +1,8 @@
 /** 依 2026-10-20 的 9033、9034、9028 照片建立坡道東側步道與草坡。 */
 import * as THREE from 'three';
 import { LAYOUT, RAMPS, STAIRS } from './layout.js';
-import { pointOn, roadById } from './roads.js';
-import { CURB, heightAt, landscapeAt, pointInPoly, projectToPath, rampHeight, stairHeight } from './terrain.js';
+import { pointOn, roadById, WALK_START, rampApronHeight } from './roads.js';
+import { sidewalkHeight, heightAt, inPlaza, landscapeAt, pointInPoly, projectToPath, rampHeight, stairHeight } from './terrain.js';
 import { PLAZA } from './layout.js';
 import { hillProps } from './hillside-model.js';
 
@@ -85,7 +85,7 @@ export function eastOffset(o) {
 /** 坡頂圍籬離坡道中線的距離：照片 9032 圍籬立在草坡頂（接近第三層高度）、樓梯東側。 */
 export const SLOPE_FENCE = 10;
 /** 坡道起點到路口圓弧收完的距離：人行道、路緣石、禁停線與欄杆都從這裡開始。 */
-export const JUNCTION = 2.6;
+export const JUNCTION = WALK_START;
 
 export function rampRails(offset=4.2) {
   // 沿斜接偏移線取段：轉角內側兩段欄杆正好相接，不交疊成兩排。坡道起點 2.6 公尺內是路口，不放欄杆。
@@ -134,9 +134,13 @@ export function addRampDetails(group, rects, {addMerged,TOP,BOX,grass,edgeMateri
     g.computeVertexNormals();pieces.push(g);
   };
   // 草坡格角若落在樓梯踏面範圍內，壓到該處踏面下 0.1 公尺，草不會從踏階冒出來。
-  const lift=([x,z])=>[x,heightAt(x,z)+(onStair(x,z)?-0.1:0.02),z];
+  const lift=([x,z])=>[x,heightAt(x,z)+(onStair(x,z)?-0.1:inPlaza(x,z)?-0.02:0.02),z];
   // 人行道面固定是路面加路緣石，不被旁邊樓梯草坡抬高。
-  const walkLift=([x,z])=>[x,rampHeight(RAMPS[0],projectToPath(x,z,RAMPS[0].path).s)+CURB+0.02,z];
+  const walkLift=([x,z])=>{
+    const ramp = RAMPS[0], s = projectToPath(x,z,ramp.path).s;
+    const h = rampApronHeight(x,z) ?? sidewalkHeight(ramp, s);
+    return [x,h+0.02,z];
+  };
   for(const [name,offsets,kinds,material] of [
     ['東側人行道',[2.95,3.367,3.783,4.2],['sidewalk'],brick],
     ['東側草坡',Array.from({length:17},(_,k)=>4.2+k*0.5),['grass-slope','bank'],grass]]) {
@@ -151,11 +155,21 @@ export function addRampDetails(group, rects, {addMerged,TOP,BOX,grass,edgeMateri
         if(q.every(p=>onStair(...p)))continue;
         if(LAYOUT.buildings.some(b=>pointInPoly(...m,b.pts)))continue;
         // 紅磚廣場範圍由廣場鋪面負責，草坡不蓋上去。
-        if(name!=='東側人行道'&&m[0]>=PLAZA.x0&&m[0]<=PLAZA.x1&&m[1]>=PLAZA.z0&&m[1]<=PLAZA.z1)continue;
+        if(name!=='東側人行道' && q.every(p=>inPlaza(...p)))continue;
         // 草坡格只要有一角屬於地景就畫，與平台邊界重疊而不留縫；人行道只畫自己那一帶。
         const inside=name==='東側人行道'?kinds.includes(landscapeAt(...m)?.kind):[m,...q].some(p=>kinds.includes(landscapeAt(...p)?.kind));
-        if(!inside)continue;
+        // 坡腳同時涵蓋橫路接坡，坡頂斜切的最後一排磚延伸到平地。
+        if (!inside && !(i===1 && rampApronHeight(...m)!==null) && !(name==='東側人行道' && j===n-1)) continue;
         quad(q.map(name==='東側人行道'?walkLift:lift),pieces);
+      }
+    }
+    if (name==='東側人行道') {
+      // 坡頂的平地依方格裁切，紅磚步道沿原來的偏移線再往前接回平台。
+      const [a, b] = RAMPS[0].path.slice(-2), length = Math.hypot(b[0]-a[0], b[1]-a[1]);
+      const end = ([x,z]) => [x+0.24*(b[0]-a[0])/length, RAMPS[0].to+0.02, z+0.24*(b[1]-a[1])/length];
+      for (let i=1; i<lines.length; i++) {
+        const left = lines[i-1].at(-1), right = lines[i].at(-1);
+        quad([walkLift(left),end(left),end(right),walkLift(right)],pieces);
       }
     }
     const mesh=addMerged(group,name,pieces,material);
@@ -194,7 +208,7 @@ export function addRampDetails(group, rects, {addMerged,TOP,BOX,grass,edgeMateri
       if(i===1&&RAMPS[0].path[0][1]-(p0[1]+p1[1])/2<JUNCTION)continue;
       if(STAIRS.some(st=>projectToPath((p0[0]+p1[0])/2,(p0[1]+p1[1])/2,st.path).distance<=(st.width/2)**2))continue;
       const road=p=>rampHeight(RAMPS[0],projectToPath(...p,RAMPS[0].path).s)+0.01;
-      quad([[p0[0],road(p0),p0[1]],[p1[0],road(p1),p1[1]],[p1[0],road(p1)+CURB+0.01,p1[1]],[p0[0],road(p0)+CURB+0.01,p0[1]]],curb);
+      quad([[p0[0],road(p0),p0[1]],[p1[0],road(p1),p1[1]],walkLift(p1),walkLift(p0)],curb);
     }
   }
   const curbMarker=new THREE.Group();curbMarker.name='人行道路緣石';group.add(curbMarker);
