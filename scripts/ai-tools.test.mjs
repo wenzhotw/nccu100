@@ -106,9 +106,23 @@ test('指定題目按題號查核，原文相同、順序不同也不會放過�
   ]) assert.ok(check(edits).length, JSON.stringify(edits));
 });
 
-test('查到既有解說後，建議的檢查指令保留題號', () => {
-  const result = execFileSync(process.execPath, ['scripts/ai/find.mjs', 'D26', '第1題'], { cwd: root, encoding: 'utf8' });
-  assert.match(result.trim(), /ai:check -- D26 第1題$/);
+const find = (...args) => execFileSync(process.execPath, ['scripts/ai/find.mjs', ...args], { cwd: root, encoding: 'utf8', stdio: 'pipe' }).trim();
+test('完整查詢保留題目和答案，精簡查詢仍指出解說位置、原題限制與題號', () => {
+  const full = find('D26', '第1題'), brief = find('日文系', '第1題', '--brief');
+  assert.match(full, /題目：.*\n答案：/);
+  assert.match(full, /解說位置/);
+  assert.match(brief, /原題 .*鎖定/);
+  assert.match(brief, /baozhong-minigames\.json \/games\/\d+\/advanced\/explain\/\d+/);
+  assert.match(brief, /trace\.quote/);
+  for (const result of [full, brief]) assert.match(result, /ai:check -- D26 第1題$/);
+  assert.ok(brief.length < full.length);
+  assert.match(find('--brief', 'D26', '第２題'), /ai:check -- D26 第2題$/);
+  assert.match(find('--brief', 'D26'), /ai:check -- D26$/);
+});
+
+test('精簡查詢不猜測無效題號或重名建築', () => {
+  for (const args of [['D26', '第-1題'], ['D26', '第1.5題'], ['D26', '第99題'], ['莊敬內舍'], ['沒有這棟']])
+    assert.throws(() => find('--brief', ...args), e => e.status === 2 && !e.stdout.includes('ai:check'));
 });
 
 test('實際模型：立面名稱沒有對錯牆，大勇樓由自己的資料夾畫出', () => {
@@ -116,4 +130,31 @@ test('實際模型：立面名稱沒有對錯牆，大勇樓由自己的資料�
   assert.deepEqual(now.faceErrors, []);
   const own = drawnBy(now, '大勇樓').filter(g => g.own);
   assert.ok(own.length); assert.ok(own.every(g => g.file.startsWith('walk/buildings/dayong-hall/')), own.map(g => g.file).join());
+});
+
+test('精簡查詢優先列出大勇樓外柱參數與碰撞，位置由當前檔案取得', () => {
+  const brief = find('--brief', 'B23', '柱');
+  const file = brief.split('\n')[1];
+  assert.match(file, /walk\/buildings\/dayong-hall\/entrance\.js$/);
+  const src = fs.readFileSync(path.join(root, file), 'utf8').split('\n');
+  const spans = [...brief.matchAll(/^L(\d+)-(\d+) /gm)].map(([, start, end]) => src.slice(start - 1, +end).join('\n'));
+  assert.ok(spans.some(s => s.includes('offset:')));
+  assert.ok(spans.some(s => s.includes('W(') && s.includes('碰撞')));
+  assert.match(brief, /ai:check -- B23$/);
+  assert.ok(brief.length < 320, brief);
+});
+
+test('共用程式保留警示，新聞館查詢不會把相鄰的集英樓當成命中', () => {
+  assert.match(find('四維堂', 'hallRoof', '--brief'), /hallRoof.*也用於.*風雩樓/);
+  assert.doesNotMatch(find('--brief', 'B25', '屋頂'), /集英樓各翼/);
+  assert.match(find('--brief', 'B23', '沒有這個關鍵字'), /無法確認命中.*--brief/);
+});
+
+test('共用函式兩次呼叫之間的其他建築，不列為精簡查詢命中', () => {
+  for (const code of ['B21', 'B22']) {
+    const result = find('--brief', code, '柱');
+    assert.doesNotMatch(result, /東側門|整列黃柱/);
+    assert.match(result, new RegExp(`ai:check -- ${code}$`));
+  }
+  assert.doesNotMatch(find('--brief', 'B06', '階梯'), /法學院與游泳館間的草地斜徑/);
 });

@@ -45,6 +45,11 @@
 
 ## 指令
 
+先搜尋，只讀相關段落。測試成功只回摘要，失敗查相關紀錄。
+山下建築與包種攤位先跑 `npm run --silent ai:find -- --brief <目標>`。
+純拆檔用 `npm run --silent ai:check -- --same`，改外觀後指定建築檢查。
+詳見 `scripts/ai/README.md`。
+
 - `npm run dev`：開發
 - `npm run build`：打包到 dist/
 - `npm run check`：結構與內容檢查（必跑）
@@ -54,7 +59,7 @@
 
 ## 架構重點
 
-- 建築：`src/world/buildings/<id>/index.js` 預設匯出 `defineBuilding({ id, name, build, heightAt?, zones?, map?, interior? })`，由 `src/world/buildings/index.js` 用 `import.meta.glob` 自動載入。**建築之間不可互相 import**；共用工具放 `src/world/building-kit.js`。
+- 原版建築：`src/world/buildings/<id>/index.js` 預設匯出 `defineBuilding({ id, name, build, heightAt?, zones?, map?, interior? })`，由 `src/world/buildings/index.js` 用 `import.meta.glob` 自動載入。**建築之間不可互相 import**；共用工具放 `src/world/building-kit.js`。
 - 遊戲邏輯只透過 `src/world/registry.js`（`heightAt`、`zoneAt`、`world.mapShapes`、`world.interiors`）取得建築資訊。
 - 區域名稱 priority 對照表在 `src/world/zones.js` 開頭。
 - 共用可變狀態放 `state`（`src/core/state.js`）；`late`（`src/core/late.js`）是讓先載入模組呼叫後載入模組的過渡機制。
