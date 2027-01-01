@@ -10,7 +10,7 @@ import { pos } from '../../../core/gameplay.js';
 import { EDGE } from './fabric.js';
 import { blocker, clearOf, nearest } from './cutaway.js';
 import { balconyZ } from './lookouts.js';
-import { bounds, H, half, level, run, turn, stairs, gardenSteps, stairMask, stepHeight, depth } from './plan.js';
+import { bounds, H, half, level, run, turn, stairs, gardenSteps, stairMask, stepHeight } from './plan.js';
 
 const clip=M.clamp;
 // 貼在柱上的告示會凸出一些，單獨切柱子時多留一圈。
@@ -141,7 +141,7 @@ export function roomView(nav,read){
     baseClip=camera.near;camera.near=.055;camera.updateProjectionMatrix();
 
     for(const p of planes)p.constant=-1e5;
-    let slope=0;
+    let slope=0,ease=.06;
     const stair=nav.flight;
     if(stair){
       // 梯間永遠切開頭頂的斜板和平台。兩側的牆留著，鏡頭轉到牆外時範圍才跟著放寬。
@@ -150,10 +150,14 @@ export function roomView(nav,read){
       // 兩座後梯的平台後方是牆，同樣留著。大廳主梯的平台懸在挑空處，沒有這面牆。
       if(!stair.round&&!stair.straight)within(4,-1e5,Math.max(stair.z+run+turn-.05,cz+.4));
       behind(x,z,s,c,nearest);
-      // 身後的地面是斜的。取腳邊和鏡頭下方兩種坡度較高的一種，踏階才不會跟著切掉。
-      const near=.25,local=depth(stair,z)<run+near?ground(z+c*near,feet)/near:0;
-      // 鏡頭還沒抬到位時，切面要壓在鏡頭下方，否則會隔著踏階看角色。
-      slope=Math.min(Math.max(local,ground(cz,feet)/boom),(height-.45)/boom);
+      // 身後的地面可能先斜後平，或先平後斜。切面連到鏡頭下方的地面，再抬到整段輪廓以上，
+      // 多留一階的高度，踏階和樓板就不會被削成碎片。
+      slope=ground(cz,feet)/boom;
+      let bump=0;
+      for(let d=.25;d<boom;d+=.25)bump=Math.max(bump,ground(z+c*d,feet)-slope*d);
+      ease=bump+.2;
+      // 鏡頭還沒抬到踏階上方時，改從腳底水平切開，擋住視線的幾階整塊消失。
+      if(ease+slope*boom>height-.35){slope=0;ease=.06;}
     }else{
       const list=gather(n),y=.95+feet-level(n);
       const hit=blocker({x,y,z,dx:s,dy:(height-.95)/boom,dz:c,len:boom},list);
@@ -167,7 +171,7 @@ export function roomView(nav,read){
     }
     cutting=true;
     planes[1].normal.set(slope*s,-1,slope*c);
-    planes[1].constant=feet+.06-slope*(x*s+z*c);
+    planes[1].constant=feet+ease-slope*(x*s+z*c);
     planes[1].normalize();
     shell[0].copy(planes[0]);shell[0].constant-=.9;
   }
