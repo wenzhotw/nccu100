@@ -12,6 +12,9 @@ export const P = {
   blue:'#264876', green:'#246257', glow:'#fff6dc', burgundy:'#a34d43',
 };
 export const SIDE=Math.PI/2;
+// 描邊另存一份。鏡頭切開前景時，描邊要比實體多切一截，才不會露出深色的內側。
+// 玩家的描邊仍用原本的 OUT，不受影響。
+export const EDGE=OUT.clone();
 const white=toon('#ffffff');
 const light=toon('#fff6dc',{emissive:'#ffe7ae',emissiveIntensity:.54});
 const glass=toon('#b6dfeb',{transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide});
@@ -163,8 +166,8 @@ export class Fabric {
     batch.parts.push([matrix,mat===white?c:null]);
     // 玻璃只描實體窗框。背面描邊材質本身不透明，包住整片玻璃會擋住窗後。
     if(out>0&&mat!==glass){
-      const k=type+OUT.id;
-      if(!this.series.has(k))this.series.set(k,{geo:types[type],mat:OUT,parts:[]});
+      const k=type+EDGE.id;
+      if(!this.series.has(k))this.series.set(k,{geo:types[type],mat:EDGE,parts:[]});
       const r=Math.min(out,Math.min(w,h,d)*.098)*2;
       const edge=new T.Matrix4();
       if(flat)edge.makeScale(w+r,h+r,d+r).setPosition(x,y,z);
