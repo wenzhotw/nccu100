@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import {dahCameraPartPoints} from './interior-camera-parts.js';
 import {dahEnvelopeCameraObstacles} from './interior-envelope.js';
 import {FURNITURE} from './interior-layout.js';
+import {DAH_GAME_STAIRS} from './architecture-layout.js';
 import {DAH_HORIZONTAL_SCALE,DAH_VERTICAL_SCALE} from './interior-space.js';
 import {collectCameraOccluders} from '../../../systems/camera-occluders.js';
 import {createDahForegroundFade,isDahFadeMaterial} from './interior-foreground.js';
@@ -190,7 +191,7 @@ export function mountDahInteriorView({scene,model,camera,state,getPosition,onFra
   for(let i=0;i<o.count;i++){o.getMatrixAt(i,instanceMatrix);instanceBox.copy(o.geometry.boundingBox).applyMatrix4(instanceMatrix).applyMatrix4(o.matrixWorld);const size=instanceBox.getSize(new THREE.Vector3());if(size.y>.5)obstacles.push({furniture:true,bounds:instanceBox.clone()});}
  });
  for(const o of FURNITURE){if(!['table','chair','sofa','bench'].includes(o.kind))continue;const angle=o.angle||0,w=Math.abs(Math.cos(angle))*o.w+Math.abs(Math.sin(angle))*o.d,d=Math.abs(Math.sin(angle))*o.w+Math.abs(Math.cos(angle))*o.d;obstacles.push({furniture:true,bounds:new THREE.Box3(new THREE.Vector3((o.x-w/2)*DAH_HORIZONTAL_SCALE,0,(o.z-d/2)*DAH_HORIZONTAL_SCALE),new THREE.Vector3((o.x+w/2)*DAH_HORIZONTAL_SCALE,groundFurnitureTop(o)*DAH_VERTICAL_SCALE,(o.z+d/2)*DAH_HORIZONTAL_SCALE))});}
- const solver=createDahUserOrbit({camera,state,getPosition,obstacles}),fade=createDahForegroundFade(model,{contact:false});
+ const solver=createDahUserOrbit({camera,state,getPosition,obstacles,stairs:DAH_GAME_STAIRS}),fade=createDahForegroundFade(model,{contact:false});
  const previous=scene.onBeforeRender,originalZoom=camera.zoom,originalNear=camera.near,originalFar=camera.far,background=scene.background;
  const backdrop=new THREE.Color('#b8d9ec'),sky=scene.getObjectByName('dah-gradient-sky'),skyVisible=sky?.visible;
  const diagnostic={active:false,distance:0,shoulder:0,target:[0,0,0]};let disposed=false,applied=null,nearMode=false,lensFov=null,lensTime=null;const composition={chest:null,chestPoint:new THREE.Vector3(),headPoint:new THREE.Vector3()};
@@ -200,7 +201,8 @@ export function mountDahInteriorView({scene,model,camera,state,getPosition,onFra
   if(disposed||renderCamera!==camera)return;
   if(state.room!=='dah-hsian-2f'||state.viewCam){solver.reset();fade.clear();restoreZoom();diagnostic.active=false;nearMode=false;lensFov=null;lensTime=null;composition.chest=null;return;}
   camera.near=.025;camera.far=140;
-  const goalFov=85;
+  // 橫直式共用同一個視野，和中正圖書館直式相同。比原本的 85 度少一些邊緣變形。
+  const goalFov=73;
   const lensDt=lensTime===null?0:clamp(state.time-lensTime,0,.1);lensTime=state.time;
   lensFov=lensFov===null?goalFov:lensFov+(goalFov-lensFov)*(1-Math.exp(-lensDt*12));if(Math.abs(lensFov-goalFov)<.005)lensFov=goalFov;const fov=lensFov;
   const zoom=Math.tan(camera.fov*Math.PI/360)/Math.tan(fov*Math.PI/360);

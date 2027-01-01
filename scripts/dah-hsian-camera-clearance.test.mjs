@@ -10,7 +10,7 @@ test('普通窄廊中央只縮成肩後近景，距後牆0.8遊戲單位時不�
 
 test('開闊處以正常透視尊重玩家設定的距離，不另套建築縮放',async()=>{
  const {mountDahInteriorView}=await import('./lib/dah-playable-view.mjs');const scene=new THREE.Scene(),model=new THREE.Group(),camera=new THREE.PerspectiveCamera(55,1.6,.25,100),p=new THREE.Vector3(1000,0,1000),state={room:'dah-hsian-2f',dist:6,yaw:0,pitch:.12,time:0};scene.add(model);const controller=mountDahInteriorView({scene,model,camera,state,getPosition:()=>p});state.time+=1/60;scene.onBeforeRender(null,scene,camera);
- assert.ok(Math.abs(state.dahView.distance-state.dist)<.03,'空間足夠時維持玩家選定的後距');assert.equal(camera.projectionMatrix.elements[15],0);assert.ok(camera.getWorldDirection(new THREE.Vector3()).z<-.97);assert.equal(state.yaw,0);controller.dispose();
+ assert.ok(Math.abs(state.dahView.distance-state.dist*3.4/6)<.03,'空間足夠時維持玩家選定的後距，預設 3.4 公尺');assert.equal(camera.projectionMatrix.elements[15],0);assert.ok(camera.getWorldDirection(new THREE.Vector3()).z<-.97);assert.equal(state.yaw,0);controller.dispose();
 });
 
 test('直式保留新牆邊緩衝後，近景保留完整頭部寬度與胸部',async()=>{

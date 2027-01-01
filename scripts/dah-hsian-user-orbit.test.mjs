@@ -22,7 +22,7 @@ test('正式鏡頭重播五條原生路線：角度由輸入決定、固定視�
   const rows=migrateDahTrace(JSON.parse(fs.readFileSync(new URL('./lib/dah-'+name+'-trace.json',import.meta.url)))),p=new THREE.Vector3(),camera=new THREE.PerspectiveCamera(55,1.6,.08,100),state={room:'dah-hsian-2f',time:0,dist:6,yaw:0,pitch:.12},mount=mountDahInteriorView({scene,model,camera,state,getPosition:()=>p});let previous=null,previousPlayer=null,previousYaw=null,previousTime=null;
   try{for(const [i,row] of rows.entries()){
    p.set(...row.p);state.time=row.time;state.yaw=row.yaw;scene.onBeforeRender(null,scene,camera);
-   const direction=camera.getWorldDirection(new THREE.Vector3()),pitch=Math.asin(-direction.y);assert.ok(Math.abs(pitch-state.pitch)<1e-8,name+' 不得自動改俯角');assert.equal(state.dahView.highView,0);assert.ok(Math.abs(camera.getEffectiveFOV()-85)<1e-8,'全路線不能來回變焦');
+   const direction=camera.getWorldDirection(new THREE.Vector3()),pitch=Math.asin(-direction.y);assert.ok(Math.abs(pitch-state.pitch)<1e-8,name+' 不得自動改俯角');assert.equal(state.dahView.highView,0);assert.ok(Math.abs(camera.getEffectiveFOV()-73)<1e-8,'全路線不能來回變焦');
    if(i>5){const dt=row.time-previousTime,turn=Math.abs(Math.atan2(Math.sin(row.yaw-previousYaw),Math.cos(row.yaw-previousYaw)));if(turn<.02)assert.ok(camera.position.distanceTo(previous)<=p.distanceTo(previousPlayer)*2.7+dt*5+.025,name+' 機位不得突縮');}
    let clipped=false;for(const y of [.55,1.42]){const q=p.clone().add(new THREE.Vector3(0,y,0)).project(camera);clipped||=q.z<=-1||q.z>=1||Math.abs(q.x)>=1||Math.abs(q.y)>=1;}assert.equal(state.dahView.framingFailed,clipped,'不能把極窄處的取景限制誤報成通過');assert.equal(clipped,false,name+' 合法五路必須保留完整頭胸，不能只如實標示失敗');
    previous=camera.position.clone();previousPlayer=p.clone();previousYaw=row.yaw;previousTime=row.time;
@@ -36,4 +36,19 @@ test('空間恢復後拉遠有速度上限，同一幀重繪不累積狀態',()=
 test('未重整的過窄反例仍會被判定裁切，不能把違反牆邊保留帶的站位假報成通過',()=>{
  const camera=new THREE.PerspectiveCamera(85,375/812,.025,140),p=new THREE.Vector3(),state={time:0,yaw:0,pitch:.12,dist:6},wall=new THREE.Mesh(new THREE.BoxGeometry(10,4,.1),new THREE.MeshBasicMaterial());wall.position.set(0,2,.45);wall.updateMatrixWorld();
  const solver=createDahUserOrbit({camera,state,getPosition:()=>p,obstacles:[{mesh:wall,bounds:new THREE.Box3().setFromObject(wall)}]});const view=solver.update();assert.equal(view.failed,true);assert.equal(view.highView,0);assert.ok(camera.position.z<.4,'即使不足以構圖也不能穿牆');
+});
+test('走過一排柱子時不會跟著柱距一收一放，柱子離開後才平順拉遠',()=>{
+ // 柱子在角色右後方 1.3 公尺外，不擋視線。舊版的 3 公尺緩衝會讓鏡頭每過一根就縮放一次。
+ const camera=new THREE.PerspectiveCamera(73,1.6,.025,140),p=new THREE.Vector3(),state={time:0,yaw:0,pitch:.22,dist:6},material=new THREE.MeshToonMaterial();
+ const pillars=Array.from({length:6},(_,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.6,4,.6),material);m.position.set(1.6,2,-i*3);m.updateMatrixWorld();return{mesh:m,bounds:new THREE.Box3().setFromObject(m)};});
+ const solver=createDahUserOrbit({camera,state,getPosition:()=>p,obstacles:pillars}),seen=[];
+ for(let i=0;i<300;i++){state.time=i/60;p.z=-i/60*3.2;seen.push(solver.update().distance);}
+ let turns=0,dir=0,edge=seen[0];for(const d of seen){if(Math.abs(d-edge)<.15)continue;const next=Math.sign(d-edge);if(dir&&next!==dir)turns++;dir=next;edge=d;}
+ assert.ok(turns<=1,'來回 '+turns+' 次');assert.ok(Math.min(...seen)>2.5,'沒有擋住視線就不必貼近');
+});
+test('站上梯段時恢復較大的緩衝，離開一公尺外使用平地設定',()=>{
+ const camera=new THREE.PerspectiveCamera(73,1.6,.025,140),wall=new THREE.Mesh(new THREE.BoxGeometry(.2,6,12),new THREE.MeshToonMaterial());wall.position.set(1.9,2,2);wall.rotation.y=.25;wall.updateMatrixWorld();
+ const obstacles=[{mesh:wall,bounds:new THREE.Box3().setFromObject(wall)}],stair={a:{x:0,y:0,z:0},b:{x:0,y:3,z:-5},width:2},far={a:{x:2.1,y:0,z:0},b:{x:2.1,y:3,z:-5},width:2};
+ const at=stairs=>createDahUserOrbit({camera,state:{time:0,yaw:0,pitch:.22,dist:6},getPosition:()=>new THREE.Vector3(),obstacles,stairs}).update().distance;
+ assert.ok(at([stair])<at([far]),'梯口要提早縮距');assert.equal(at([far]),at([]));
 });
