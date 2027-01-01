@@ -1,0 +1,64 @@
+/* 攝影機轉向時浮動提示會移出落指位置。本棟兩處入口與室內的觸控鍵固定於跳躍鍵上方。 */
+@media (pointer:coarse){
+ #prompt:is(.admin-controls,.admin-door){
+   top:auto!important;left:auto!important;transform:none;
+   right:calc(env(safe-area-inset-right,0px) + 26px);
+   bottom:calc(env(safe-area-inset-bottom,0px) + 145px);
+ }
+ #prompt:is(.admin-controls,.admin-door)::after,#prompt:is(.admin-controls,.admin-door) kbd{display:none}
+ #prompt:is(.admin-controls,.admin-door) :is(#act,#act2){
+   animation:none;min-height:46px;white-space:nowrap;touch-action:manipulation;
+   padding:6px 15px 6px 7px;
+ }
+ #prompt.admin-controls #act2{min-width:132px}
+ #prompt:is(.admin-controls,.admin-door) :is(#act,#act2)::before{
+   content:"";width:30px;height:30px;border-radius:50%;
+   background:var(--ink) center / 23px 23px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M6 9a4.5 4.5 0 1 1 7 0M9 14V6.5a1.5 1.5 0 0 1 3 0V11l4 .8c3 .6 4 2 3 5.2l-1 4H9l-5-6c-1-1.7.9-3 2.1-2.3L9 15Z'/%3E%3C/svg%3E");
+ }
+ #prompt.admin-controls #act2::before{background-color:var(--coral)}
+}
+
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #prompt:is(.admin-controls,.admin-door){bottom:calc(env(safe-area-inset-bottom,0px) + 108px)}
+}
+
+/* 靠右讓出角色和雙電梯中柱。窄螢幕長字先保留整行，手勢圖示改放上方。 */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:480px),
+       (pointer:coarse) and (orientation:landscape) and (max-width:739px){
+ #prompt:is(.admin-controls,.admin-door){
+   right:calc(env(safe-area-inset-right,0px) + 12px);align-items:flex-end;
+ }
+ #prompt:is(.admin-controls,.admin-door) :is(#act,#act2){
+   box-sizing:border-box;min-width:93px;gap:4px;justify-content:center;
+   font-size:14px;line-height:1.16;letter-spacing:0;
+   padding:5px 9px 5px 5px;
+ }
+ #prompt:is(.admin-controls,.admin-door) :is(#act,#act2)::before{width:25px;height:25px}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:389px),
+       (pointer:coarse) and (orientation:landscape) and (max-width:739px){
+ #prompt:is(.admin-controls,.admin-door) :is(#act,#act2){
+   padding:3px 9px 6px;min-width:90px;line-height:15px;border-radius:15px;
+   flex-direction:column;font-size:13px;gap:2px;
+ }
+ #prompt:is(.admin-controls,.admin-door) :is(#act,#act2)::before{width:22px;height:22px;background-size:19px}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:360px){
+ #prompt:is(.admin-controls,.admin-door){
+   bottom:calc(env(safe-area-inset-bottom,0px) + 137px);
+   right:calc(env(safe-area-inset-right,0px) + 10px);
+ }
+ /* 電梯和集章線索的第一顆鍵同高。看公告時往下留出海報的文字。 */
+ #prompt.admin-controls.admin-lift{bottom:calc(env(safe-area-inset-bottom,0px) + 186px)}
+ #prompt.admin-controls:has(#act2:not([hidden])){bottom:calc(env(safe-area-inset-bottom,0px) + 132px)}
+ #prompt.admin-controls:has(#act2:not([hidden])) :is(#act,#act2){padding-inline:5px;min-width:101px}
+ #prompt.admin-controls~#stick{
+   width:108px;height:108px;left:calc(env(safe-area-inset-left,0px) + 12px);
+ }
+ #prompt.admin-controls~#stick #knob{width:48px;height:48px;margin:-24px 0 0 -24px}
+ #hud:has(#admin-wayfinder) #goalBox:not(.flag){margin-right:7px}
+
+}
+@media (pointer:coarse) and (orientation:portrait) and (min-width:390px) and (max-width:480px){
+ #prompt.admin-controls:has(#act2:not([hidden])) button{font-size:13px}
+}
