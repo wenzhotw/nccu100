@@ -5,6 +5,7 @@ import { connectRooms, gate, mountTransit } from './rooms.js';
 
 const definitions = import.meta.glob([
   '../world/buildings/siwei-hall/index.js',
+  '../world/buildings/admin-building/index.js',
   '../world/buildings/business-school/index.js',
   '../world/buildings/gym/index.js',
   '../world/buildings/swimming-hall/index.js',

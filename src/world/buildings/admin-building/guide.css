@@ -1,0 +1,392 @@
+/* 與校園介面共用紙色、深藍和按鈕字體。電梯選擇和入口查詢共用同一面索引。 */
+/* 沿用遊戲的 E、Q 和點擊操作。把互動鍵留在右手邊，讓玩家看見正在選的
+   電梯黃燈、海報和出口。引擎會逐幀寫入場景座標，只在這個房間覆蓋位置。 */
+@media (pointer:fine){
+ #prompt.admin-controls {
+   top:auto!important;left:auto!important;transform:none;align-items:flex-end;
+   right:calc(env(safe-area-inset-right,0px) + 20px);
+   bottom:calc(env(safe-area-inset-bottom,0px) + 30dvh);
+ }
+ #prompt.admin-controls::after{display:none}
+ #prompt.admin-controls button{white-space:nowrap}
+}
+@media (pointer:fine) and (max-width:965px){
+ #prompt.admin-controls button{font-size:14px;letter-spacing:.01em;padding-right:10px;gap:6px}
+}
+#admin-guide{padding:0;color:var(--ink);background:var(--paper);border:4px solid var(--ink);box-shadow:0 6px 0 #20214270;border-radius:16px;max-width:min(885px,94vw);width:94vw;max-height:92vh;max-height:92dvh;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#admin-guide::backdrop{background:#18234287}
+#admin-guide header{display:flex;align-items:center;gap:14px;background:#245f59;color:white;padding:11px 17px;border-bottom:3px solid var(--ink)}
+#admin-guide h2,#admin-guide h3,#admin-guide dl,#admin-guide dd,#admin-guide p{margin:0}
+#admin-guide h2{white-space:nowrap;font-size:23px;font-weight:900;letter-spacing:.025em}
+#admin-guide header span{font-size:15px;font-weight:700;color:#f8dda2}
+#admin-guide header button{margin-left:auto;min-height:44px;white-space:nowrap;padding:7px 16px;font-weight:900;font-size:15px;border-radius:8px;color:var(--ink);background:#ffe4a4;border:2px solid var(--ink)}
+#admin-guide .admin-inner{display:grid;grid-template-columns:1.26fr 1fr;gap:20px;align-items:stretch;padding:18px}
+#admin-guide nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#admin-guide nav button{display:flex;align-items:center;gap:8px;text-align:left;line-height:1.3;color:var(--ink);background:#fffdff;border:2px solid #354264;border-radius:7px;padding:9px;min-height:56px;font-size:15px;font-weight:700;box-shadow:0 3px #b9af9d}
+#admin-guide nav span span{display:inline-block;white-space:nowrap}
+#admin-guide nav b{font:900 22px var(--round);min-width:39px;text-align:center;line-height:1.1}
+#admin-guide button:focus-visible{outline-offset:1px}
+#admin-guide nav [aria-current]{background:#d6ebe3;border-color:#267766}
+#admin-guide nav button[aria-pressed="true"]:enabled{background:#ffda87}
+#admin-guide .admin-stop b{color:#fff;background:#245f59;padding:4px 1px;border-radius:4px}
+#admin-guide button:disabled{color:#315954;box-shadow:none;cursor:default}
+#admin-guide header button:active,#admin-guide nav button:active:enabled{box-shadow:none;transform:translateY(2px)}
+#admin-guide section{padding:2px 0;align-self:center}
+#admin-guide h3{font-weight:900;font-size:19px;color:#225650}
+#admin-guide dl{margin:11px 0;display:grid;grid-template-columns:max-content 1fr;gap:7px 10px;font-weight:500;font-size:15px;line-height:1.54}
+#admin-guide dt{color:#22675d;font-weight:900}
+#admin-guide p{color:#646575;font-size:13px;line-height:1.5}
+@media (max-height:515px) and (min-width:640px){
+ #admin-guide{max-height:96dvh;width:95vw}
+ #admin-guide .admin-inner{padding:11px;gap:12px}
+ #admin-guide nav{gap:7px}
+ #admin-guide nav button{padding:5px;min-height:44px;gap:5px;font-size:13px}
+ #admin-guide nav b{font-size:18px;min-width:32px}
+ #admin-guide header{padding:5px 12px}
+ #admin-guide header button{padding:5px 12px;font-size:14px}
+ #admin-guide h2{font-size:20px}
+ #admin-guide h3{font-size:16px}
+ #admin-guide dl{margin:5px 0;font-size:13px;line-height:1.45;gap:4px 6px}
+ #admin-guide p{font-size:12px}
+}
+@media(max-width:639px){
+ #admin-guide .admin-inner{grid-template-columns:1fr;padding:12px;gap:12px}
+ #admin-guide nav{gap:7px}
+ #admin-guide header{padding:8px 10px;gap:9px}
+ #admin-guide header button{padding:6px 10px}
+ #admin-guide h2{font-size:19px}
+ #admin-guide nav button{padding:6px;gap:4px;font-size:13px;min-height:47px}
+ #admin-guide nav b{font-size:18px;min-width:32px}
+ #admin-guide h3{font-size:17px}
+ #admin-guide dl{font-size:14px}
+}
+
+/* 樓層圖接在小地圖下方，直拿時留出一整顆按鈕的高度。
+   橫拿時快訊排在兩拇指之間，保留原有手帳與任務卡。 */
+@media (pointer:coarse) and (orientation:portrait){
+ #prompt.admin-controls~#toast{top:max(calc(env(safe-area-inset-top,0px) + 205px),calc(var(--goal-bottom,0px) + 10px))}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #hud:has(#admin-wayfinder) #hudSide{min-width:0}
+ #prompt.admin-controls~#toast{
+   top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+   max-width:min(62vw,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 320px));
+   padding:6px 11px 6px 8px;gap:6px;
+ }
+}
+@media (pointer:coarse) and (max-width:364px){
+ /* 把地點說明換到第二行，只露出樓層數字。轉動手機時遊戲仍認得是同一層。 */
+ #hud:has(#admin-wayfinder) .chip:has(#locname){align-self:flex-start;gap:6px;padding-right:10px}
+ #hud:has(#admin-wayfinder) #locname{
+   width:1.6em;height:1.5em;line-height:1.5;white-space:normal;overflow:hidden;
+ }
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-height:730px){
+ #hud:has(#admin-wayfinder)+#banner{top:max(calc(env(safe-area-inset-top,0px) + 246px),calc(var(--goal-bottom,0px) + 46px))}
+}
+
+/* 入口沿用左上方小地圖。M 在本室查門牌，右上角的校園地圖按鈕照常使用。 */
+#admin-wayfinder {
+  align-self:flex-start;width:116px;margin:-4px 0 0 6px;white-space:nowrap;touch-action:manipulation;
+  background:var(--paper);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;
+  padding:5px 12px;gap:6px;min-height:39px;pointer-events:auto;font-size:14px;font-weight:900;
+}
+#admin-wayfinder kbd {font:900 14px var(--round);color:#fff;background:#245f59;border-radius:4px;padding:0 5px}
+#admin-wayfinder:active {transform:translateY(2px)}
+#admin-route {
+  color:var(--ink);background:var(--paper);border:4px solid var(--ink);border-radius:16px;
+  box-sizing:border-box;padding:0;width:min(820px,95vw);
+  max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+}
+#admin-route::backdrop {background:#141b3c91}
+#admin-route header {background:#245f59;border-bottom:3px solid var(--ink);display:flex;align-items:center;gap:8px;padding:10px 16px}
+#admin-route h2 {font:900 22px/1.35 var(--sans);color:white;margin:0}
+#admin-route button,#admin-route select {font:800 16px var(--sans);min-height:44px;border:2px solid var(--ink);background:#fffefa;color:var(--ink);border-radius:8px;padding:5px 10px;box-shadow:0 3px #292e543d;touch-action:manipulation}
+#admin-route button:active:enabled {box-shadow:none;transform:translateY(2px)}
+#admin-route button:disabled {box-shadow:none;color:#57575f;background:var(--paper2);cursor:default}
+#admin-route header button {margin-left:auto;white-space:nowrap;background:#fff3d7}
+#admin-route .ab-plan {display:grid;grid-template-columns:1.11fr 1fr;align-items:center;gap:20px;padding:16px}
+#admin-route .ab-plan canvas {display:block;justify-self:center;max-width:100%;max-height:min(60dvh,454px);outline:2px solid #c7b28e;background:var(--paper2)}
+#admin-route section {min-width:0}
+#admin-route label {display:block;font-size:19px;font-weight:900;color:#22544f}
+#admin-route select {display:block;width:100%;margin:11px 0 8px;font-size:16px;text-overflow:ellipsis}
+#admin-route p {margin:12px 0;font-weight:600;line-height:1.5;text-wrap:balance}
+#admin-route .ab-legend {display:flex;gap:7px 12px;align-items:center;flex-wrap:wrap;font-size:13px}
+#admin-route .ab-legend span {display:flex;gap:4px;align-items:center}
+#admin-route .ab-legend i {width:12px;height:12px;border-radius:2px}
+#admin-route .ab-legend span:first-child i {clip-path:polygon(50% 0,100% 100%,50% 80%,0 100%)}
+#admin-route .ab-legend span:nth-child(2) i {border-radius:50%;outline:1px solid var(--ink)}
+#admin-route .ab-route-buttons {display:flex;gap:10px 8px;flex-wrap:wrap;margin-top:21px}
+#admin-route .ab-primary:enabled {background:#ffc244}
+@media(pointer:coarse) {
+ #admin-wayfinder {font-size:14px;min-height:44px;margin:-4px 0 0;width:88px;padding:3px 8px}
+ #admin-wayfinder kbd {display:none}
+}
+@media (max-height:520px),(max-width:680px) {
+ #admin-route .ab-plan {gap:11px;grid-template-columns:.85fr 1fr;padding:11px}
+ #admin-route header {padding:6px 10px}
+ #admin-route h2 {font-size:18px}
+ #admin-route button {font-size:14px;padding:4px 7px}
+ #admin-route label {font-size:16px}
+ #admin-route select,#admin-route p {margin:6px 0}
+ #admin-route p {font-size:14px}
+ #admin-route .ab-route-buttons {gap:6px;margin-top:11px}
+ #admin-route .ab-legend {font-size:12px;gap:4px 7px}
+ #admin-route .ab-plan canvas {max-height:calc(100dvh - 130px);max-width:100%}
+}
+@media(max-width:549px) and (min-height:500px) {
+ #admin-route .ab-plan {grid-template-columns:minmax(0,1fr)}
+ #admin-route .ab-plan canvas {max-height:clamp(183px,calc(100dvh - 354px),347px)}
+ #admin-route .ab-legend {justify-content:center}
+ #admin-route .ab-route-buttons {justify-content:center}
+ #admin-route .ab-route-buttons:has(button:nth-child(4)) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #admin-route .ab-plan:has(.ab-route-buttons button:nth-child(4)) canvas {max-height:clamp(177px,calc(100dvh - 400px),347px)}
+ #admin-route p {text-align:center}
+ #admin-route button {font-size:13px}
+}
+@media (max-height:520px) and (pointer:coarse) and (orientation:landscape) {
+ /* 遊戲此時會把整組抬頭顯示縮為 .78，補足實際的觸控高度。 */
+ #admin-wayfinder {width:100px;min-height:57px;font-size:17px;margin-top:-6px}
+}
+@media (max-height:370px),(max-width:365px) {
+ #admin-route {max-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #admin-route header {padding:4px 8px}
+ #admin-route h2 {font-size:16px}
+ #admin-route .ab-plan {padding:8px;gap:8px}
+ #admin-route .ab-route-buttons {margin-top:8px;gap:6px}
+ #admin-route select {margin:4px 0}
+ #admin-route p {font-size:13px;margin:5px 0}
+}
+@media (max-height:370px) {
+ #admin-route label {font-size:0}
+ #admin-route select {margin-top:0}
+ #admin-route .ab-plan canvas {max-height:calc(100dvh - 107px)}
+}
+@media (max-width:639px) and (orientation:landscape) and (max-height:515px){
+ #admin-guide {max-height:97dvh;width:97vw}
+ #admin-guide .admin-inner {grid-template-columns:1.14fr 1fr;gap:8px;padding:8px}
+ #admin-guide header {padding:5px 9px}
+ #admin-guide nav button {font-size:12px;min-height:44px;gap:4px;padding:3px}
+ #admin-guide nav b {font-size:16px;min-width:28px}
+ #admin-guide dl {font-size:12px;gap:3px 5px;line-height:1.36;margin:5px 0}
+ #admin-guide p {font-size:12px}
+ #admin-guide .admin-album {margin-top:5px}
+}
+@media(max-width:400px) {
+ #admin-guide header {gap:6px;padding:5px 8px}
+ #admin-guide header span {font-size:13px}
+ #admin-guide header button {font-size:14px;padding:5px 9px}
+ #admin-guide h2 {font-size:17px}
+}
+@media(max-width:364px) {
+ #admin-guide {width:97vw;max-width:97vw;max-height:97dvh}
+ #admin-guide .admin-inner {padding:9px;gap:10px}
+ #admin-guide nav button {padding:4px;min-height:46px}
+ #admin-guide dl {margin:6px 0;gap:5px 7px;line-height:1.43}
+}
+@media(max-height:370px) and (orientation:landscape) {
+ #admin-guide header {padding:3px 9px}
+}
+/* 同時顯示快訊與地名時，依行政大樓操作區排版。保留遊戲原有字級、描邊與金色裝飾。 */
+#prompt.admin-controls~#toast::before{flex:none}
+/* 快訊離場時仍可見 300ms。地名留在原位，英文字等快訊淡出才回來。 */
+@media (pointer:coarse){
+ #prompt.admin-controls~#toast:not(.on){transform:translate(-50%,-3px)}
+}
+@media (pointer:coarse) and (orientation:portrait) {
+ body:not(.admin-counter-view,.admin-pond-view,.admin-balcony-view) #prompt.admin-controls~#toast {
+   padding:5px 12px 5px 8px;gap:6px;line-height:1.3;border-radius:18px;text-wrap:balance;
+ }
+ #hud:has(#admin-wayfinder)+#banner{
+   top:max(calc(env(safe-area-inset-top,0px) + 305px),calc(var(--goal-bottom,0px) + 110px),34dvh);
+ }
+}
+/* 手機直放將地名排到人物左邊、搖桿上方。保留足夠的空間放回英文副標。 */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:555px) and (max-height:790px) {
+ #hud:has(#admin-wayfinder)+#banner{
+   --ab-left:calc(env(safe-area-inset-left,0px) + 8px);
+   --ab-label:clamp(92px,calc(50vw - 8dvh - var(--ab-left) - 6px),126px);
+   top:min(58dvh,calc(100dvh - env(safe-area-inset-bottom,0px) - 230px));
+ }
+ #hud:has(#admin-wayfinder)+#banner .b-sub{transition:opacity .12s .31s}
+ #hud:has(#admin-wayfinder)+#banner:has(~#toast.on) .b-sub{opacity:0;transition:none}
+ @media (prefers-reduced-motion:reduce){
+   #hud:has(#admin-wayfinder)+#banner .b-sub{transition:none}
+ }
+}
+/* 最窄直向紅旗卡的方向可能換成兩行，保留 44px 以上落指高度及原有文字。 */
+@media (pointer:coarse) and (orientation:portrait) and (max-height:625px){
+ #hud:has(#admin-wayfinder) #goalBox.flag #quest{padding:3px 8px 2px 12px}
+ #hud:has(#admin-wayfinder) #goalBox.flag .tag{line-height:1.15}
+ #hud:has(#admin-wayfinder) #goalBox.flag .q{line-height:1.2}
+ #hud:has(#admin-wayfinder) #goalBox.flag .d{line-height:1.16}
+ #hud:has(#admin-wayfinder) #goalWait{padding:2px 4px 2px 10px;column-gap:5px}
+ #hud:has(#admin-wayfinder) #goalWait small{line-height:1.1}
+ #hud:has(#admin-wayfinder) #goalWait span{line-height:1.18}
+ #hud:has(#admin-wayfinder) #goalWait button{padding-inline:6px}
+}
+/* 橫放時，左側搖桿到人物之間留一段位置。紅旗任務列在上方，快訊靠底。 */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #hud:has(#admin-wayfinder)+#banner{
+   --ab-left:calc(env(safe-area-inset-left,0px) + 142px);
+   --ab-label:clamp(88px,calc(50vw - 11dvh - var(--ab-left) - 7px),324px);
+   top:max(calc(var(--goal-bottom,0px) + 40px),56dvh);
+ }
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:555px) and (max-height:790px),
+       (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #hud:has(#admin-wayfinder)+#banner{
+   width:var(--ab-label);left:calc(var(--ab-left) + var(--ab-label) * .5);
+ }
+ #hud:has(#admin-wayfinder)+#banner .b-main{
+   display:block;white-space:normal;word-break:keep-all;margin:0;
+   font-size:clamp(22px,calc(var(--ab-label) * .23),34px);line-height:1.1;letter-spacing:.05em;
+   -webkit-text-stroke:5px var(--ink);filter:drop-shadow(0 3px 0 rgba(35,42,77,.35));
+ }
+ #hud:has(#admin-wayfinder)+#banner .b-main::before,
+ #hud:has(#admin-wayfinder)+#banner .b-main::after{display:none}
+ #hud:has(#admin-wayfinder)+#banner .b-sub{
+   position:absolute;inset:calc(100% + 4px) 0 auto;text-wrap:balance;
+   font:800 11px/1.1 var(--round);letter-spacing:clamp(0px,calc((var(--ab-label) - 200px) / 27),.32em);
+ }
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px) and (min-width:812px){
+ #hud:has(#admin-wayfinder)+#banner .b-main{display:flex;gap:4px}
+ #hud:has(#admin-wayfinder)+#banner .b-main::before,
+ #hud:has(#admin-wayfinder)+#banner .b-main::after{display:block;width:18px}
+}
+/* 有互動按鈕時，地名留在中央偏下，避開操作區。 */
+@media (pointer:fine) and (min-height:521px) {
+ #hud:has(#admin-wayfinder)+#banner:has(+#prompt.admin-controls button:not([hidden])){
+   top:calc(100dvh - env(safe-area-inset-bottom,0px) - 109px);
+ }
+}
+@media (pointer:fine) and (max-width:1100px) {
+ body:not(.admin-counter-view,.admin-pond-view,.admin-balcony-view) #prompt.admin-controls~#toast{
+   left:max(141px,calc(50vw - 80px));width:max-content;box-sizing:border-box;max-width:max(250px,calc(100vw - 480px));
+   white-space:normal;padding:5px 12px 5px 8px;gap:6px;line-height:1.3;border-radius:18px;text-wrap:balance;
+ }
+}
+/* 特寫時避開整盤料理、池水和觀察畫面的中心。 */
+body:is(.admin-pond-view,.admin-counter-view,.admin-balcony-view) #prompt.admin-controls~#toast{
+  top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto;
+  line-height:1.35;padding:6px 12px 6px 8px;gap:6px;
+  width:max-content;box-sizing:border-box;white-space:normal;
+  max-width:min(460px,calc(100vw - 32px));border-radius:17px;text-wrap:balance;
+}
+body.admin-balcony-view #prompt.admin-controls~#toast{
+  top:calc(env(safe-area-inset-top,0px) + 91px);
+}
+@media (orientation:landscape){
+ body.admin-balcony-view #prompt.admin-controls~#toast{
+   left:calc(16vw + env(safe-area-inset-left,0px) * .5);
+   max-width:min(460px,calc(32vw - 24px - env(safe-area-inset-left,0px)));
+ }
+}
+@media (orientation:landscape) and (max-height:520px){
+ body:is(.admin-counter-view,.admin-pond-view) #prompt.admin-controls~#toast{
+   top:calc(env(safe-area-inset-top,0px) + clamp(4px,10dvh - 28px,12px));
+   padding:3px 15px 3px 7px;gap:7px;
+   max-width:calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+ }
+}
+
+/* 矮視窗把任務標籤和內容排成兩欄，避免卡片壓住門楣。保留任務、手帳與改回任務按鍵。 */
+@media (pointer:fine) and (max-height:629px) and (min-width:535px),
+       (pointer:fine) and (max-width:1120px) and (min-width:535px){
+ #hud:has(#admin-wayfinder) #hudSide{
+   position:relative;right:auto;flex:1;min-width:0;
+   flex-direction:row-reverse;justify-content:space-between;align-items:flex-start;
+ }
+ #hud:has(#admin-wayfinder) #mapHint{top:56px}
+ #hud:has(#admin-wayfinder) #mini{width:96px;height:96px}
+ #hud:has(#admin-wayfinder)+#banner .b-main{font-size:34px}
+ #prompt.admin-controls~#keys{font-size:11px;padding:5px 8px;gap:5px 8px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px),
+       (pointer:fine) and (max-height:629px) and (min-width:535px),
+       (pointer:fine) and (max-width:1120px) and (min-width:535px){
+ #hud:has(#admin-wayfinder) #goalBox{min-width:0;flex:1;max-width:465px}
+ #hud:has(#admin-wayfinder) #hudBar{flex:none}
+ #hud:has(#admin-wayfinder) #quest:not([hidden]){
+   display:grid;grid-template-columns:auto 1fr;align-content:center;
+   padding:3px 8px 4px 13px;column-gap:6px;line-height:1.2;min-height:44px;
+ }
+ #hud:has(#admin-wayfinder) #quest :is(.h,.q,.d){line-height:1.2;text-wrap:pretty}
+ #hud:has(#admin-wayfinder) #quest .tag{
+   grid-area:1/1/4/2;align-self:center;width:2.12em;letter-spacing:.02em;
+ }
+ #hud:has(#admin-wayfinder) #goalBox.flag .tag{width:3.12em;text-wrap:balance}
+ #hud:has(#admin-wayfinder) #goalWait{padding:1px 4px 2px 12px;column-gap:4px}
+ #hud:has(#admin-wayfinder) #goalWait button{padding:1px 8px}
+ #hud:has(#admin-wayfinder) #goalWait :is(small,span){line-height:1.145}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #hud:has(#admin-wayfinder) #quest:not([hidden]){min-height:57px}
+ #hud:has(#admin-wayfinder) #quest .q{font-size:16px}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-height:730px){
+ #hud:has(#admin-wayfinder) #goalBox:not(.flag) #quest{
+   padding:4px 8px 5px 13px;min-height:46px;
+ }
+ #hud:has(#admin-wayfinder) #goalBox:not(.flag) #quest :is(.q,.h){line-height:1.24;text-wrap:balance}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #hud:has(#admin-wayfinder) #goalBox.flag{margin-top:-4px}
+ #hud:has(#admin-wayfinder) #goalBox.flag #goalWait{padding-block:0}
+}
+/* 鍵鼠分割視窗仍保留左側小地圖、鍵盤提示和完整快訊。 */
+@media (pointer:fine) and (max-height:520px) and (min-width:535px){
+ #hud:has(#admin-wayfinder){gap:8px;padding-top:8px}
+ #hud:has(#admin-wayfinder) #hudSide{gap:7px}
+ #hud:has(#admin-wayfinder) #quest .q{font-size:14px}
+ #hud:has(#admin-wayfinder) #quest .h{font-size:12px}
+ #hud:has(#admin-wayfinder)+#banner{
+   top:max(60dvh,calc(var(--goal-bottom,0px) + 96px));
+   left:calc(50vw - 12px);
+   width:clamp(198px,calc(100vw - 335px),480px);
+ }
+ #hud:has(#admin-wayfinder)+#banner .b-main{
+   font-size:clamp(23px,4vw,31px);gap:7px;letter-spacing:.05em;
+   -webkit-text-stroke:5px var(--ink);
+ }
+ #hud:has(#admin-wayfinder)+#banner .b-main::before,
+ #hud:has(#admin-wayfinder)+#banner .b-main::after{width:20px}
+ #hud:has(#admin-wayfinder)+#banner .b-sub{font-size:11px;letter-spacing:.1em;line-height:1.1}
+ body:not(.admin-counter-view,.admin-pond-view,.admin-balcony-view) #prompt.admin-controls~#toast{
+   top:max(91px,calc(var(--goal-bottom,0px) + 10px));left:calc(50vw - 12px);
+   max-width:min(460px,calc(100vw - 337px));
+   padding-block:4px;font-size:14px;line-height:1.2;
+ }
+ #prompt.admin-controls~#toast:not(.on){transform:translate(-50%,-3px)}
+}
+/* 分割視窗的紅旗卡會多一排回程按鍵，讓快訊邊緣在淡入、淡出時也避開它。 */
+@media (pointer:fine) and (min-width:535px) and (min-height:521px) and (max-height:629px),
+       (pointer:fine) and (min-width:535px) and (min-height:521px) and (max-width:1120px){
+ body:not(.admin-counter-view,.admin-pond-view,.admin-balcony-view) #prompt.admin-controls~#toast{
+   top:max(111px,calc(var(--goal-bottom,0px) + 12px));
+   left:50%;max-width:min(465px,calc(100vw - 332px));
+ }
+ #prompt.admin-controls~#toast:not(.on){transform:translate(-50%,-3px)}
+}
+@media (pointer:fine) and (min-width:535px) and (max-width:615px){
+ #hud:has(#admin-wayfinder){gap:8px}
+ #hud:has(#admin-wayfinder) #hudSide{gap:7px}
+ #hud:has(#admin-wayfinder) #hudBar{gap:4px}
+ #hud:has(#admin-wayfinder) .hud-round{width:44px;height:44px}
+ #hud:has(#admin-wayfinder) #quest .d{font-size:13px}
+ #hud:has(#admin-wayfinder) #goalWait{padding-inline:10px 3px;column-gap:3px}
+ #hud:has(#admin-wayfinder) #goalWait small{font-size:11px;line-height:12px}
+ #hud:has(#admin-wayfinder) #goalWait span{font-size:12px;line-height:16px;text-wrap:balance}
+ #hud:has(#admin-wayfinder) #goalWait button{padding-inline:4px}
+ #hud:has(#admin-wayfinder)+#banner .b-sub{letter-spacing:.02em}
+ #hud:has(#admin-wayfinder) #quest:not([hidden]){padding:3px 5px 4px 11px;column-gap:3px}
+ #hud:has(#admin-wayfinder) #quest .q{font-size:13px}
+ #hud:has(#admin-wayfinder) #quest .h{font-size:11px}
+}
+/* 出罐和取罐共用同一個點按範圍。字級、字距及換向比照當前的按鍵。 */
+#prompt.admin-controls #actText[data-admin-can]::before{
+  content:attr(data-admin-can);display:block;white-space:nowrap;
+  visibility:hidden;height:0;overflow:hidden;
+}

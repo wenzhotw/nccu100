@@ -2,12 +2,16 @@
  * 行政大樓。
  */
 import * as THREE from 'three';
+import './touch.css';
 import { portico } from './portico.js';
+import { ID,frontDoor,entry,exits,outside,groundDoor,plaza } from './plan.js';
+import { campus65, fromBase, scale } from '../../../campus65/coords.js';
+import { state } from '../../../core/state.js';
 import { scene } from '../../../core/engine.js';
 import { BOX, GRAD, SPH, basic, block, canvasTex, flat, mk, outline, plane, toon } from '../../../render/kit.js';
 import { boxC, circC } from '../../../core/collision.js';
 import { swZ } from '../../layout.js';
-import { defineBuilding } from '../../registry.js';
+import { defineBuilding, registerZone } from '../../registry.js';
 
 /* ---------- 門前坡道（依實景照片）：從左邊車道那一側往右上升到入口平台的高度 ---------- */
 const WALK = { x0: 28.5, xr: 38, x1: 61.2, zIn: -70, zOut: -66, top: 1.2 };
@@ -204,13 +208,86 @@ function build() {
 export default defineBuilding({
   id: 'admin-building',
   name: '行政大樓',
-  build,
-  // 入口平台、門前大階梯、門前坡道
-  heightAt(x, z) {
-    if (x > 38 && x < 52 && z <= -66 && z > -71.4) return 1.2;
-    if (x > 39 && x < 51) { if (z > -66 && z <= -65.2) return 0.9; if (z > -65.2 && z <= -64.4) return 0.6; if (z > -64.4 && z <= -63.6) return 0.3; }
-    return walkH(x, z);
+  // Campus65 已建好外觀、階梯和碰撞，只需讓宿主登記室內。
+  build:campus65?()=>{}:build,
+  interior:{
+    id:ID,entrance:frontDoor,spawn:entry,exit:exits[1],returnTo:outside,avoidGoal:true,
+    prepare:async()=> (await import('./interior.js')).prepareAdmin(),
   },
-  zones: [{ priority: 170, test: p => (p.x > 27.3 && p.x < 66 && p.z < swZ(p.x)) ? '行政大樓前' : null }],
-  map: [{ x: 45, z: -90, w: 34, d: 26, color: '#b9bcbf', label: '行政大樓' }],
+  ...(campus65?{}:{
+    // 入口平台、門前大階梯、門前坡道
+    heightAt(x, z) {
+      if (x > 38 && x < 52 && z <= -66 && z > -71.4) return 1.2;
+      if (x > 39 && x < 51) { if (z > -66 && z <= -65.2) return 0.9; if (z > -65.2 && z <= -64.4) return 0.6; if (z > -64.4 && z <= -63.6) return 0.3; }
+      return walkH(x, z);
+    },
+    zones: [{ priority: 170, test: p => (p.x > 27.3 && p.x < 66 && p.z < swZ(p.x)) ? '行政大樓前' : null }],
+    map: [{ x: 45, z: -90, w: 34, d: 26, color: '#b9bcbf', label: '行政大樓' }],
+  }),
 });
+
+// Campus65 依地標中心決定地名，正門最上階會離開原本的判斷半徑。
+// 只登記本棟階梯、平台和兩柱間的騎樓，避免走向同一扇門時反覆跳出橫幅。
+// 範圍按 adminFloor 的階梯分段換算。四維道、候車處和飛行仍用校園判定。
+if(campus65){
+  const deck=fromBase(-1.1,-30.44);
+  const apron=fromBase(-1.1,-36.08);
+  const low=fromBase(-1.1,-20.9);
+  const doors=fromBase(-1.1,-17.4);
+  const side=fromBase(14.44,-23.45),end=fromBase(19.27,-17.4);
+  registerZone(9,p=>{
+    if(p.z>apron.z||p.z<doors.z||p.y>2.75)return null;
+    if(p.x>=end.x&&p.x<=side.x&&p.z<=side.z)return '行政大樓';
+    const width=p.z<low.z?8.3:p.z>deck.z&&p.x>deck.x?14.28:15.54;
+    return Math.abs(p.x-deck.x)<=width*scale?'行政大樓':null;
+  });
+}
+
+// 舊校園啟動會呼叫 build，Campus65 只取 interior。兩版都等房間和共用互動列備妥，
+// 讓宿主保持正門、正門出口的所有權，再加入另一個騎樓入口。
+if(typeof document!=='undefined'){
+  import('../../../core/gameplay.js').then(({spots,spotById,pos,enterRoom})=>{
+    const main=spotById(ID+'-enter'),id=ID+'-drive-enter';
+    if(!main||spotById(id))return;
+    // 通用互動只看平面距離。本棟兩扇門在地面或平台，飛越屋頂時不提示進樓。
+    const atDoor=()=>pos.y<2.75&&(!state.isEagle||state.grounded);
+    const ready=main.ok;
+    main.ok=()=>ready()&&atDoor();
+    spots.push({id,...groundDoor,avoidGoal:true,
+      ok:()=>!state.driving&&!state.holdPang&&atDoor(),fn:()=>enterRoom(ID,'drive')});
+  });
+}
+
+// 室外按鈕原本跟著門的投影走。在觸控螢幕側身進門時，按鈕會超出邊緣。
+// 只聽互動鍵的文字與顯示切換。轉頭時更新的座標不觸發，也不需要每幀讀版面。
+if(typeof window!=='undefined'&&window.matchMedia?.('(pointer:coarse)').matches){
+  const act=document.getElementById('act'),prompt=document.getElementById('prompt');
+  if(act&&prompt){
+    let anchored=false;
+    const sync=()=>{
+      const id=state.near?.id;
+      const door=!act.hidden&&(id===ID+'-enter'||id===ID+'-drive-enter');
+      if(anchored===door)return;
+      anchored=door;
+      prompt.classList.toggle('admin-door',door);
+    };
+    new MutationObserver(sync).observe(act,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    sync();
+  }
+}
+
+// 本機專用試玩網址從廣場起步。一般開場、人物和校園存檔照原遊戲處理。
+if(typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.hostname)&&
+  new URLSearchParams(location.search).get('area')===ID){
+  const go=document.getElementById('go');
+  // 包種茶節也會呼叫開始鈕。準備廣場時只暫停直接操作，保留其他入口的程式呼叫。
+  if(go){
+    go.inert=true;
+    import('./preview.js').then(m=>m.preview(go)).catch(()=>{go.inert=false;});
+  }
+  go?.addEventListener('click',async event=>{
+    if(!event.isTrusted)return;
+    const {restoreOutdoorSpot}=await import('../../../core/gameplay.js');
+    if(!state.room)restoreOutdoorSpot(plaza);
+  },{once:true});
+}
