@@ -143,7 +143,7 @@ export function prepareAdmin(){
   root.name='行政大樓・公共空間';
   // onEnter 直接把靜態建築群交給鏡頭系統。換場初掃先略過，避免掃兩次。
   root.userData.cameraCollider=false;
-  const nav=circulation(changeLevel),camera=roomView(nav,model,root);
+  const nav=circulation(changeLevel),camera=roomView(nav,model);
   let vertical=null,mini,arrival=2,closeGuide=null,roof=null,base=null;
   const drafts=new Map();
   let pending=null;
@@ -400,7 +400,7 @@ export function prepareAdmin(){
     bounds,background:'#c5e8f3',camera,
     walk:{enclosed:true,speed:3.674,run:5.548,headroom:()=>jumpRoom(nav,pos)},
     light,
-    build(){r.scene.add(root);filterBatches(r.scene,root);},
+    build(){r.scene.add(root);filterBatches(r.scene,root);camera.mount(r.scene,root);},
     arrive(via){
       arrival=via==='drive'?1:2;this.spawn=arrival===1?driveEntry:entry;
       schedule(arrival,this.spawn);
