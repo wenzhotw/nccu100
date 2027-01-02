@@ -4,6 +4,10 @@
 
 **線上玩：** https://wenzhotw.github.io/nccu100/
 
+由政大學生發起，已收錄於國立政治大學校史。
+
+> **© 保留所有權利，不是開源專案。** 原始碼公開供瀏覽與學習，未經書面同意請勿複製、改作、重新架設或商用。授權洽詢：https://gaiacraft.tw ，條款見 [LICENSE.md](LICENSE.md)。
+
 用瀏覽器就能玩，手機也可以。技術上是 [three.js](https://threejs.org/)（3D 繪圖）加 [Vite](https://vitejs.dev/)（開發伺服器與打包）。
 
 ## 快速開始
@@ -61,11 +65,11 @@ src/
 
 ## 想參與？
 
-請看 [CONTRIBUTING.md](CONTRIBUTING.md)。最簡單的入門方式：
+本專案只接受開發團隊成員的 Pull Request。
 
-- **改台詞**：直接編輯 `src/content/npcs.json`
-- **認領一棟建築**：到 Issues 找「新建築」標籤，留言認領，然後 `npm run new-building`
-- **回報問題**：開一個 Issue，附上截圖
+- **回報問題或建議**：歡迎任何人開 Issue，附上截圖
+- **想加入團隊**：請到 https://gaiacraft.tw 聯絡我們
+- **團隊成員**：請看 [CONTRIBUTING.md](CONTRIBUTING.md)。改台詞可以直接編輯 `src/content/npcs.json`；蓋新建築先在 Issue 認領，再跑 `npm run new-building`
 
 ## 除錯
 
@@ -80,9 +84,14 @@ __game.state                   // 遊戲狀態（收集數、道具…）
 
 ## 授權與致謝
 
-- 這是學生自製的非官方同人作品，與國立政治大學校方無關
+© 2026-2027 蓋亞造界（GaiaCraft）開發團隊及各貢獻者。保留所有權利。
 
+**原始碼公開供瀏覽與學習，但不是開源授權。** 未經書面同意，請不要把程式碼、模型、美術或台詞用在其他專案，也不要重新架設或用於商業用途。完整條款見 [LICENSE.md](LICENSE.md)。
+
+- 本作由政大學生發起，已收錄於國立政治大學校史。遊戲內容由開發團隊負責，不代表校方立場
+- 歡迎截圖、錄影分享，請註明「蓋亞造界」並附遊戲網址
+- 山上校區、達賢與貓空纜車的地圖資料 © OpenStreetMap 貢獻者（ODbL），山形參考 © OpenTopoMap（CC BY-SA），山下建築量體參考臺北市政府都市發展局積木模型
 - 3D 引擎：three.js（MIT）
 - 音樂與音效：程式即時合成，沒有使用外部音檔
-- 建築參考：政大校園實景照片
+- 其他第三方素材見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 - `legacy/single-file-v1.html` 是重構前的單檔版本，保留作為對照

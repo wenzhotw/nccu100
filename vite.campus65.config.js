@@ -8,10 +8,20 @@ const preview = createRequire(import.meta.url)(resolve(root,'walk/build.cjs'));
 const candidate = name => resolve('src/campus65', name+'.js');
 const legacy = /\/world\/(terrain\/(fountain|campus-roads)|environment\/grass)\.js$/;
 
+// 打包後的每個程式檔開頭都放著作權告知，讓直接從網站看程式的人和 AI 也讀得到。
+const NOTICE = '/*! © 2026-2027 GaiaCraft 蓋亞造界開發團隊。保留所有權利，不是開源。未經書面同意請勿複製、改作或重新架設。'
+  + 'All rights reserved. Not open source. Do not copy or redistribute without written permission. Contact: https://gaiacraft.tw */\n';
+export const copyrightNotice = {
+  name: 'copyright-notice', enforce: 'post',
+  generateBundle(_, bundle) {
+    for (const file of Object.values(bundle)) if (file.type === 'chunk') file.code = NOTICE + file.code;
+  },
+};
+
 export default function campusGame({ mode }) {
   return {
     define: { __CAMPUS65__: 'true' },
-    plugins: [campusPlugin(mode === 'campus65')],
+    plugins: [campusPlugin(mode === 'campus65'), copyrightNotice],
   };
 }
 
